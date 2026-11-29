@@ -470,6 +470,67 @@ const styles = `
   box-shadow: 0 -4px 8px -6px rgba(0, 0, 0, 0.18);
 }
 
+/* module element (Module.js): toolchain | search | Add on one row, suggestions below, badges */
+.module-search-row { position: relative; flex-wrap: nowrap; }
+.module-search-row .module-toolchain { flex: 0 0 auto; width: auto; max-width: 40%; }
+.module-search-row .input-group-append { flex: 0 0 auto; margin-left: 0.5rem; }
+/* With the gap, the search box and Add are two controls: both keep their own rounded corners */
+.module-search-row > .form-control { border-top-right-radius: 0.25rem !important; border-bottom-right-radius: 0.25rem !important; }
+.module-search-row .input-group-append > .btn { border-radius: 0.25rem !important; }
+
+.module-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  box-shadow: 0 8px 20px -10px rgba(30, 20, 10, 0.35);
+}
+
+.module-suggestion { padding: 6px 12px; cursor: pointer; border-bottom: 1px solid #f1f1f1; font-family: var(--drona-font-mono); font-size: var(--drona-text-data); }
+.module-suggestion.active { background: #fff1f1; color: #500000; }
+.module-suggestion-status { padding: 6px 12px; color: #6b7280; font-size: var(--drona-text-caption); font-style: italic; }
+
+.module-notice { margin-top: 0.35rem; font-size: var(--drona-text-caption); color: #7a4b00; }
+.module-notice-action { padding: 0 0.25rem; font-size: var(--drona-text-caption); color: #500000; vertical-align: baseline; }
+
+.module-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: 0.5rem; }
+
+.module-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.3rem 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: #500000;
+  color: #fff;
+  font-size: var(--drona-text-caption);
+  font-family: var(--drona-font-mono);
+}
+
+.module-badge-toolchain { background: #fff; color: #500000; border: 1px solid #500000; padding-right: 0.6rem; }
+.module-badge-kind { font-family: var(--drona-font-sans); opacity: 0.75; }
+
+.module-badge-remove {
+  border: none;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+}
+
+.module-badge-remove:hover, .module-badge-remove:focus-visible { background: rgba(255, 255, 255, 0.4); outline: none; }
+.module-order-hint { font-size: var(--drona-text-caption); color: #6b7280; margin-left: 0.25rem; }
+
 /* Generate: the form's main action, so the only filled button in the form (the others use
    the outlined .maroon-button). */
 .composer-generate-button {
