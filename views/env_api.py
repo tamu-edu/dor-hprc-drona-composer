@@ -96,4 +96,33 @@ def env_summary(env_path):
         value = manifest.get(key)
         return " ".join(str(value).split()) if value is not None else ""
 
-    return {"description": text("description"), "category": text("category")}
+    return {"description": text("description"), "category": text("category"),
+            "version": text("version"), **read_env_credits(env_path, manifest)}
+
+
+CREDITS_FILENAME = "CREDITS.md"
+CREDITS_MAX_CHARS = 4096
+
+
+def read_env_credits(env_path, manifest=None):
+    """Credits for the environment's About card: {"credits", "author"}.
+
+    credits: the text of <env_path>/CREDITS.md (markdown, rendered by the frontend with HTML
+    off), cut at CREDITS_MAX_CHARS. author: the legacy manifest.yml `author:` string, only
+    given when there is no CREDITS.md. Both are empty strings when absent or unreadable."""
+    path = os.path.join(env_path, CREDITS_FILENAME)
+    if os.path.isfile(path):
+        try:
+            with open(path, encoding="utf-8", errors="replace") as f:
+                text = f.read(CREDITS_MAX_CHARS + 1)
+        except OSError:
+            text = ""
+        if len(text) > CREDITS_MAX_CHARS:
+            text = text[:CREDITS_MAX_CHARS].rstrip() + "\n\n…"
+        if text.strip():
+            return {"credits": text.strip(), "author": ""}
+    if manifest is None:
+        manifest = read_env_manifest(env_path)
+    author = manifest.get("author")
+    author = " ".join(str(author).split()) if author is not None else ""
+    return {"credits": "", "author": author}

@@ -20,6 +20,7 @@ These files work together to define the environment:
 | `utils.py` | No | Environment-specific Python logic and validation |
 | `manifest.yml` | No | Name, description, category, version and required Drona version |
 | `icon.png` | No | Icon shown on the start page |
+| `CREDITS.md` | No | Who made the environment; shown in its About card (see [Credits](#credits-creditsmd)) |
 
 Larger environments usually add subdirectories for the parts of the form and scripts. Apart from the files above, the layout is up to you, with one exception: the shared Create/Manage switch (`drona_create_manage-table.json`, or `drona_create_manage.json` without the workflow table) loads the two pages from `schemas/create.schema.json` and `schemas/manage.schema.json`, so an environment that uses it must have those two files at exactly those paths.
 
@@ -31,6 +32,7 @@ MyEnvironment/
 ├── utils.py
 ├── manifest.yml
 ├── icon.png
+├── CREDITS.md
 ├── schemas/      # create.schema.json, manage.schema.json (fixed paths with the Create/Manage switch)
 ├── drivers/      # for example driver-create.sh, driver-manage.sh (any layout)
 └── jobscripts/   # job script templates (any layout)
@@ -55,6 +57,31 @@ graph LR
     style F fill:#fce4ec
     style G fill:#ffebee
 ```
+
+## Credits: `CREDITS.md`
+
+An environment can credit the people who made it in a `CREDITS.md` in its directory. Users open it
+with the **ⓘ** button next to the environment's name in the top bar. The card shows the name and
+version from `manifest.yml`, and under **Credits** the file, rendered as markdown:
+
+```markdown
+Created by **Ada Example** (Example University HPRC).
+Maintained by [Sam Example](https://github.com/sam-example).
+
+Based on the Generic environment. Thanks to the GPU team for testing.
+
+If this environment helped your research, please cite: doi:10.0000/example
+```
+
+What Drona shows, because the text can come from environments other people wrote:
+
+- Markdown only: HTML in the file is shown as text, and images are not shown.
+- Only `https://` links are links; they open in a new tab. Other addresses stay plain text.
+- The first 4,000 characters or so; keep it short.
+- Without `CREDITS.md`, an older `author:` line in `manifest.yml` is shown as "By …".
+
+Ask the people you name whether they want to be credited, and leave out email addresses and phone
+numbers: everyone who can open the environment sees the card.
 
 ## Where Drona Environments Come From
 

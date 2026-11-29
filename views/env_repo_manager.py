@@ -107,7 +107,6 @@ class EnvironmentRepoManager:
                 "version": env_data.get("version", "1.0.0"),
                 "cluster": env_data.get("cluster", "Unknown"),
                 "organization": env_data.get("organization", "Unknown"),
-                "author": env_data.get("author", "Unknown"),
                 "last_updated": env_data.get("last_updated", "Unknown"),
                 "requires_drona": env_data.get("requires_drona"),
             }

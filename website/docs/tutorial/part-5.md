@@ -14,10 +14,25 @@ WordCount works. The last step is to describe it, so it looks right on the envir
 
 - **`name`**, **`description`** and **`category`** are what the environments page shows on WordCount's card, and what its search box matches.
 - **`version`** is your environment's own version. Raise it when you change the environment, so users can tell which one they have.
-- **`author`** says who wrote and maintains the environment.
 - **`requires_drona`** is the version of Drona's [environment API](../environments/publishing#declaring-the-drona-version) the environment needs. An environment that needs a newer Drona than a site runs can't be imported there.
 
 You can also add a square `icon.png` to the environment's directory. It appears on the environment's card.
+
+## Credits: `CREDITS.md`
+
+Say who made the environment in a `CREDITS.md` next to the manifest. Users see it when they click
+the **ⓘ** button next to the environment's name in the bar at the top, under the name and
+version.
+
+```markdown title="WordCount/CREDITS.md"
+Created by **Your Name** (Your Site).
+
+Example environment from the [Drona tutorial](https://github.com/tamu-edu/dor-hprc-drona-composer).
+```
+
+It is ordinary markdown, so write it the way you like: who created it, who maintains it, what it is
+based on, who helped, how to cite it. See [Credits](../environments/overview#credits-creditsmd) for
+what Drona shows.
 
 ## Publish to an Environment Repository
 
@@ -34,7 +49,6 @@ To let others add WordCount with **Import environment**:
   "cluster": "",
   "organization": "Your Site",
   "version": "1.0.0",
-  "author": "Your Name",
   "last_updated": "2026-11-09",
   "requires_drona": ">=2.0"
 }

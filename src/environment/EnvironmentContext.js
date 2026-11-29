@@ -21,6 +21,9 @@ function toListEntry(env) {
     icon: env.icon,
     description: env.description || "",
     category: env.category || "",
+    version: env.version || "",
+    credits: env.credits || "",
+    author: env.author || "",
   };
 }
 

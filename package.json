@@ -16,6 +16,7 @@
     "@uiw/react-codemirror": "^4.23.10",
     "ansi_up": "^6.0.6",
     "bootstrap": "^5.3.3",
+    "markdown-it": "^14.3.3",
     "react": "^18.2.0",
     "react-data-table-component": "^8.12.0",
     "react-dom": "^18.2.0",

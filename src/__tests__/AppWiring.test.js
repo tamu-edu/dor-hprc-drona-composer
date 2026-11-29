@@ -53,7 +53,7 @@ beforeEach(() => {
 });
 
 const pick = async (name) => {
-  await act(async () => { fireEvent.click(screen.getByRole('button', { expanded: false, name: /Alpha|Beta/ })); });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { expanded: false, name: /^(?!About )(?=.*(Alpha|Beta))/ })); });
   await act(async () => { fireEvent.click(within(within(screen.getByRole('listbox')).getByRole('group', { name: 'All environments' })).getByText(name)); });
 };
 

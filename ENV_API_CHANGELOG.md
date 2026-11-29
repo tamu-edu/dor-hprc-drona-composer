@@ -24,6 +24,10 @@ installed environment is opened.
 
 Added:
 
+- `CREDITS.md` in an environment's directory: markdown credits shown in the environment's About card
+  (ⓘ next to the environment switcher), under its icon, name and `version`. HTML and images are not
+  rendered, only `https://` links are links. Without the file, a legacy manifest `author:` line is shown
+  as "By …". Older Drona ignores the file, so it needs no `requires_drona`.
 - Pending job card: `forms/drona_info_pending.json` (`drona_pending_section`) with
   `schedulers/slurm/retrievers/drona_slurm_pending.sh` (why the job waits, estimated start, queue
   position, priority factors, overlapping maintenance reservations).

@@ -37,7 +37,7 @@ const renderShell = (envs = ENVS, children = <Pane />) =>
     </EnvironmentProvider>
   );
 
-const switcherButton = () => screen.getByRole('button', { expanded: false, name: /alpha|Beta|Gamma/ });
+const switcherButton = () => screen.getByRole('button', { expanded: false, name: /^(?!About )(?=.*(alpha|Beta|Gamma))/ });
 const openMenu = async () => {
   await act(async () => { fireEvent.click(switcherButton()); });
   return screen.getByRole('listbox', { name: 'Environments' });

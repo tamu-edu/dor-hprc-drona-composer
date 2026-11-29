@@ -599,6 +599,117 @@ html {
 .footer-divider {
   color: #cbd5e1;
 }
+
+/* Environment switcher + About button: kept together when the bar wraps */
+.drona-appbar-env {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+/* About button and card (name, version, description, credits) */
+.env-about { position: relative; }
+
+.env-about-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: #6b7280;
+  cursor: pointer;
+}
+
+.env-about-button:hover,
+.env-about-button.open { color: #500000; background: #fff1f1; }
+
+.env-about-card {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 1030; /* same layer as the switcher menu */
+  width: 480px;
+  max-width: calc(100vw - 2rem);
+  max-height: 70vh;
+  overflow-y: auto;
+  white-space: normal;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-top: 3px solid #500000;
+  border-radius: 10px;
+  box-shadow: 0 18px 40px -16px rgba(30, 20, 10, 0.45);
+  font-size: var(--drona-text-ui);
+  color: #1f2937;
+}
+
+.env-about-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  background: linear-gradient(180deg, #fbf8f3 0%, #fff 100%);
+  border-bottom: 1px solid #eee7da;
+}
+
+.env-about-icon {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.env-about-title { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.env-about-name { font-weight: var(--drona-weight-strong); font-size: var(--drona-text-heading); color: #111827; }
+.env-about-meta { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+
+.env-about-version {
+  font-size: var(--drona-text-caption);
+  font-weight: var(--drona-weight-strong);
+  color: #500000;
+  background: #fff1f1;
+  border: 1px solid #f0d5d5;
+  border-radius: 999px;
+  padding: 0 0.45rem;
+}
+
+.env-about-tag {
+  font-size: var(--drona-text-caption);
+  font-weight: var(--drona-weight-strong);
+  color: #337ab7;
+  border: 1px solid #bfd3ea;
+  border-radius: 999px;
+  padding: 0 0.45rem;
+  cursor: help;
+}
+
+.env-about-credits { padding: 0.7rem 0.9rem 0.8rem; }
+
+.env-about-section {
+  font-size: var(--drona-text-caption);
+  font-weight: var(--drona-weight-strong);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #500000;
+  margin-bottom: 0.35rem;
+}
+
+.env-about-credits p { margin: 0 0 0.4rem; }
+.env-about-credits p:last-child { margin-bottom: 0; }
+.env-about-credits ul, .env-about-credits ol { margin: 0 0 0.4rem; padding-left: 1.2rem; }
+.env-about-credits h1, .env-about-credits h2, .env-about-credits h3,
+.env-about-credits h4, .env-about-credits h5, .env-about-credits h6 {
+  font-size: var(--drona-text-ui);
+  font-weight: var(--drona-weight-strong);
+  margin: 0.5rem 0 0.25rem;
+}
+.env-about-credits code { font-family: var(--drona-font-mono); font-size: var(--drona-text-caption); }
+.env-about-credits pre { white-space: pre-wrap; font-size: var(--drona-text-caption); margin: 0 0 0.4rem; }
+.env-about-credits a { color: #500000; }
+
 `;
 
 console.log("JobComposerEnvSplitStyles loaded");

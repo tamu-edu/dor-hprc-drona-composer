@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import ConfigGate from "./ConfigGate";
 import EnvironmentSwitcher from "./environment/EnvironmentSwitcher";
+import EnvironmentAbout from "./environment/EnvironmentAbout";
 import StartPage from "./environment/StartPage";
 import EnvironmentModal from "./EnvironmentModal";
 import Footer from "./Footer";
@@ -23,7 +24,11 @@ export function AppBar() {
       {environment.env && (
         <>
           <span className="drona-appbar-sep" aria-hidden="true">{"\u203a"}</span>
-          <EnvironmentSwitcher />
+          {/* One unit: when the bar wraps, the About button stays next to the environment */}
+          <span className="drona-appbar-env">
+            <EnvironmentSwitcher />
+            <EnvironmentAbout />
+          </span>
         </>
       )}
       <span className="drona-appbar-spacer" />
