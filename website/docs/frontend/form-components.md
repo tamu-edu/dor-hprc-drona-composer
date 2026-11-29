@@ -57,6 +57,8 @@ All form components share a set of standard properties that control basic behavi
 
 Unknown preset names are ignored with a console warning. Titles and labels are rendered as text, never HTML.
 
+A folded `collapsibleRowContainer` or `collapsibleColContainer` card can show a `summary` instead of the "Click to expand" hint: the current settings in one muted line, so you can check them without opening the card. It uses the same `$fieldName` references, split into parts by ` · `. A part is left out when one of its fields is empty, so `"accelerator $drona_numgpu × $drona_gpu"` disappears when no accelerator is selected; when nothing is left, the hint is shown. Example: `{ "preset": "card", "title": "RESOURCES", "summary": "memory $drona_memory · run time $drona_walltime · account $drona_account" }`. A select field prints its option value. The shared Resources and Monitoring cards come with a summary; an environment that sets its own `layout` on them (which replaces the shared one) should repeat it.
+
 A `title` can reference form fields as `$fieldName`, which is replaced by the field's current value (empty when the field has no value), e.g. `{ "preset": "card", "title": "Resource Usage · Job $jobs" }`. This is the same `$` convention as `retrieverParams`. A `$` not followed by a letter or underscore (such as `$5`) is left as written. This works in every element that takes `layout`.
 
 For `staticText` the frame wraps the whole element, including its loading spinner and refresh button. Use it instead of drawing a card and title pill in the retriever's HTML, so the look stays consistent with other elements:

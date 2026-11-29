@@ -3,7 +3,7 @@
     "type": "collapsibleRowContainer",
     "title": "MONITORING",
     "default_state": "collapsed",
-    "layout": { "preset": "card", "title": "MONITORING" },
+    "layout": { "preset": "card", "title": "MONITORING", "dot": false, "summary": "CPU $drona_cpu_monitor · GPU $drona_gpu_monitor" },
     "elements": {
       "drona_monitoringRow": {
         "type": "rowContainer",

@@ -29,6 +29,18 @@ Added:
   and form value as before.
 - `codeEditor` form element: the preview's editor (syntax highlighting, indentation) as a form field,
   with `language`, `rows`, `maxRows`, `lineNumbers`, `placeholder`. Its value is submitted like a `textarea`.
+- Shared resource labels: Tasks, Nodes, CPUs per task, Accelerator, Number of accelerators, Memory (total),
+  Run time, Account, Extra Slurm options (were "Number of tasks", "Use Accelerator", "#GPUs", "TOTAL Memory", …),
+  with one-sentence help texts; "Insert commands from a file" / "Upload input files" in `drona_import_upload.json`.
+  Field names are unchanged. An environment that sets its own `label` keeps it.
+- Generate shows a note with the memory and run time a job gets when those fields are empty
+  (`retrieve_slurm_params`, from the values the cluster profile computes).
+- Card `summary` (folded collapsible containers): a ` · ` part is now left out when **any** of its
+  `$field` references is empty (was: when all are), so a part can combine fields, e.g.
+  `accelerator $drona_numgpu × $drona_gpu`. No existing summary combined fields in one part.
+- Shared cards: `drona_slurmCollapse` (`drona_slurm_resources.json`) is now a `card` titled RESOURCES with a
+  summary line (was the plain SLURM OPTIONS header), and `drona_monitoringCollapse` has a summary line.
+  An environment that sets its own `layout` on them replaces the shared one, summary included.
 - `CREDITS.md` in an environment's directory: markdown credits shown in the environment's About card
   (ⓘ next to the environment switcher), under its icon, name and `version`. HTML and images are not
   rendered, only `https://` links are links. Without the file, a legacy manifest `author:` line is shown

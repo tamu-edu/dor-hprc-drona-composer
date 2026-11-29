@@ -32,7 +32,7 @@ When creating a workflow with the Generic Environment, you'll encounter the foll
 
 ### File Upload
 
-- **Upload files** — Add local files or directories needed by your job. This is useful for input data, configuration files, or custom scripts. You can upload multiple files and directories at once.
+- **Upload input files** — Add local files or directories needed by your job. This is useful for input data, configuration files, or custom scripts. You can upload multiple files and directories at once.
 
 ### Module Selection
 
@@ -43,26 +43,26 @@ When creating a workflow with the Generic Environment, you'll encounter the foll
 
 Basic task settings for controlling parallelism:
 
-- **Number of tasks** — Specify how many tasks your job uses. For serial jobs, leave this as 1. For MPI-based parallel codes, set this to the number of MPI processes.
+- **Tasks** — Specify how many tasks your job uses. For serial jobs, leave this as 1. For MPI-based parallel codes, set this to the number of MPI processes.
 
 ### Advanced Task Options
 
 When you check the "Advanced task options" box, additional fields become available:
 
-- **Number of nodes** — Only use this if running multiple tasks across multiple nodes. This is common for distributed memory parallel codes (e.g., MPI). Leave as 0 if you're unsure.
-- **Number of CPUs per task** — Set this for hybrid parallel codes that use both MPI and OpenMP. The total CPU cores allocated will be: `#tasks × #cpus_per_task`. For OpenMP-only jobs, set tasks to 1 and cpus_per_task to your desired thread count.
+- **Nodes** — Only use this if running multiple tasks across multiple nodes. This is common for distributed memory parallel codes (e.g., MPI). Leave it empty if you're unsure.
+- **CPUs per task** — Set this for hybrid parallel codes that use both MPI and OpenMP. The total CPU cores allocated will be: `#tasks × #cpus_per_task`. For OpenMP-only jobs, set tasks to 1 and cpus_per_task to your desired thread count.
 
 ### GPU Configuration
 
-- **Use Accelerator** — Select the GPU type if your job utilizes accelerators. You must configure the appropriate environment in your job script to use the selected GPU.
+- **Accelerator** and **Number of accelerators** — Select the GPU (or other accelerator) type if your job uses one, and how many. You must configure the appropriate environment in your job script to use it.
 - **Number of GPUs** — Specify how many GPU accelerators you need (only relevant if you selected a specific accelerator type).
 
 ### Resource Allocation
 
-- **Total Memory** — Optionally specify the total memory your job needs in GB. Be conservative and request more rather than less. If your job exceeds the requested memory, it will be killed immediately. If not specified, the composer uses a default value.
-- **Expected run time** — Optionally specify your estimated job duration. The composer defaults to 2 hours if not provided. Jobs exceeding the requested wall time are killed immediately with loss of intermediate results.
-- **Project Account** — Optionally select a different project account than your default. This is useful if you have multiple accounts and want to charge the job to a specific one.
-- **Additional SLURM parameters** — Advanced field for specifying additional SLURM flags (e.g., `--exclusive`, `--reservation=NAME`). Only use this if you're familiar with SLURM options.
+- **Memory (total)** — Optionally specify the total memory your job needs in GB. Be conservative and request more rather than less. If your job exceeds the requested memory, it will be killed immediately. If not specified, the cluster sets it from the number of cores; Generate then shows the value in a note.
+- **Run time** — Optionally specify your estimated job duration. The composer defaults to 2 hours if not provided (Generate shows a note). Jobs exceeding the requested wall time are killed immediately with loss of intermediate results.
+- **Account** — Optionally select a different project account than your default. This is useful if you have multiple accounts and want to charge the job to a specific one.
+- **Extra Slurm options** — Advanced field for specifying additional SLURM flags (e.g., `--exclusive`, `--reservation=NAME`). Only use this if you're familiar with SLURM options.
 
 
 
@@ -70,7 +70,7 @@ When you check the "Advanced task options" box, additional fields become availab
 
 ### Basic Steps
 
-1. **Upload files** (optional) — If your job needs input files or data, upload them in the "Upload files" section.
+1. **Upload input files** (optional) — If your job needs input files or data, upload them in the "Upload input files" section.
 
 2. **Select modules** (if needed) — Search for and add any software modules your code requires. Choose an appropriate toolchain if necessary.
 
@@ -86,9 +86,9 @@ When you check the "Advanced task options" box, additional fields become availab
 
 5. **Advanced SLURM options** (optional) — Add extra SLURM flags if you need cluster-specific features like exclusive node access or reservations.
 
-6. **Write your job script** — In the job composer's main editor, write your Bash script with the commands to run. The script will have access to all uploaded files, loaded modules, and specified resources.
+6. **Write your job script** — In the job composer's main editor, write your Bash script with the commands to run. The script will have access to all uploaded files, loaded modules, and specified resources. An imported script that has its own `#SBATCH` lines gets a warning: inside the job Slurm ignores them, so set those options in the **RESOURCES** card.
 
-7. **Generate and Run** — Click **Generate** to see the generated scripts, then **Run** to submit your job to the cluster.
+7. **Generate and Run** — Click **Generate** (or press **Ctrl+Enter**, **⌘+Enter** on a Mac) to see the generated scripts, then **Run** to submit your job to the cluster. While required fields are still empty, the bar next to **Generate** says how many; click it to go to the first one, even inside a folded card. After a successful Run, **Open in Manage** in the output panel shows the new workflow in Manage mode.
 
 ### Example Use Cases
 

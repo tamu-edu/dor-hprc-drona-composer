@@ -75,12 +75,33 @@ def retrieve_slurm_params(nodes, tasks, cpus, mem, gpu, numgpu, walltime, accoun
     add_mapping = drona_add_mapping
     if mapping_filter is not None:
         add_mapping = lambda key, value: drona_add_mapping(key, mapping_filter(key, value))
+    add_mapping = _noting_defaults(add_mapping, mem_unset=(mem == ""), time_unset=(walltime == ""))
     cluster, cluster_module = _retrieve_cluster_info()
     cluster_module.cluster_slurm_checks(nodenum, tasknum, cpunum, totalmemnum, gpu, numgpunum,
                                         timestring, account, extra,
                                         add_mapping, drona_add_message)
 
     return ""
+
+
+def _noting_defaults(add_mapping, mem_unset, time_unset):
+    """add_mapping that also says which memory and run time the job gets when the form left them
+    empty. The cluster profile computes those values (memory from the cores), so the note reads
+    the MEM/TIME mappings it adds rather than guessing them here."""
+    def add(key, value):
+        add_mapping(key, value)
+        text = str(value)
+        if key == "MEM" and mem_unset:
+            if text in ("0G", "0"):
+                drona_add_message("Memory not set: no memory request is sent (--mem=0), and Slurm then gives "
+                                  "the job all the memory of each node.", "note")
+            else:
+                drona_add_message(f"Memory not set: the job gets {text} per node, the cluster's share for the "
+                                  "cores you asked for.", "note")
+        elif key == "TIME" and time_unset:
+            shown = text[:-3] if re.fullmatch(r"\d+:\d\d:\d\d", text) else text
+            drona_add_message(f"Run time not set: the job may run {shown} (hours:minutes), the default.", "note")
+    return add
 
 
 def _form_value(value):

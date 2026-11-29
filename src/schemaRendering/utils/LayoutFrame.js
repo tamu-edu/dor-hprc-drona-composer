@@ -12,16 +12,16 @@ import { getFieldValue } from "./fieldUtils";
 // (empty when unset). Same `$` convention as retrieverParams.
 const FIELD_REF = /\$([A-Za-z_][\w.]*)/g;
 
-// Card "summary": like substituteFieldRefs, but the text is split into " · " parts and a part whose
-// field references are all empty is left out (e.g. a walltime left at the cluster default, an
-// unchecked checkbox). Returns "" when nothing is left.
+// Card "summary": like substituteFieldRefs, but the text is split into " · " parts and a part with
+// an empty field reference is left out (e.g. a walltime left at the cluster default, an unchecked
+// checkbox, "$numgpu × $gpu" without a GPU). Returns "" when nothing is left.
 export function summarizeFieldRefs(text, formValues) {
   if (!text) return "";
   return text
     .split(" · ")
     .filter((part) => {
       const refs = part.match(FIELD_REF);
-      return !refs || refs.some((ref) => substituteFieldRefs(ref, formValues).trim() !== "");
+      return !refs || refs.every((ref) => substituteFieldRefs(ref, formValues).trim() !== "");
     })
     .map((part) => substituteFieldRefs(part, formValues).trim())
     .join(" · ");
