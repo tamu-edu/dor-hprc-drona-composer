@@ -7,7 +7,9 @@ import SplitScreenModal from "./SplitScreenModal";
 import ConfirmationModal from "./ConfirmationModal";
 import RequiredFieldsModal from "./RequiredFieldsModal";
 import { useJobSocket } from "./hooks/useJobSocket";
-import { validateRequiredFields } from "./schemaRendering/utils/fieldUtils";
+import { validateRequiredFields, getAllFields } from "./schemaRendering/utils/fieldUtils";
+import { useEnvironment } from "./environment/EnvironmentContext";
+import { MODE_FIELD, manageHref, manageValues } from "./environment/manageUrl";
 import { DEFAULT_BUTTON_LABELS } from "./schemaRendering/utils/buttonLabels";
 import "./styles/JobComposerEnvSplitStyles.js";
 
@@ -42,10 +44,12 @@ function JobComposer({
     htmlOutput,
     isConnected,
     status,
+    submittedWorkflow,
     submitJob,
     reset,
     sendInput
   } = useJobSocket();
+  const { selectEnvironment } = useEnvironment();
 
   const isJobRunning = status === 'submitting' || status === 'running';
   const isSubmitDisabled = hasSubmittedCurrentPreview || isJobRunning;
@@ -273,6 +277,23 @@ function JobComposer({
     }
   };
 
+  // "Open in Manage" after a successful Run, for environments with the shared create/manage
+  // form (others have no Manage mode to open)
+  const hasManageMode = () => {
+    const fields = props.composerRef?.current?.getFields?.();
+    return !!fields && getAllFields(fields).some((field) => field.name === MODE_FIELD);
+  };
+  const manageLink = status === "completed" && submittedWorkflow && props.environment?.env && hasManageMode()
+    ? {
+        href: manageHref(props.environment.env, submittedWorkflow.id),
+        onOpen: () => {
+          const values = manageValues(submittedWorkflow.id, submittedWorkflow.name);
+          handleCloseSplitScreenModal();
+          selectEnvironment(props.environment, { values });
+        },
+      }
+    : null;
+
   const handleMinimizeSplitScreenModal = () => {
     setIsSplitScreenMinimized(true);
   };
@@ -342,6 +363,8 @@ function JobComposer({
                           handleForm={props.handleForm}
                           pendingValues={props.pendingValues}
                           onPendingApplied={props.onPendingApplied}
+                          watchFields={props.watchFields}
+                          onWatchedValuesChange={props.onWatchedValuesChange}
                         />
                         <div className="composer-actions">
                           <div className="invisible">
@@ -389,6 +412,7 @@ function JobComposer({
         isSubmitDisabled={isSubmitDisabled}
         submitLabel={buttonLabels.submit}
         title={buttonLabels.title}
+        manageLink={manageLink}
       />
 
       <ConfirmationModal

@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { MODE_FIELD, manageParamsFromValues, manageValues, readUrlParams, writeUrlParams } from "./manageUrl";
 
 // Which environments exist and which one is selected. Owned here, outside the workflow pane,
 // so the environment sidebar, the header and the workflow pane are separate parts: each reads
@@ -27,15 +28,25 @@ function toListEntry(env) {
   };
 }
 
-// Keep ?environment= in step with the selected environment, so a reload or shared link opens it
-// (an empty name removes it: no environment selected)
-function setEnvironmentInUrl(envName) {
-  const params = new URLSearchParams(window.location.search);
-  if ((params.get("environment") || "") === envName) return;
-  if (envName) params.set("environment", envName);
-  else params.delete("environment");
-  const query = params.toString();
-  window.history.pushState({}, "", `${window.location.pathname}${query ? "?" + query : ""}`);
+// Keep ?environment= (and, for a workflow opened in Manage, &mode=manage&workflow=) in step
+// with the selection, so a reload or shared link opens it. An empty name removes them all.
+function setEnvironmentInUrl(envName, values = null) {
+  writeUrlParams({ environment: envName, ...manageParamsFromValues(values) }, { push: true });
+}
+
+// The values a ?mode=manage&workflow=<id> link asks for. The workflow's name comes from the
+// workflow database; a workflow that no longer exists opens Manage without one picked.
+async function valuesFromUrl({ mode, workflow }) {
+  if (mode !== "manage") return null;
+  if (!workflow) return { [MODE_FIELD]: "manage" };
+  try {
+    const response = await fetch(`${document.dashboard_url}/jobs/composer/history/${encodeURIComponent(workflow)}`);
+    if (!response.ok) return { [MODE_FIELD]: "manage" };
+    const data = await response.json();
+    return manageValues(workflow, data && data.name ? data.name : workflow);
+  } catch (e) {
+    return { [MODE_FIELD]: "manage" };
+  }
 }
 
 const RECENT_KEY = "drona.recentEnvironments";
@@ -90,7 +101,7 @@ export function EnvironmentProvider({ children, initialEnvironments = null }) {
     setInitialValues(values);
     if (remount) setEnvInstanceId((id) => id + 1);
     if (name) {
-      setEnvironmentInUrl(name);
+      setEnvironmentInUrl(name, values);
       setRecent(rememberRecent(name, option.src));
     }
   }, []);
@@ -101,12 +112,22 @@ export function EnvironmentProvider({ children, initialEnvironments = null }) {
     setEnvironmentInUrl("");
   }, []);
 
-  // ?environment= on load opens that environment once the list is known
+  // ?environment= on load opens that environment once the list is known; with
+  // &mode=manage&workflow=<id> it opens in Manage with that workflow picked. Only once: a later
+  // change of the list (an import) must not reopen the link.
+  const urlHandled = useRef(false);
   useEffect(() => {
-    const envName = new URLSearchParams(window.location.search).get("environment");
-    if (!envName || environments.length === 0) return;
-    const match = environments.find((env) => env.value === envName);
-    if (match) selectEnvironment(match);
+    if (urlHandled.current || environments.length === 0) return;
+    urlHandled.current = true;
+    const params = readUrlParams();
+    if (!params.environment) return;
+    const match = environments.find((env) => env.value === params.environment);
+    if (!match) return;
+    if (params.mode !== "manage") {
+      selectEnvironment(match);
+      return;
+    }
+    valuesFromUrl(params).then((values) => selectEnvironment(match, { values }));
   }, [environments]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const addEnvironment = useCallback((newEnv) => {

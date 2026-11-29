@@ -1,6 +1,6 @@
 import React, { useState, useEffect, forwardRef, useImperativeHandle, useRef } from "react";
 import FieldRenderer from './FieldRenderer';
-import { normalizeFields, updateFieldVisibility, updateFieldValue } from './utils/fieldUtils';
+import { normalizeFields, updateFieldVisibility, updateFieldValue, getFieldValue } from './utils/fieldUtils';
 import { FormValuesContext } from './FormValuesContext';
 import { evaluateCondition } from './utils/conditionEvaluator';
 
@@ -255,6 +255,21 @@ const Composer = forwardRef((props, ref) => {
   useEffect(() => {
     onButtonLabelsChange?.(buttonLabels);
   }, [buttonLabels.preview, buttonLabels.submit, buttonLabels.title, onButtonLabelsChange]);
+
+  // Report the values of the fields named in props.watchFields whenever one changes ({} until the
+  // form has them). Option objects are reported as their value. Used to keep the URL in step
+  // with the Manage mode and workflow picker.
+  const { watchFields, onWatchedValuesChange } = props;
+  const watched = {};
+  (watchFields || []).forEach((name) => {
+    let value = getFieldValue(fields, name);
+    if (value && typeof value === "object" && !Array.isArray(value)) value = value.value;
+    if (value !== undefined) watched[name] = value == null ? "" : String(value);
+  });
+  const watchedKey = JSON.stringify(watched);
+  useEffect(() => {
+    onWatchedValuesChange?.(JSON.parse(watchedKey));
+  }, [watchedKey, onWatchedValuesChange]);
 
   const contextValue = {
     values: fields,

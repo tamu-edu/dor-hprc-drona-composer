@@ -88,3 +88,30 @@ test('a recent workflow opens its environment in Manage with that workflow picke
   await waitFor(() => expect(screen.queryByLabelText('Search table')).toBeNull());
   expect(screen.queryByText('Select Workflow')).toBeNull();
 });
+
+test('a recent workflow puts mode and workflow in the URL; Create by hand takes them out', async () => {
+  render(<App />);
+  await waitFor(() => expect(screen.getByText('run42')).toBeInTheDocument());
+  await act(async () => { fireEvent.click(screen.getByText('run42').closest('button')); });
+  await waitFor(() =>
+    expect(document.querySelector('input[name="drona_create_manage_allworkflows"]')?.value).toBe('42'));
+  const params = () => Object.fromEntries(new URLSearchParams(window.location.search));
+  await waitFor(() => expect(params()).toEqual({ environment: 'Gamma', mode: 'manage', workflow: '42' }));
+
+  await act(async () => { fireEvent.click(screen.getByLabelText('Create')); });
+  await waitFor(() => expect(params()).toEqual({ environment: 'Gamma' }));
+});
+
+test('a ?mode=manage&workflow= link opens the real form in Manage with that workflow', async () => {
+  const baseFetch = global.fetch;
+  global.fetch = jest.fn((url) => (String(url).endsWith('/history/42')
+    ? Promise.resolve({ ok: true, json: () => Promise.resolve({ name: 'run42' }) })
+    : baseFetch(url)));
+  window.history.pushState({}, '', '/?environment=Gamma&mode=manage&workflow=42');
+  render(<App />);
+  await waitFor(() =>
+    expect(document.querySelector('input[name="drona_create_manage_allworkflows"]')?.value).toBe('42'));
+  expect(screen.getByLabelText('Manage')).toBeChecked();
+  expect(Object.fromEntries(new URLSearchParams(window.location.search)))
+    .toEqual({ environment: 'Gamma', mode: 'manage', workflow: '42' });
+});

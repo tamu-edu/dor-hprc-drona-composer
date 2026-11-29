@@ -183,6 +183,7 @@ const SplitScreenModal = ({
   submitLabel = DEFAULT_BUTTON_LABELS.submit,
   title = DEFAULT_BUTTON_LABELS.title,
   isSubmitDisabled = false,
+  manageLink = null,
 }) => {
   const run = { ...runButtonState(submitLabel, status, isSubmitDisabled), disabled: !!isSubmitDisabled };
   const contentRef = useRef(null);
@@ -258,6 +259,7 @@ const SplitScreenModal = ({
             outputLines={outputLines}
             contentRef={contentRef}
             styles={styles}
+            manageLink={manageLink}
             isFullscreen={isFullscreen}
             isCollapsed={outputCollapsed}
             onToggleCollapse={() => setOutputCollapsed(c => !c)}

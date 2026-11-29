@@ -1,11 +1,15 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import io from "socket.io-client";
 import ReactDOM from "react-dom";
 import JobComposer from "./JobComposer";
 import RerunPromptModal from "./RerunPromptModal";
 import AppShell from "./AppShell";
 import { EnvironmentProvider, useEnvironment } from "./environment/EnvironmentContext";
+import { MODE_FIELD, WORKFLOW_FIELD, manageParamsFromValues, writeUrlParams } from "./environment/manageUrl";
 import { GlobalFilesContext } from './GlobalFilesContext';
+
+// Fields whose values go into the URL (?mode=manage&workflow=<id>), see manageUrl.js
+const URL_FIELDS = [MODE_FIELD, WORKFLOW_FIELD];
 
 // The workflow pane: form, Generate, preview, submit, rerun/recreate. It gets the selected
 // environment from the environment context (envInstanceId is bumped on every selection so
@@ -68,6 +72,17 @@ export function WorkflowPane() {
     // Values the selection came with (e.g. a recent workflow: Manage + that workflow)
     setPendingValues(initialValues || null);
   }
+
+  // Picking Manage or a workflow by hand updates the URL (replaceState, no history entry), so a
+  // reload or a copied link opens the same workflow. Not while a selection's values are still
+  // being applied: until then the form shows its defaults (Create), which would drop a link's
+  // mode and workflow from the URL.
+  const pendingValuesRef = useRef(pendingValues);
+  pendingValuesRef.current = pendingValues;
+  const handleUrlFieldsChange = useCallback((values) => {
+    if (pendingValuesRef.current || !environment.env || !(MODE_FIELD in values)) return;
+    writeUrlParams({ environment: environment.env, ...manageParamsFromValues(values) });
+  }, [environment.env]);
 
   useEffect(() => {
     console.log("locationPickedByUser changed ->", locationPickedByUser);
@@ -609,6 +624,8 @@ export function WorkflowPane() {
           envInstanceId={envInstanceId}
           pendingValues={pendingValues}
           onPendingApplied={() => setPendingValues(null)}
+          watchFields={URL_FIELDS}
+          onWatchedValuesChange={handleUrlFieldsChange}
           fields={fields}
           runLocation={runLocation}
           messages={messages}
