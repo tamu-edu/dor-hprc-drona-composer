@@ -1,97 +1,12 @@
 // MultiPaneTextArea.jsx - Clean Rewrite with Integration Support
 import React, { useState, useRef, useEffect, useMemo, useCallback, forwardRef, useImperativeHandle } from 'react';
 import CodeMirror from '@uiw/react-codemirror';
-import { EditorView, keymap } from '@codemirror/view';
-import { indentWithTab } from '@codemirror/commands';
-
-import { python } from '@codemirror/lang-python';
-import { markdown } from '@codemirror/lang-markdown';
-import { json } from '@codemirror/lang-json';
-import { shell } from '@codemirror/legacy-modes/mode/shell';
-import { StreamLanguage, indentUnit } from '@codemirror/language';
-
-import { eclipse } from '@uiw/codemirror-theme-eclipse';
-
 import {standaloneStyles, integratedStyles, commonStyles} from "./styles/MultiPaneTextAreaStyles"
-
-// Static language extensions - created once at module load, never recreated per render/keystroke.
-const PYTHON_EXTENSION = [python()];
-const MARKDOWN_EXTENSION = [markdown()];
-const JSON_EXTENSION = [json()];
-const SHELL_EXTENSION = [StreamLanguage.define(shell)];
-
-const isPythonFile = (name) => {
-  if (!name) return false;
-  const lowerName = name.toLowerCase();
-  return lowerName.endsWith('.py') || lowerName.includes('python');
-};
-
-const getLanguageExtension = (name) => {
-  if (!name) return SHELL_EXTENSION;
-
-  const lowerName = name.toLowerCase();
-
-  if (isPythonFile(name)) {
-    return PYTHON_EXTENSION;
-  } else if (lowerName.endsWith('.md') || lowerName.endsWith('.markdown')) {
-    return MARKDOWN_EXTENSION;
-  } else if (lowerName.endsWith('.json')) {
-    return JSON_EXTENSION;
-  } else {
-    return SHELL_EXTENSION;
-  }
-};
-
-// PEP 8 wants 4-space indent for Python; keep bash/json/markdown at 2 spaces.
-const PYTHON_INDENT_UNIT = indentUnit.of('    ');
-const DEFAULT_INDENT_UNIT = indentUnit.of('  ');
-const getIndentUnitExtension = (name) => isPythonFile(name) ? PYTHON_INDENT_UNIT : DEFAULT_INDENT_UNIT;
-
-// CodeMirror 6 deliberately leaves Tab unbound by default (so it can move focus instead of
-// getting trapped); wire it to indent/dedent explicitly.
-const INDENT_WITH_TAB_KEYMAP = keymap.of([indentWithTab]);
-
-// Static CodeMirror theme/config - must keep a stable identity across renders, otherwise
-// @uiw/react-codemirror reconfigures (and rebuilds autocompletion/history) on every render.
-const EDITOR_THEME_EXTENSION = EditorView.theme({
-  "&": {
-    caretColor: "#500000"
-  },
-  ".cm-cursor": {
-    borderLeftColor: "#500000 !important",
-    borderLeftWidth: "2px"
-  },
-  ".cm-focused": {
-    outline: "2px solid rgba(80, 0, 0, 0.2)"
-  },
-  ".cm-activeLineGutter": {
-    backgroundColor: "rgba(80, 0, 0, 0.08)"
-  },
-  ".cm-activeLine": {
-    backgroundColor: "rgba(80, 0, 0, 0.03)"
-  },
-  ".cm-editor": {
-    fontSize: "var(--drona-text-data)"
-  },
-  ".cm-gutters": {
-    backgroundColor: "#f8f9fa",
-    borderRight: "1px solid #dee2e6"
-  }
-});
-
-// Note: indent width is set per-language via getIndentUnitExtension() in editorExtensions
-// below, not here - basicSetup's own `tabSize` option would inject a second, conflicting
-// indentUnit extension.
-const BASIC_SETUP_CONFIG = {
-  lineNumbers: true,
-  highlightActiveLine: false,
-  foldGutter: true,
-  indentOnInput: true,
-  searchKeymap: true,
-  autocompletion: true,
-  bracketMatching: true,
-  syntaxHighlighting: true,
-};
+import {
+  BASIC_SETUP_CONFIG, EDITOR_THEME, EDITOR_THEME_EXTENSION, INDENT_WITH_TAB_KEYMAP,
+  getIndentUnitExtension, getLanguageExtension,
+} from "./editor/codeEditorSetup";
+import { EditorView } from '@codemirror/view';
 
 const MultiPaneTextArea = forwardRef(({
   panes, 
@@ -309,7 +224,7 @@ const MultiPaneTextArea = forwardRef(({
                         : (pane.content || '')
                     }
                     height={integrated ? "100%" : "350px"}
-                    theme={eclipse}
+                    theme={EDITOR_THEME}
                     extensions={editorExtensions}
                     onChange={getOnChangeCallback(index)}
                     basicSetup={BASIC_SETUP_CONFIG}

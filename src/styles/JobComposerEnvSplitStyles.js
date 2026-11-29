@@ -531,6 +531,21 @@ const styles = `
 .module-badge-remove:hover, .module-badge-remove:focus-visible { background: rgba(255, 255, 255, 0.4); outline: none; }
 .module-order-hint { font-size: var(--drona-text-caption); color: #6b7280; margin-left: 0.25rem; }
 
+/* codeEditor form element: the preview's editor in a bordered box like the other inputs */
+.drona-code-editor {
+  border: 1px solid #ced4da;
+  border-radius: 0.375rem;
+  overflow: hidden;
+  background: #fff;
+}
+
+.drona-code-editor:focus-within {
+  border-color: #500000;
+  box-shadow: 0 0 0 3px rgba(80, 0, 0, 0.12);
+}
+
+.drona-code-editor .cm-focused { outline: none !important; }
+
 /* Generate: the form's main action, so the only filled button in the form (the others use
    the outlined .maroon-button). */
 .composer-generate-button {

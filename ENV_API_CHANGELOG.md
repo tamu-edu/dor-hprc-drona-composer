@@ -27,6 +27,8 @@ Added:
 - `module` element: one row (toolchain, search, Add); click/Enter adds; unlisted names need "Add anyway";
   × on badges; the toolchain is a badge; changing the toolchain removes the selected modules. Same props
   and form value as before.
+- `codeEditor` form element: the preview's editor (syntax highlighting, indentation) as a form field,
+  with `language`, `rows`, `maxRows`, `lineNumbers`, `placeholder`. Its value is submitted like a `textarea`.
 - `CREDITS.md` in an environment's directory: markdown credits shown in the environment's About card
   (ⓘ next to the environment switcher), under its icon, name and `version`. HTML and images are not
   rendered, only `https://` links are links. Without the file, a legacy manifest `author:` line is shown

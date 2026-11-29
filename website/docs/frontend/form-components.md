@@ -1200,6 +1200,37 @@ A multi-line text input field component for collecting longer text content. Prov
 
 ---
 
+## CodeEditor
+
+A code input field with syntax highlighting and indentation: the editor of the preview, as a form field. Use it for commands or short scripts that go into the job script. Its value is submitted like any other field, so map.json, Rerun/Recreate and `required` work as usual. Tab indents (Esc then Tab moves on to the next field), Enter adds a line, and Ctrl+Enter (⌘+Enter on a Mac) generates, as everywhere in the form.
+
+### Properties
+- `name` (string) - Input field name, used for form submission
+- `label` (string, optional) - Display label for the field
+- `value` (string, optional) - Default/initial value
+- `language="bash"` (string, optional) - Highlighting: `"bash"` (or `"shell"`), `"python"`, `"json"`, `"markdown"`; unknown names use bash
+- `rows=6` (number, optional) - Minimum height in lines; the editor grows with its content up to `maxRows`, then scrolls
+- `maxRows=24` (number, optional) - Maximum height in lines before it scrolls
+- `lineNumbers=true` (boolean, optional) - Show line numbers
+- `placeholder` (string, optional) - Text shown while the editor is empty
+- `help` (string, optional) - Help text
+
+### Example
+```json
+{
+  "type": "codeEditor",
+  "name": "drona_commands",
+  "label": "Commands",
+  "language": "bash",
+  "rows": 8,
+  "help": "The commands your job runs. You can still edit the job script in the preview."
+}
+```
+
+*Source: `src/schemaRendering/schemaElements/CodeEditor.js`*
+
+---
+
 ## Time
 
 A time duration input component that allows users to specify time periods using separate days, hours, and minutes fields. The component internally converts these values to a combined "hours:minutes" format.

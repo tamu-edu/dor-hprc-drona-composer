@@ -15,6 +15,7 @@ import UnknownElement from "./UnknownElement";
 import DynamicSelect from "./DynamicSelect";
 import DynamicTable from "./DynamicTable";
 import TextArea from "./TextArea";
+import CodeEditor from "./CodeEditor";
 import StaticText from "./StaticText";
 import Hidden from "./Hidden";
 import AutocompleteSelect from "./AutocompleteSelect";
@@ -53,6 +54,7 @@ export {
 	DynamicSelect,
 	DynamicTable,
 	TextArea,
+	CodeEditor,
 	StaticText,
 	Hidden,
 	AutocompleteSelect,
@@ -85,6 +87,7 @@ export const componentsMap = {
 	dynamicSelect: DynamicSelect,
 	dynamicTable: DynamicTable,
 	textarea: TextArea,
+	codeEditor: CodeEditor,
 	staticText: StaticText,
 	autocompleteSelect: AutocompleteSelect,
 	collapsibleRowContainer: CollapsibleRowContainer,
