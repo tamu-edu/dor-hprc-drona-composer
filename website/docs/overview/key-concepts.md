@@ -8,7 +8,7 @@ sidebar_position: 2
 |---|---|
 | **Scientific workflow** | The orchestration of a sequence of tasks required to carry out a research process from start to finish. |
 | **Drona Environment** | A collection of schema, mapping, and driver files that define and implement a scientific workflow within the Drona Workflow Engine. |
-| **Workflow instance** | One submission of a Drona Environment, with its own directory and database record. The app calls this a *workflow*, as in *Recent Workflows*. |
+| **Workflow instance** | One submission of a Drona Environment, with its own directory and database record. The app calls this a *workflow*, as in *Recent workflows*. |
 | **Job** | One scheduler job. A workflow instance can have several, for example a CPU stage followed by a GPU stage. |
 
 ## Terms Used in the App

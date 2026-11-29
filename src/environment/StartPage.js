@@ -82,7 +82,7 @@ export default function StartPage() {
   return (
     <section className="start-page" aria-label="Choose an environment">
       <div className="start-head">
-        <h2 className="start-title">Available Environments</h2>
+        <h2 className="start-title">Available environments</h2>
         <input
           type="search"
           className="start-search"
@@ -144,7 +144,7 @@ export default function StartPage() {
 
       {!term && workflowRows.length > 0 && (
         <div className="start-workflows">
-          <h3 className="start-section-title">Recent Workflows</h3>
+          <h3 className="start-section-title">Recent workflows</h3>
           <ul className="start-wf-list">
             {workflowRows.map((row) => (
               <li key={row.wf.drona_id}>

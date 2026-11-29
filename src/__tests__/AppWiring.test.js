@@ -60,7 +60,7 @@ const pick = async (name) => {
 test('picking environments loads each schema into the workflow pane', async () => {
   window.localStorage.removeItem('drona.recentEnvironments');
   render(<App />);
-  await waitFor(() => expect(screen.getByText('Available Environments')).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText('Available environments')).toBeInTheDocument());
 
   // first pick from a start-page card, then switch with the menu
   await act(async () => { fireEvent.click(screen.getByText('Alpha', { selector: '.start-card-name' })); });

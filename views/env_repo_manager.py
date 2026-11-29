@@ -97,7 +97,7 @@ class EnvironmentRepoManager:
             #    continue
             eres = get_envs_dir()
             if not eres["ok"]:
-                raise RuntimeError(f"envs dir unavailable: {eres['reason']}")
+                raise RuntimeError(f"Your Drona environments directory is not available: {eres['reason']}")
             
             env_info = {
                 "env": env_name,
