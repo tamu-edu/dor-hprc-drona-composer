@@ -8,7 +8,7 @@ Submitting a workflow is only the beginning. Researchers want to know whether it
 
 ## Manage Mode
 
-Environments that support monitoring offer a **Manage** mode next to **Create**. In Manage mode you pick one of your workflows and the environment shows what it is doing and what it has produced. You can also open a workflow directly from **Recent workflows** on the environments page, or with **Open in Manage** in the output panel right after you run it.
+Environments that support monitoring offer a **Manage** mode next to **Create**. In Manage mode you pick one of your workflows and the environment shows what it is doing and what it has produced. You can also open a workflow directly from **Recent workflows** on the environments page, or with **Open in Manage**, which takes the place of **Run** after a successful run.
 
 The address bar follows what you pick: for a workflow in Manage mode it ends in `?environment=<environment>&mode=manage&workflow=<id>`. Reload the page, bookmark it or send the link to yourself, and Drona opens the same workflow again. Workflows are personal, so a link only opens a workflow for the person who ran it.
 

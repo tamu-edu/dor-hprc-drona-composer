@@ -663,7 +663,13 @@ const styles = `
 
 .ide-run-button:hover {
   background: #fff;
+  color: #500000;
 }
+
+/* "Open in Manage" takes Run's place after a run (SplitScreenModal OpenInManageButton); it is a
+   link, so it needs the button's look without the link underline */
+a.ide-run-button, a.composer-run-button { text-decoration: none; }
+a.ide-run-button .composer-generate-arrow { margin-left: 0.35rem; }
 
 .ide-run-button:disabled,
 .ide-run-button:disabled:hover {

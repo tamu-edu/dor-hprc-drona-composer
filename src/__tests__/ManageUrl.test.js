@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import AppShell from '../AppShell';
-import StreamingPanel from '../StreamingPanel';
+import { ModalFooter, IDEHeader } from '../SplitScreenModal';
 import { EnvironmentProvider, useEnvironment } from '../environment/EnvironmentContext';
 import {
   manageHref, manageParamsFromValues, manageValues, readUrlParams, writeUrlParams,
@@ -113,24 +113,34 @@ describe('opening a link', () => {
   });
 });
 
-describe('Open in Manage link after Run', () => {
-  const styles = { rightPane: {}, rightPaneTitle: {}, streamingContent: {}, streamingPre: {},
-    placeholder: { title: {}, subtitle: {} }, statusBadge: { base: {}, ready: {} } };
+describe('Open in Manage after Run: takes the Run button\'s place', () => {
+  const styles = { footer: {}, button: { secondary: {} } };
+  const run = { label: 'Done ✓', title: '', disabled: true };
+  const manageLink = (onOpen) => ({ href: '/app?environment=Lammps&mode=manage&workflow=42', onOpen });
 
-  test('a plain click opens in this window; the href can be copied or opened in a new tab', () => {
+  test('footer: a plain click opens in this window; the href can be copied or opened in a new tab', () => {
     const onOpen = jest.fn();
-    render(<StreamingPanel leftWidth={50} status="completed" htmlOutput="done" styles={styles}
-      manageLink={{ href: '/app?environment=Lammps&mode=manage&workflow=42', onOpen }} />);
+    render(<ModalFooter onClose={() => {}} styles={styles} run={run} manageLink={manageLink(onOpen)} />);
     const link = screen.getByRole('link', { name: /Open in Manage/ });
     expect(link.getAttribute('href')).toBe('/app?environment=Lammps&mode=manage&workflow=42');
+    expect(screen.queryByRole('button', { name: /Done/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
     fireEvent.click(link, { ctrlKey: true });
     expect(onOpen).not.toHaveBeenCalled();
     fireEvent.click(link);
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
-  test('no link without a manageLink', () => {
-    render(<StreamingPanel leftWidth={50} status="completed" htmlOutput="done" styles={styles} />);
+  test('fullscreen header: the same link instead of Run', () => {
+    render(<IDEHeader onFullscreen={() => {}} onMinimize={() => {}} onClose={() => {}} title="Preview"
+      run={run} manageLink={manageLink(jest.fn())} />);
+    expect(screen.getByRole('link', { name: /Open in Manage/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Done/ })).toBeNull();
+  });
+
+  test('without a manageLink (no Manage mode, or the run failed) the disabled Run stays', () => {
+    render(<ModalFooter onClose={() => {}} styles={styles} run={run} />);
     expect(screen.queryByRole('link', { name: /Open in Manage/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Done/ })).toBeDisabled();
   });
 });

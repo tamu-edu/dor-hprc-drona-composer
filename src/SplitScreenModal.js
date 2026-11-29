@@ -57,7 +57,27 @@ export const runButtonState = (submitLabel, status, disabled) => {
   }
 };
 
-const IDEHeader = ({ onFullscreen, onMinimize, onClose, submitLabel, title, run }) => (
+// After a successful Run of an environment with a Manage mode, the Run button turns into the next
+// step: open the new workflow in Manage. A real link, so it can also be copied or opened in a new
+// tab; a plain click switches in this window (and closes the preview).
+export const OpenInManageButton = ({ manageLink, className, style }) => (
+  <a
+    href={manageLink.href}
+    className={className}
+    style={{ textDecoration: 'none', ...style }}
+    title={`Show this workflow's jobs, status and output in Manage mode. ${AGAIN_HINT}`}
+    onClick={(e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      manageLink.onOpen();
+    }}
+  >
+    Open in Manage
+    <span className="composer-generate-arrow" aria-hidden="true">&rarr;</span>
+  </a>
+);
+
+export const IDEHeader = ({ onFullscreen, onMinimize, onClose, submitLabel, title, run, manageLink = null }) => (
   <div style={{
     backgroundColor: '#500000',
     height: '36px',
@@ -71,9 +91,11 @@ const IDEHeader = ({ onFullscreen, onMinimize, onClose, submitLabel, title, run 
     <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: "var(--drona-text-data)", fontWeight: "var(--drona-weight-normal)", flex: 1 }}>
       {title}
     </span>
-    <button type="submit" form="slurm-config-form" className="ide-run-button"
-      disabled={run.disabled} title={run.title}
-    >{run.label}</button>
+    {manageLink
+      ? <OpenInManageButton manageLink={manageLink} className="ide-run-button" />
+      : <button type="submit" form="slurm-config-form" className="ide-run-button"
+          disabled={run.disabled} title={run.title}
+        >{run.label}</button>}
     <button style={ideIconBtn} onClick={onMinimize} title="Minimize"
       onMouseOver={(e) => e.currentTarget.style.color = 'white'}
       onMouseOut={(e) => e.currentTarget.style.color = 'rgba(255,255,255,0.8)'}
@@ -139,14 +161,17 @@ const ResizeHandle = ({ isResizing, onMouseDown, styles }) => (
 );
 
 // ── Normal footer ────────────────────────────────────────────────────────────
-const ModalFooter = ({ onClose, styles, run }) => (
+export const ModalFooter = ({ onClose, styles, run, manageLink = null }) => (
   <div style={styles.footer}>
-    <button type="submit" form="slurm-config-form" className="btn composer-generate-button composer-run-button"
-      style={{ marginRight: '0.5rem' }} disabled={run.disabled} title={run.title}
-    >
-      {run.label}
-      {!run.disabled && <span className="composer-generate-arrow" aria-hidden="true">&rarr;</span>}
-    </button>
+    {manageLink
+      ? <OpenInManageButton manageLink={manageLink} className="btn composer-generate-button composer-run-button"
+          style={{ marginRight: '0.5rem' }} />
+      : <button type="submit" form="slurm-config-form" className="btn composer-generate-button composer-run-button"
+          style={{ marginRight: '0.5rem' }} disabled={run.disabled} title={run.title}
+        >
+          {run.label}
+          {!run.disabled && <span className="composer-generate-arrow" aria-hidden="true">&rarr;</span>}
+        </button>}
     <button onClick={onClose} style={styles.button.secondary}
       onMouseOver={(e) => e.target.style.backgroundColor = '#545b62'}
       onMouseOut={(e) => e.target.style.backgroundColor = '#6c757d'}
@@ -237,7 +262,7 @@ const SplitScreenModal = ({
       <div style={modalStyle} onClick={(e) => e.stopPropagation()} ref={modalRef} data-modal-ref>
 
         {isFullscreen
-          ? <IDEHeader onFullscreen={() => setIsFullscreen(false)} onMinimize={handleMinimize} onClose={onClose} submitLabel={submitLabel} title={title} run={run} />
+          ? <IDEHeader onFullscreen={() => setIsFullscreen(false)} onMinimize={handleMinimize} onClose={onClose} submitLabel={submitLabel} title={title} run={run} manageLink={manageLink} />
           : <ModalHeader isFullscreen={false} onFullscreen={() => setIsFullscreen(true)} onMinimize={handleMinimize} onClose={onClose} styles={styles} title={title} />
         }
 
@@ -259,7 +284,6 @@ const SplitScreenModal = ({
             outputLines={outputLines}
             contentRef={contentRef}
             styles={styles}
-            manageLink={manageLink}
             isFullscreen={isFullscreen}
             isCollapsed={outputCollapsed}
             onToggleCollapse={() => setOutputCollapsed(c => !c)}
@@ -268,7 +292,7 @@ const SplitScreenModal = ({
 
         {isFullscreen
           ? <IDEStatusBar status={status} />
-          : <ModalFooter onClose={onClose} styles={styles} run={run} />
+          : <ModalFooter onClose={onClose} styles={styles} run={run} manageLink={manageLink} />
         }
 
       </div>
