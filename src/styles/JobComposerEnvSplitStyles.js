@@ -546,6 +546,46 @@ const styles = `
 
 .drona-code-editor .cm-focused { outline: none !important; }
 
+/* Generate bar (GenerateBar.js): missing-fields hint on the left, shortcut + Generate on the right */
+.composer-missing-slot { min-width: 0; }
+
+.composer-missing {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid #f0d9a8;
+  background: #fff8e8;
+  color: #7a4b00;
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  font-size: var(--drona-text-ui);
+  font-weight: var(--drona-weight-strong);
+  cursor: pointer;
+}
+
+.composer-missing:hover { border-color: #d9a441; background: #fff1d1; }
+.composer-missing:focus-visible { outline: 2px solid #500000; outline-offset: 2px; }
+
+.composer-missing-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d9a441;
+  flex-shrink: 0;
+}
+
+.composer-generate-group { display: inline-flex; align-items: center; gap: 0.6rem; }
+
+.composer-shortcut {
+  font-size: var(--drona-text-caption);
+  color: #6b7280;
+  border: 1px solid #e5e7eb;
+  border-radius: 5px;
+  padding: 0 0.35rem;
+  background: #f9fafb;
+  font-family: var(--drona-font-mono);
+}
+
 /* Generate: the form's main action, so the only filled button in the form (the others use
    the outlined .maroon-button). */
 .composer-generate-button {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, forwardRef, useImperativeHandle, useRef } from "react";
 import FieldRenderer from './FieldRenderer';
-import { normalizeFields, updateFieldVisibility, updateFieldValue, getFieldValue } from './utils/fieldUtils';
+import { normalizeFields, updateFieldVisibility, updateFieldValue, getFieldValue, validateRequiredFields } from './utils/fieldUtils';
 import { FormValuesContext } from './FormValuesContext';
 import { evaluateCondition } from './utils/conditionEvaluator';
 
@@ -270,6 +270,14 @@ const Composer = forwardRef((props, ref) => {
   useEffect(() => {
     onWatchedValuesChange?.(JSON.parse(watchedKey));
   }, [watchedKey, onWatchedValuesChange]);
+
+  // Report the visible required fields that are still empty ([{name, label, type}]) whenever the
+  // list changes, for the Generate bar's "N required fields missing"
+  const { onMissingRequiredChange } = props;
+  const missingKey = JSON.stringify(validateRequiredFields(fields).missingFields);
+  useEffect(() => {
+    onMissingRequiredChange?.(JSON.parse(missingKey));
+  }, [missingKey, onMissingRequiredChange]);
 
   const contextValue = {
     values: fields,

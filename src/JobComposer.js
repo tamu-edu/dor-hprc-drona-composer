@@ -6,6 +6,8 @@ import ErrorAlert from "./ErrorAlert";
 import SplitScreenModal from "./SplitScreenModal";
 import ConfirmationModal from "./ConfirmationModal";
 import RequiredFieldsModal from "./RequiredFieldsModal";
+import GenerateBar, { isGenerateShortcut } from "./GenerateBar";
+import { revealField } from "./schemaRendering/utils/revealField";
 import { useJobSocket } from "./hooks/useJobSocket";
 import { validateRequiredFields, getAllFields } from "./schemaRendering/utils/fieldUtils";
 import { useEnvironment } from "./environment/EnvironmentContext";
@@ -32,6 +34,8 @@ function JobComposer({
   const [showConfirmationModal, setShowConfirmationModal] = useState(false);
   const [showRequiredFieldsModal, setShowRequiredFieldsModal] = useState(false);
   const [missingRequiredFields, setMissingRequiredFields] = useState([]);
+  // Visible required fields that are still empty, live from the form (Generate bar hint)
+  const [liveMissingFields, setLiveMissingFields] = useState([]);
   const [hasSubmittedCurrentPreview, setHasSubmittedCurrentPreview] = useState(false);
 
   const [workflowMode, setWorkflowmode] = useState(null)
@@ -323,7 +327,12 @@ function JobComposer({
         method="POST"
         encType="multipart/form-data"
         onSubmit={handleSubmit}
-        onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter") return;
+          // Ctrl+Enter (⌘+Enter) generates from anywhere in the form; a plain Enter must not submit it
+          e.preventDefault();
+          if (isGenerateShortcut(e)) handlePreview();
+        }}
         action={document.dashboard_url + "/jobs/composer/submit"}
         style={{ width: '100%' }}
       >
@@ -365,25 +374,16 @@ function JobComposer({
                           onPendingApplied={props.onPendingApplied}
                           watchFields={props.watchFields}
                           onWatchedValuesChange={props.onWatchedValuesChange}
+                          onMissingRequiredChange={setLiveMissingFields}
                         />
-                        <div className="composer-actions">
-                          <div className="invisible">
-                            <button className="btn btn-primary" style={{ visibility: 'hidden' }}>Balance</button>
-                          </div>
-                          {props.environment && props.environment.env !== "" && (
-                            <div>
-                              <button
-                                type="button"
-                                id="job-preview-button"
-                                className="btn composer-generate-button"
-                                onClick={handlePreview}
-                              >
-                                {buttonLabels.preview}
-                                <span className="composer-generate-arrow" aria-hidden="true">&rarr;</span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
+                        {props.environment && props.environment.env !== "" && (
+                          <GenerateBar
+                            label={buttonLabels.preview}
+                            onGenerate={handlePreview}
+                            missing={liveMissingFields}
+                            onJumpToMissing={(field) => revealField(formRef.current, field.name)}
+                          />
+                        )}
                       </>
                     )}
         </div>

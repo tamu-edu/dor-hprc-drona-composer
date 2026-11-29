@@ -1,4 +1,5 @@
 import React from 'react';
+import { EditorView } from '@codemirror/view';
 import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 jest.mock('ansi_up', () => ({ AnsiUp: class { ansi_to_html(s) { return s; } } }));
 
@@ -25,6 +26,14 @@ const schemas = {
   Alpha: { alphaField: { type: 'text', name: 'alphaField', label: 'Alpha field' } },
   Beta: { betaField: { type: 'text', name: 'betaField', label: 'Beta field' } },
   Gamma: manageSchema,
+  Epsilon: { commands: { type: 'textarea', name: 'commands', label: 'Commands', required: true } },
+  Zeta: { cmds: { type: 'codeEditor', name: 'drona_commands', label: 'Commands', required: true } },
+  Delta: {
+    jobName: { type: 'text', name: 'jobName', label: 'Job name', required: true },
+    card: { type: 'collapsibleRowContainer', title: 'RESOURCES', default_state: 'collapsed',
+            layout: { preset: 'card', title: 'RESOURCES' },
+            elements: { account: { type: 'text', name: 'account', label: 'Account', required: true } } },
+  },
 };
 
 beforeEach(() => {
@@ -38,7 +47,7 @@ beforeEach(() => {
     if (url.includes('config_status')) return json({ action: 'ok' });
     if (url.endsWith('/jobs/composer/environments')) {
       return json([{ env: 'Alpha', src: '/sys', is_user_env: false }, { env: 'Beta', src: '/sys', is_user_env: false },
-                   { env: 'Gamma', src: '/sys', is_user_env: false }]);
+                   { env: 'Gamma', src: '/sys', is_user_env: false }, { env: 'Delta', src: '/sys', is_user_env: false }, { env: 'Epsilon', src: '/sys', is_user_env: false }, { env: 'Zeta', src: '/sys', is_user_env: false }]);
     }
     if (url.includes('/history/recent')) {
       return json([{ drona_id: '42', name: 'run42', environment: 'Gamma', start_time: '2026-11-07T10:00:00', state: 'completed' }]);
@@ -114,4 +123,50 @@ test('a ?mode=manage&workflow= link opens the real form in Manage with that work
   expect(screen.getByLabelText('Manage')).toBeChecked();
   expect(Object.fromEntries(new URLSearchParams(window.location.search)))
     .toEqual({ environment: 'Gamma', mode: 'manage', workflow: '42' });
+});
+
+test('Generate bar: counts missing required fields, jumps into a folded card, Ctrl+Enter generates', async () => {
+  window.history.pushState({}, '', '/?environment=Delta');
+  render(<App />);
+  const hint = () => document.querySelector('.composer-missing');
+  await waitFor(() => expect(hint()?.textContent).toBe('2 required fields missing'));
+
+  fireEvent.change(document.querySelector('input[name="jobName"]'), { target: { value: 'run1' } });
+  await waitFor(() => expect(hint()?.textContent).toBe('1 required field missing'));
+  const account = document.querySelector('input[name="account"]');
+  expect(account.closest('[style*="display: none"]')).not.toBeNull();   // inside the folded card
+
+  await act(async () => { fireEvent.click(hint()); });
+  await waitFor(() => expect(account.closest('[style*="display: none"]')).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(account));
+
+  // Ctrl+Enter generates; with a field still empty that shows the required-fields list
+  await act(async () => { fireEvent.keyDown(account, { key: 'Enter', ctrlKey: true }); });
+  await waitFor(() => expect(screen.getByText(/Account/, { selector: 'li, li *' })).toBeInTheDocument());
+
+  fireEvent.change(account, { target: { value: 'acct1' } });
+  await waitFor(() => expect(hint()).toBeNull());
+});
+
+test('Ctrl+Enter in a text area generates; a plain Enter stays a new line', async () => {
+  window.history.pushState({}, '', '/?environment=Epsilon');
+  render(<App />);
+  await waitFor(() => expect(document.querySelector('textarea[name="commands"]')).not.toBeNull());
+  const box = document.querySelector('textarea[name="commands"]');
+  await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); });
+  expect(screen.queryByText(/Commands/, { selector: 'li, li *' })).toBeNull();
+  await act(async () => { fireEvent.keyDown(box, { key: 'Enter', ctrlKey: true }); });
+  // the box is required and empty, so generating shows the required-fields list
+  await waitFor(() => expect(screen.getByText(/Commands/, { selector: 'li, li *' })).toBeInTheDocument());
+});
+
+test('codeEditor in the form: counts as required until filled, and its text is in the form data', async () => {
+  window.history.pushState({}, '', '/?environment=Zeta');
+  render(<App />);
+  await waitFor(() => expect(document.querySelector('.composer-missing')?.textContent).toBe('1 required field missing'));
+  const view = EditorView.findFromDOM(document.querySelector('.drona-code-editor .cm-editor'));
+  await act(async () => { view.dispatch({ changes: { from: 0, insert: 'srun ./a.out' } }); });
+  await waitFor(() => expect(document.querySelector('.composer-missing')).toBeNull());
+  const form = document.getElementById('slurm-config-form');
+  expect(new FormData(form).get('drona_commands')).toBe('srun ./a.out');
 });

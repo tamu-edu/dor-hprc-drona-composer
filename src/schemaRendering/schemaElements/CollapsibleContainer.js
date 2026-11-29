@@ -50,6 +50,10 @@ import { CollapsedProvider } from "../CollapsedContext";
 import FieldRenderer from "../FieldRenderer";
 import LayoutFrame from "../utils/LayoutFrame";
 import { resolveLayout } from "../utils/choiceStyles";
+import { useRevealOnEvent } from "../utils/revealField";
+
+// Wraps the content so a field inside can ask the container to open (revealField.js); no box of its own
+const REVEAL_WRAPPER_STYLE = { display: "contents" };
 
 const CARD_ONLY = ["card"];
 
@@ -103,6 +107,7 @@ function CollapsibleRowContainer({
   ...props
 }) {
   const [isCollapsed, setIsCollapsed] = useState(default_state === "collapsed");
+  const revealRef = useRevealOnEvent(() => setIsCollapsed(false));
   
   function toggleCollapse(e) {
     e.preventDefault();
@@ -115,7 +120,7 @@ function CollapsibleRowContainer({
   if (resolved.frame) {
     return (
       <LayoutFrame resolved={resolved} title={title} collapse={{ isCollapsed, onToggle: toggleCollapse }}>
-        <CollapsedProvider collapsed={isCollapsed}>
+        <CollapsedProvider collapsed={isCollapsed}><div ref={revealRef} style={REVEAL_WRAPPER_STYLE}>
           <FieldRenderer
             fields={elements}
             handleValueChange={onChange}
@@ -127,7 +132,7 @@ function CollapsibleRowContainer({
             setError={setError}
             locationProps={locationProps}
           />
-        </CollapsedProvider>
+        </div></CollapsedProvider>
       </LayoutFrame>
     );
   }
@@ -147,7 +152,7 @@ function CollapsibleRowContainer({
       
       <div style={{ display: isCollapsed ? 'none' : 'block' }}>
         <div style={{ marginTop: "1rem" }}>
-          <CollapsedProvider collapsed={isCollapsed}>
+          <CollapsedProvider collapsed={isCollapsed}><div ref={revealRef} style={REVEAL_WRAPPER_STYLE}>
             <FieldRenderer
               fields={elements}
               handleValueChange={onChange}
@@ -159,7 +164,7 @@ function CollapsibleRowContainer({
               setError={setError}
               locationProps={locationProps}
             />
-          </CollapsedProvider>
+          </div></CollapsedProvider>
         </div>
       </div>
     </div>
@@ -181,6 +186,7 @@ function CollapsibleColContainer({
   locationProps = {},
 }) {
   const [isCollapsed, setIsCollapsed] = useState(default_state === "collapsed");
+  const revealRef = useRevealOnEvent(() => setIsCollapsed(false));
   
   function toggleCollapse(e) {
     e.preventDefault();
@@ -194,7 +200,7 @@ function CollapsibleColContainer({
     return (
       <LayoutFrame resolved={resolved} title={title} collapse={{ isCollapsed, onToggle: toggleCollapse }}>
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-        <CollapsedProvider collapsed={isCollapsed}>
+        <CollapsedProvider collapsed={isCollapsed}><div ref={revealRef} style={REVEAL_WRAPPER_STYLE}>
           <FieldRenderer
             fields={elements}
             handleValueChange={onChange}
@@ -206,7 +212,7 @@ function CollapsibleColContainer({
             setError={setError}
             locationProps={locationProps}
           />
-        </CollapsedProvider>
+        </div></CollapsedProvider>
         </div>
       </LayoutFrame>
     );
@@ -232,7 +238,7 @@ function CollapsibleColContainer({
           gap: "1rem",
           marginTop: "1rem"
         }}>
-          <CollapsedProvider collapsed={isCollapsed}>
+          <CollapsedProvider collapsed={isCollapsed}><div ref={revealRef} style={REVEAL_WRAPPER_STYLE}>
             <FieldRenderer
               fields={elements}
               handleValueChange={onChange}
@@ -244,7 +250,7 @@ function CollapsibleColContainer({
               setError={setError}
               locationProps={locationProps}
             />
-          </CollapsedProvider>
+          </div></CollapsedProvider>
         </div>
       </div>
     </div>
