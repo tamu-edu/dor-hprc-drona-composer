@@ -307,8 +307,10 @@ const styles = {
     justifyContent: 'flex-end',
     alignItems: 'center',
     padding: '0 1rem',
-    backgroundColor: '#f8f9fa',
-    borderTop: '1px solid #dee2e6',
+    backgroundColor: '#f0f0f0', // same grey as the file tab bar (PreviewPanel makeColumnHeaderStyle)
+    // A white highlight line under the dark output panel, so the bar reads as a separate toolbar
+    borderTop: '1px solid #8c8c8c',
+    boxShadow: 'inset 0 3px 0 #ffffff, inset 0 4px 6px rgba(0, 0, 0, 0.12)',
     height: '48px',
     flexShrink: 0,
   },
