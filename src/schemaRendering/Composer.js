@@ -247,6 +247,27 @@ const Composer = forwardRef((props, ref) => {
     },
     getFields: () => {
       return fields;
+    },
+    // After a successful run: fields flagged `resetAfterSubmit` go back to their schema default
+    // (e.g. an action select to "No Action", a destructive checkbox to unchecked), so the next
+    // Generate can't repeat the action by accident. Returns how many fields were reset.
+    resetAfterSubmit: () => {
+      if (!props.fields) return 0;
+      const defaults = {};
+      const collect = (list) => (list || []).forEach((field) => {
+        if (field.resetAfterSubmit === true || field.resetAfterSubmit === "true") defaults[field.name] = field.value;
+        if (field.elements) collect(field.elements);
+      });
+      collect(normalizeFields(props.fields));
+      const names = Object.keys(defaults);
+      if (names.length === 0) return 0;
+      const apply = (list) => list.map((field) => {
+        let next = Object.prototype.hasOwnProperty.call(defaults, field.name) ? { ...field, value: defaults[field.name] } : field;
+        if (field.elements) next = { ...next, elements: apply(field.elements) };
+        return next;
+      });
+      setFields((prev) => updateVisibilityAndClearHidden(apply(prev)));
+      return names.length;
     }
   }));
   // Report the workflow button labels; they follow whichever buttonLabels element is visible

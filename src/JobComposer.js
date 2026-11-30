@@ -213,6 +213,13 @@ function JobComposer({
     handlePreview(generateRun ? { autoRun: true } : undefined);
   }, !!(props.environment && props.environment.env));
 
+  // A successful run resets the fields flagged resetAfterSubmit (e.g. a Manage action and its
+  // delete checkboxes), so the next Generate can't repeat the action by accident. A failed run
+  // keeps them, so it can be fixed and tried again.
+  useEffect(() => {
+    if (status === "completed") props.composerRef?.current?.resetAfterSubmit?.();
+  }, [status]);
+
   const handlePreview = (options) => {
     const autoRun = options?.autoRun === true;
     setPreviewNote("");

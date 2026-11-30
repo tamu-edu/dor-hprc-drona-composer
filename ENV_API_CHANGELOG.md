@@ -24,6 +24,10 @@ installed environment is opened.
 
 Added:
 
+- `resetAfterSubmit` (any form field): after a successful run the field goes back to its schema default, so
+  an action (e.g. Delete) and its checkboxes aren't left set for the next Generate. Set on the action select and
+  the delete checkboxes of `runtime_support/forms/drona_manage_actions.json`.
+
 - `module` element: one row (toolchain, search, Add); click/Enter adds; unlisted names need "Add anyway";
   × on badges; the toolchain is a badge; changing the toolchain removes the selected modules. Same props
   and form value as before.
