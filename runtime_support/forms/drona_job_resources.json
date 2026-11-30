@@ -31,7 +31,7 @@
         "isDynamic": true,
         "allowHtml": true,
         "condition": "drona_status.DONE",
-        "retriever": "drona_slurm_seff.sh",
+        "retriever": "drona_slurm_efficiency.sh",
         "retrieverParams": {
           "JOBIDS": "$drona_job_scope",
           "VIEW": "compact"

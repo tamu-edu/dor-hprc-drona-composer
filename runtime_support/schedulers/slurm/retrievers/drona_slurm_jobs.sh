@@ -1,6 +1,8 @@
 #!/bin/bash
 # The workflow's Slurm jobs as a table (JOBS: space-separated job ids).
-# SINGLE_LINE=yes: with exactly one job, one line (id, name, state, run time) instead of the table.
+# VIEW=lines: every job as one compact row (id, name, state, run-time bar, time), aligned in a grid,
+#   with a pending/outcome line under it; the same look for one job or several.
+# SINGLE_LINE=yes: the same rows, but only with exactly one job (the table otherwise).
 
 # Convert Slurm time strings (D-HH:MM:SS, HH:MM:SS, MM:SS, SS) to total seconds
 parse_seconds() {
@@ -29,7 +31,8 @@ source "$DRONA_RUNTIME_DIR/schedulers/slurm/drona_job_line.sh" 2>/dev/null \
 
 : "${HTML_TEMPLATE:=$DRONA_RUNTIME_DIR/schedulers/slurm/templates/slurm-jobs-template.html}"
 ROWS=""
-LINE=""
+LINES=""
+N_LINES=0
 
 # Job names are user-controlled (sbatch --job-name) and can contain HTML
 # special characters; escape before embedding since the result is rendered
@@ -95,20 +98,22 @@ for JID in "${JOB_LIST[@]}"; do
         fi
         [[ -n "$WHY" ]] && ROWS+="<tr><td colspan='4' style='border-top:0;padding-top:0;color:#64748b;font-size:var(--drona-text-caption)'>&#8627; $(escape_html "$WHY")</td></tr>"
 
-        # The same job as one line (SINGLE_LINE)
-        LINE="<div style='display:flex;align-items:center;gap:10px;flex-wrap:wrap'>"
-        LINE+="<span class='job-id'>#$ID</span><span class='job-name'>$(escape_html "$NAME")</span>"
-        LINE+="<span class='badge $BADGE'>$STATE</span>"
-        LINE+="<span style='flex:1;min-width:100px;max-width:220px'><div class='progress-container'><div class='progress-bar' style='width: ${PCT}%'></div></div></span>"
-        LINE+="<span class='time-labels' style='margin-top:0'>$USED / $LIMIT ($PCT%)</span></div>"
-        [[ -n "$WHY" ]] && LINE+="<div style='color:#64748b;font-size:var(--drona-text-caption);margin-top:4px'>&#8627; $(escape_html "$WHY")</div>"
+        # The same job as one grid row (VIEW=lines, SINGLE_LINE): five cells, then the reason across them
+        # (width 0 / min-width 100 %: the reason wraps instead of widening the columns)
+        LINES+="<span class='job-id'>#$ID</span><span class='job-name'>$(escape_html "$NAME")</span>"
+        LINES+="<span><span class='badge $BADGE'>$STATE</span></span>"
+        LINES+="<span><div class='progress-container'><div class='progress-bar' style='width: ${PCT}%'></div></div></span>"
+        LINES+="<span class='time-labels' style='margin-top:0'>$USED / $LIMIT ($PCT%)</span>"
+        [[ -n "$WHY" ]] && LINES+="<div style='grid-column:1 / -1;width:0;min-width:100%;margin-top:-4px;color:#64748b;font-size:var(--drona-text-caption)'>&#8627; $(escape_html "$WHY")</div>"
+        N_LINES=$((N_LINES + 1))
     fi
 done
 
-# One job and SINGLE_LINE: the line, with the template's styles
-if [[ "${SINGLE_LINE:-}" == "yes" && ${#JOB_LIST[@]} -eq 1 && -n "$LINE" ]]; then
+# VIEW=lines, or one job with SINGLE_LINE: the rows in one grid (columns line up), with the template's styles
+if [[ $N_LINES -gt 0 && ( "${VIEW:-}" == "lines" || ( "${SINGLE_LINE:-}" == "yes" && ${#JOB_LIST[@]} -eq 1 ) ) ]]; then
     STYLE=$(sed -n '/<style>/,/<\/style>/p' "$HTML_TEMPLATE")
-    echo "<div id=\"dc-jobs\" style=\"width: 100%; box-sizing: border-box;\">$STYLE$LINE</div>"
+    GRID="display:grid;grid-template-columns:max-content max-content max-content 160px max-content;gap:8px 12px;align-items:center"
+    echo "<div id=\"dc-jobs\" style=\"width: 100%; box-sizing: border-box;\">$STYLE<div style=\"$GRID\">$LINES</div></div>"
     exit 0
 fi
 

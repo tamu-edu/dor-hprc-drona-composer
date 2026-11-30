@@ -2,7 +2,7 @@
   "_comment": [
     "Working copy of drona_slurm_jobs_panel.json for the Manage consistency work (md-files/environments-consistency-plan.md).",
     "Used only by the <Env>-next copies and Generic-concise; replaces the original at the merge.",
-    "One JOBS card: the jobs (one line with one job, SINGLE_LINE) and Cancel inside it."
+    "One JOBS card: every job as one compact row (VIEW=lines) and Cancel (inline) inside it."
   ],
   "drona_slurmPanel": {
     "type": "container",
@@ -22,19 +22,19 @@
         "refreshWhile": "!drona_workflow_status.DONE",
         "retrieverParams": {
           "JOBS": "$drona_info_jobs",
-          "SINGLE_LINE": "yes"
+          "VIEW": "lines"
         },
         "retriever": "drona_slurm_jobs.sh"
       },
       "drona_cancel_jobs": {
         "type": "dynamicCheckboxGroup",
         "name": "drona_cancel_jobs",
-        "useLabel": true,
+        "useLabel": false,
         "condition": "!drona_workflow_status.DONE",
         "pruneMissing": true,
         "style": "toggle",
         "layout": [
-          "list",
+          "inline",
           {
             "maxHeight": "220px",
             "overflowY": "auto"
@@ -43,8 +43,7 @@
         "retrieverParams": {
           "JOBS": "$drona_info_jobs"
         },
-        "retriever": "drona_cancelable_jobs.sh",
-        "label": "Cancel"
+        "retriever": "drona_cancelable_jobs.sh"
       }
     },
     "layout": {

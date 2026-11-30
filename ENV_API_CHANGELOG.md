@@ -61,7 +61,11 @@ Added:
   Older Drona ignores it (a normal card).
 - `hideWhenSingle: "hide"` on `dynamicRadioGroup`: with one option nothing is shown (its layout frame and title
   included), the value is still selected and submitted. `true` keeps the read-only box.
-- `drona_slurm_jobs.sh` with `SINGLE_LINE=yes`: with exactly one job, one line instead of the table.
+- `drona_slurm_jobs.sh` with `SINGLE_LINE=yes`: with exactly one job, one line instead of the table. `VIEW=lines`:
+  every job as one compact row, aligned in a grid (used by the new JOBS card).
+- `drona_slurm_efficiency.sh`: job efficiency from one `sacct` call for all jobs, no seff (same output and params;
+  multi-job `JOBIDS` now works). `drona_slurm_seff.sh` is kept as a **deprecated** wrapper; it goes in 3.0.
+  The shared forms name the new script.
 - `drona_slurm_seff.sh` with `VIEW=compact`: a "Next run" line with smaller requests for successful jobs.
 
 Removed:

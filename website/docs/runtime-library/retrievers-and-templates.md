@@ -42,11 +42,11 @@ The **Returns** column says what kind of element can use it: a *value* for a `hi
 | `drona_info_workflow_status.sh` | value | Status of the whole workflow, over all its jobs |
 | `drona_cancelable_jobs.sh` | options | The workflow's jobs that can still be cancelled |
 | `drona_select_nodes.sh` | options | The nodes of a job |
-| `drona_slurm_jobs.sh` | HTML | Job cards with ID, name, run time progress and state |
+| `drona_slurm_jobs.sh` | HTML | Job cards with ID, name, run time progress and state; `VIEW=lines` shows every job as one compact row |
 | `drona_slurm_jobs_table.sh` | HTML | A table of the workflow's jobs with state, elapsed time and nodes |
 | `drona_slurm_logs.sh` | HTML | The last lines of a job's output and error files |
 | `drona_slurm_sstat.sh` | HTML | Live usage of a running job |
-| `drona_slurm_seff.sh` | HTML | CPU and memory efficiency of finished jobs |
+| `drona_slurm_efficiency.sh` | HTML | CPU and memory efficiency of finished jobs, from one `sacct` call (`VIEW=compact` adds a "Next run" hint). The old name `drona_slurm_seff.sh` still works but is deprecated |
 | `drona_slurm_processes.sh` | HTML | The user's processes on one node of the job |
 | `drona_reservations.sh` | options | Reservations the user can use, active ones first |
 | `drona_reservation_gpus.sh` | options | GPUs and partitions on a reservation's nodes |

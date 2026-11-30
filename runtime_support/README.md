@@ -19,7 +19,7 @@ runtime_support/
 │       ├── params.py            form fields -> Slurm mappings (retrieve_slurm_params)
 │       ├── clusters/            per-cluster profiles (<cluster>.py, default.py)
 │       ├── drona_wf_driver_sbatch  submit tool for environment drivers
-│       ├── retrievers/          Slurm-specific retrievers (jobs table, sstat, seff, logs, ...)
+│       ├── retrievers/          Slurm-specific retrievers (jobs table, sstat, efficiency, logs, ...)
 │       └── templates/           their HTML templates
 ├── drona_runtime_paths.py  where shared files live: retriever search order, scheduler directory
 ├── drona_scheduler.py      loads schedulers/<name>/ (drona_scheduler.current())
