@@ -62,7 +62,8 @@ Added:
 - `autoSelect: "active"` (dynamic choice elements): select the first running option (option `state`), else the
   first pending one, else the last one. The shared job list (`builtin:db_job_options` with `state: "true"`)
   carries the state.
-- `drona_slurm_jobs.sh`: below 1 % of the time limit the run time shows "< 1%" (was 0%); with `VIEW=lines` and
+- `drona_slurm_jobs.sh`: a running job above 90 % of its time limit shows its run time and bar in amber (with a
+  tooltip); below 1 % of the time limit the run time shows "< 1%" (was 0%); with `VIEW=lines` and
   several jobs an overall line comes first ("Running · 1 of 2 jobs done · 1 pending").
 - `hideWhenSingle: "hide"` on `dynamicRadioGroup`: with one option nothing is shown (its layout frame and title
   included), the value is still selected and submitted. `true` keeps the read-only box.

@@ -86,13 +86,21 @@ for JID in "${JOB_LIST[@]}"; do
             *)         BADGE="status-failed" ;;
         esac
 
+        # A running job above 90 % of its time limit: run time and bar in amber (it may be killed soon)
+        TIME_STYLE=""; BAR_STYLE=""; TIME_TIP=""
+        if [[ "$BADGE" == "status-running" && $SEC_LIMIT -gt 0 && $(( 100 * SEC_USED )) -ge $(( 90 * SEC_LIMIT )) ]]; then
+            TIME_STYLE="color:#b45309;font-weight:var(--drona-weight-strong);"
+            BAR_STYLE="background:#f59e0b;"
+            TIME_TIP=" title='Over 90 % of the time limit: the job is stopped when it reaches the limit'"
+        fi
+
         # Construct Table Row
         ROWS+="<tr>"
         ROWS+="<td class='job-id'>#$ID</td>"
         ROWS+="<td><span class='job-name'>$(escape_html "$NAME")</span></td>"
         ROWS+="<td>
-                <div class='progress-container'><div class='progress-bar' style='width: ${BAR}%'></div></div>
-                <span class='time-labels'>$USED / $LIMIT ($PCT_TXT)</span>
+                <div class='progress-container'><div class='progress-bar' style='width: ${BAR}%;${BAR_STYLE}'></div></div>
+                <span class='time-labels' style='${TIME_STYLE}'${TIME_TIP}>$USED / $LIMIT ($PCT_TXT)</span>
               </td>"
         ROWS+="<td><span class='badge $BADGE'>$STATE</span></td>"
         ROWS+="</tr>"
@@ -108,8 +116,8 @@ for JID in "${JOB_LIST[@]}"; do
         # (width 0 / min-width 100 %: the reason wraps instead of widening the columns)
         LINES+="<span class='job-id'>#$ID</span><span class='job-name'>$(escape_html "$NAME")</span>"
         LINES+="<span><span class='badge $BADGE'>$STATE</span></span>"
-        LINES+="<span><div class='progress-container'><div class='progress-bar' style='width: ${BAR}%'></div></div></span>"
-        LINES+="<span class='time-labels' style='margin-top:0'>$USED / $LIMIT ($PCT_TXT)</span>"
+        LINES+="<span><div class='progress-container'><div class='progress-bar' style='width: ${BAR}%;${BAR_STYLE}'></div></div></span>"
+        LINES+="<span class='time-labels' style='margin-top:0;${TIME_STYLE}'${TIME_TIP}>$USED / $LIMIT ($PCT_TXT)</span>"
         [[ -n "$WHY" ]] && LINES+="<div style='grid-column:1 / -1;width:0;min-width:100%;margin-top:-4px;color:#64748b;font-size:var(--drona-text-caption)'>&#8627; $(escape_html "$WHY")</div>"
         N_LINES=$((N_LINES + 1))
         GROUP=${BADGE#status-}
