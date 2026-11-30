@@ -56,6 +56,8 @@ All form components share a set of standard properties that control basic behavi
 
 `staticText` can also collapse itself: a `card` layout with `"collapsible": true` (and `"collapsed": true` for the initial state, which implies `collapsible`) turns the title pill into the toggle, e.g. `{ "preset": "card", "title": "Job Logs", "collapsible": true, "collapsed": true }`. While collapsed, the element's retriever and polling are held back, as in a collapsible container. These two params apply to `staticText`, `chart` and `dynamicTable` only.
 
+A `card` can set `"tone": "danger"` for destructive actions: a red border, a red left edge and a red title pill (or fold toggle), e.g. `{ "preset": "card", "title": "REMOVE", "tone": "danger", "collapsed": true }`. The shared Manage actions use it for the REMOVE card. Other `tone` values are ignored with a console warning; Drona before 2.1 ignores the param and draws a normal card.
+
 Unknown preset names are ignored with a console warning. Titles and labels are rendered as text, never HTML.
 
 A folded `collapsibleRowContainer` or `collapsibleColContainer` card can show a `summary` instead of the "Click to expand" hint: the current settings in one muted line, so you can check them without opening the card. It uses the same `$fieldName` references, split into parts by ` · `. A part is left out when one of its fields is empty, so `"accelerator $drona_numgpu × $drona_gpu"` disappears when no accelerator is selected; when nothing is left, the hint is shown. Example: `{ "preset": "card", "title": "RESOURCES", "summary": "memory $drona_memory · run time $drona_walltime · account $drona_account" }`. A select field prints its option value. The shared Resources and Monitoring cards come with a summary; an environment that sets its own `layout` on them (which replaces the shared one) should repeat it.
@@ -565,6 +567,9 @@ A radio button group that dynamically loads its options from a retriever script.
 - `style` (string, optional) - Option appearance: "default" or "button" (button-style options)
 - `layout` (string | Object | Array, optional) - Group layout: `"inline"` | `"list"` | `"grid"` | `"boxed"` | `"card"`, a preset with params, a CSS object, or an array of these. See [Choice element styling](#choice-element-styling)
 - `help` (string, optional) - Help text displayed below the radio buttons
+- `autoSelect` (boolean | `"single"` | `"first"`, optional) - Select the only option (`true` / `"single"`) or the first one when the value is empty or no longer available
+- `hideWhenSingle` (boolean | `"hide"`, optional) - With exactly one option: `true` shows its label in a read-only box ("only option"); `"hide"` shows nothing at all, its `layout` frame and title included (e.g. a `"Job:"` bar for a workflow with one job). Either way the value is selected and submitted
+- `hideWhenEmpty` (boolean, optional) - With no options, render nothing and clear the value
 
 ### Examples
 #### Example 1

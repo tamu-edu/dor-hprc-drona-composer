@@ -43,3 +43,28 @@ describe('DynamicRadioGroup stale and empty option lists', () => {
     expect(screen.getByLabelText('n1')).toBeInTheDocument();
   });
 });
+
+describe('DynamicRadioGroup hideWhenSingle', () => {
+  test('true shows the only option in a read-only box', async () => {
+    await run([{ value: '2435736', label: 'Job 2435736' }], { hideWhenSingle: true });
+    expect(screen.getByText('Job 2435736')).toBeInTheDocument();
+    expect(screen.getByText('only option')).toBeInTheDocument();
+  });
+
+  test('"hide" shows nothing, keeps the value, and drops a bar layout with it', async () => {
+    const { onChange, container } = await run([{ value: '2435736', label: 'Job 2435736' }],
+      { hideWhenSingle: 'hide', layout: [{ preset: 'bar', title: 'Job:' }] });
+    expect(screen.queryByText('Job 2435736')).toBeNull();
+    expect(screen.queryByText('Job:')).toBeNull();
+    const hidden = container.querySelector('input[type="hidden"][name="node"]');
+    expect(hidden.value).toBe('2435736');
+    expect(onChange).toHaveBeenCalledWith(4, '2435736');
+  });
+
+  test('"hide" still shows the picker with two options', async () => {
+    await run([{ value: '1', label: 'Job 1' }, { value: '2', label: 'Job 2' }],
+      { hideWhenSingle: 'hide', layout: [{ preset: 'bar', title: 'Job:' }] });
+    expect(screen.getByText('Job:')).toBeInTheDocument();
+    expect(screen.getByLabelText('Job 2')).toBeInTheDocument();
+  });
+});

@@ -57,6 +57,11 @@ Added:
   first error line, blocked workflow jobs).
 - Both Slurm jobs cards (`drona_slurm_jobs_panel.json`, `drona_slurm_jobs_table.json`) show a one-line
   reason under pending and unsuccessful jobs and refresh every 60 s while the workflow isn't done.
+- Card `tone: "danger"` (any `card` layout): red border, left edge and title pill, for destructive actions.
+  Older Drona ignores it (a normal card).
+- `hideWhenSingle: "hide"` on `dynamicRadioGroup`: with one option nothing is shown (its layout frame and title
+  included), the value is still selected and submitted. `true` keeps the read-only box.
+- `drona_slurm_jobs.sh` with `SINGLE_LINE=yes`: with exactly one job, one line instead of the table.
 - `drona_slurm_seff.sh` with `VIEW=compact`: a "Next run" line with smaller requests for successful jobs.
 
 Removed:
