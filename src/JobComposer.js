@@ -418,6 +418,7 @@ function JobComposer({
                           <GenerateBar
                             label={buttonLabels.preview}
                             onGenerate={() => handlePreview()}
+                            onGenerateRun={() => handlePreview({ autoRun: true })}
                             missing={liveMissingFields}
                             onJumpToMissing={(field) => revealField(formRef.current, field.name)}
                             keysActive={!previewShown}

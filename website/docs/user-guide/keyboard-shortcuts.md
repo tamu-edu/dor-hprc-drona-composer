@@ -17,7 +17,7 @@ list of shortcuts. Buttons also show their keys: next to **Generate** and **Run*
 | Keys | What it does |
 |---|---|
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | **Generate** the job files and open the preview. Works from anywhere in the form, including text boxes and code editors. |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> | **Generate and run**: generate, then run as soon as the preview has loaded. Notes and warnings don't stop it, because they stay visible in the preview. If the preview has errors, it stays open and doesn't run, and the status line says why. |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> | **Generate and run**: generate, then run as soon as the preview has loaded. Notes and warnings don't stop it, because they stay visible in the preview. If the preview has errors, it stays open and doesn't run, and the status line says why. The same is in the **▾** menu next to Generate. |
 | <kbd>F8</kbd> | Go to the next **missing required field**. Folded cards open to show it. |
 | <kbd>Shift</kbd>+<kbd>F8</kbd> | Go to the previous missing required field. |
 

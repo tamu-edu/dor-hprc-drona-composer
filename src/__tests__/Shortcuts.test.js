@@ -85,6 +85,25 @@ describe('GenerateBar F8', () => {
     expect(screen.getByText(/· F8/)).toBeInTheDocument();
   });
 
+  test('split button: Generate is the default, ▾ offers Generate & run', () => {
+    const onGenerate = jest.fn();
+    const onGenerateRun = jest.fn();
+    render(<GenerateBar label="Generate" onGenerate={onGenerate} onGenerateRun={onGenerateRun} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Generate/ }));
+    expect(onGenerate).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'More ways to generate' }));
+    const items = screen.getAllByRole('menuitem');
+    expect(items.map((i) => i.textContent)).toEqual(['GenerateCtrl+Enter', 'Generate & runCtrl+Shift+Enter']);
+    fireEvent.click(items[1]);
+    expect(onGenerateRun).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'More ways to generate' }));
+    fireEvent.keyDown(screen.getAllByRole('menuitem')[0], { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
   test('quiet while the preview covers the form', () => {
     const onJump = jest.fn();
     render(<GenerateBar label="Generate" onGenerate={() => {}} missing={missing} onJumpToMissing={onJump} keysActive={false} />);

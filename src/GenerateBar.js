@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ariaKeys, matchesShortcut, shortcutLabel, useDocumentKeydown, withShortcut } from "./shortcuts";
 
 // True for the Generate shortcut: Ctrl+Enter (⌘+Enter on a Mac)
@@ -11,11 +11,12 @@ export const isGenerateShortcut = (e) => matchesShortcut(e, "generate");
  *
  * @param {string} label - Generate button text (buttonLabels.preview)
  * @param {Function} onGenerate
+ * @param {Function} [onGenerateRun] - Generate & run; when given, a ▾ next to Generate offers it
  * @param {Array<{name: string, label: string}>} missing - visible required fields that are empty
  * @param {Function} onJumpToMissing - called with the field to go to
  * @param {boolean} [keysActive=true] - F8 / Shift+F8 work (off while the preview covers the form)
  */
-export default function GenerateBar({ label, onGenerate, missing = [], onJumpToMissing, keysActive = true }) {
+export default function GenerateBar({ label, onGenerate, onGenerateRun, missing = [], onJumpToMissing, keysActive = true }) {
   const count = missing.length;
   const names = missing.map((field) => field.label || field.name).join(", ");
   const generateKeys = shortcutLabel("generate");
@@ -60,18 +61,97 @@ export default function GenerateBar({ label, onGenerate, missing = [], onJumpToM
       </div>
       <div className="composer-generate-group">
         <span className="composer-shortcut" aria-hidden="true">{generateKeys}</span>
-        <button
-          type="button"
-          id="job-preview-button"
-          className="btn composer-generate-button"
-          onClick={onGenerate}
-          title={`${withShortcut(label, "generate")} · ${shortcutLabel("generateRun")}: generate and run`}
-          aria-keyshortcuts={ariaKeys("generate")}
-        >
-          {label}
-          <span className="composer-generate-arrow" aria-hidden="true">&rarr;</span>
-        </button>
+        <div className={"composer-split" + (onGenerateRun ? " has-menu" : "")}>
+          <button
+            type="button"
+            id="job-preview-button"
+            className="btn composer-generate-button"
+            onClick={onGenerate}
+            title={withShortcut(label, "generate")}
+            aria-keyshortcuts={ariaKeys("generate")}
+          >
+            {label}
+            <span className="composer-generate-arrow" aria-hidden="true">&rarr;</span>
+          </button>
+          {onGenerateRun && <GenerateMenu label={label} onGenerate={onGenerate} onGenerateRun={onGenerateRun} />}
+        </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * The ▾ part of the Generate button: a small menu with Generate (the default, same as the big
+ * button) and Generate & run. Opens upwards (the bar sits at the bottom). ↑/↓ move, Enter picks,
+ * Esc or a click outside closes.
+ */
+function GenerateMenu({ label, onGenerate, onGenerateRun }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+  const itemRefs = useRef([]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    itemRefs.current[0]?.focus({ preventScroll: true });
+    const onDown = (e) => { if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false); };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [open]);
+
+  const items = [
+    { text: label, keys: shortcutLabel("generate"), run: onGenerate },
+    { text: `${label} & run`, keys: shortcutLabel("generateRun"), run: onGenerateRun,
+      hint: "Runs as soon as the preview has loaded; stops if it has errors" },
+  ];
+  const pick = (item) => { setOpen(false); item.run(); };
+
+  const onKeyDown = (e) => {
+    if (!open) return;
+    const index = itemRefs.current.indexOf(document.activeElement);
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+      rootRef.current?.querySelector(".composer-split-caret")?.focus({ preventScroll: true });
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      itemRefs.current[(index + step + items.length) % items.length]?.focus({ preventScroll: true });
+    }
+  };
+
+  return (
+    <div className="composer-split-menu-root" ref={rootRef} onKeyDown={onKeyDown}>
+      <button
+        type="button"
+        className="btn composer-generate-button composer-split-caret"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label="More ways to generate"
+        title="More ways to generate"
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span aria-hidden="true">▾</span>
+      </button>
+      {open && (
+        <div className="composer-split-menu" role="menu">
+          {items.map((item, i) => (
+            <button
+              key={item.text}
+              type="button"
+              role="menuitem"
+              className="composer-split-item"
+              ref={(el) => { itemRefs.current[i] = el; }}
+              title={item.hint}
+              onMouseEnter={(e) => e.currentTarget.focus({ preventScroll: true })}
+              onClick={() => pick(item)}
+            >
+              <span>{item.text}</span>
+              <kbd className="composer-shortcut">{item.keys}</kbd>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

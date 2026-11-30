@@ -94,7 +94,7 @@ Above the scripts, Drona shows messages about your input. **Errors** and **warni
 
 The output panel sits under the scripts. Before you run, it is a single status line: a **Ready** badge and the directory Run writes the files to. When you click **Run**, the panel opens and the output streams into it, so you can follow the submission as it happens; the badge shows whether the run is starting, running, completed, or failed. Click the status line to fold the panel and give the scripts more room, and drag its top edge to change its height (Drona remembers the height). A folded panel shows the number of output lines and the last one, and opens by itself if the run fails.
 
-Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> in the window to run, the same key that generated it; <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> in the form generates and runs in one go. A preview runs once. After that, the Run button shows how the run ended; close the window and click Generate again to start a new run.
+Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> in the window to run, the same key that generated it; <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> in the form, or **Generate & run** in the **▾** menu next to Generate, generates and runs in one go. A preview runs once. After that, the Run button shows how the run ended; close the window and click Generate again to start a new run.
 
 ### Arranging the Window
 

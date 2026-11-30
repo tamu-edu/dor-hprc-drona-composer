@@ -588,6 +588,35 @@ const styles = `
   font-family: var(--drona-font-mono);
 }
 
+/* Generate as a split button: the big part generates, ▾ opens a menu with Generate & run */
+.composer-split { display: inline-flex; align-items: stretch; }
+.composer-split.has-menu > .composer-generate-button {
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+.composer-split-menu-root { position: relative; display: inline-flex; }
+.composer-split-caret {
+  padding: 0.5rem 0.65rem;
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.35);
+}
+.composer-split-caret:hover, .composer-split-caret:focus { border-left-color: rgba(255, 255, 255, 0.35); }
+.composer-split-menu {
+  position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 20;
+  width: max-content; min-width: 300px; padding: 0.3rem;
+  background: #fff; border: 1px solid #dee2e6; border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+.composer-split-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  width: 100%; padding: 0.45rem 0.7rem; border: none; border-radius: 6px;
+  background: transparent; color: #212529; text-align: left;
+  font-size: var(--drona-text-ui); cursor: pointer; white-space: nowrap;
+}
+/* One highlighted item: the focused one (hovering moves the focus, see GenerateMenu) */
+.composer-split-item:focus { background: #f3e8e8; color: #500000; outline: none; }
+
 /* The keyboard shortcut overview ("?" or the app bar's Shortcuts link) */
 .drona-shortcuts-overlay {
   position: fixed; inset: 0; z-index: 1100;
