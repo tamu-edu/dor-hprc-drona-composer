@@ -58,11 +58,18 @@ fi
 IFS='|' read -r ID STATE EXITC DERIVED SUBMIT START END ELAPSED TLIMIT PART NODES RESTARTS REQMEM STDERR STDOUT WORKDIR JUSER NAME <<< "$REC"
 BASE_STATE=${STATE%% *}
 
-# Steps that did not end COMPLETED 0:0 (extern skipped; output capped)
-FAILED_STEPS=$(sacct -j "$JOBID" -n -P -o JobID,State,ExitCode,MaxRSS,NodeList 2>/dev/null | head -n 200 | awk -F'|' '
+# Steps that did not end COMPLETED 0:0 (extern skipped; output capped). In a COMPLETED job, a step
+# that was CANCELLED by SIGTERM/SIGKILL when the job script ended (e.g. a background srun such as
+# Drona's CPU/GPU monitor, which the script stops at the end) is not a failure and is left out.
+STEPS=$(sacct -j "$JOBID" -n -P -o JobID,State,ExitCode,MaxRSS,NodeList,End 2>/dev/null | head -n 200)
+BATCH_END=$(awk -F'|' '$1 ~ /\.batch$/ { print $6; exit }' <<< "$STEPS")
+FAILED_STEPS=$(awk -F'|' -v st="$BASE_STATE" -v be="$BATCH_END" '
+    function t(s) { if (s !~ /^[0-9][0-9][0-9][0-9]-/) return 0; gsub(/[-T:]/, " ", s); return mktime(s) }
     $1 !~ /\./ || $1 ~ /\.extern$/ { next }
     $2 == "COMPLETED" && $3 == "0:0" { next }
-    { split($1, a, "."); print a[2] "|" $2 "|" $3 "|" $4 "|" $5 }')
+    st == "COMPLETED" && $1 !~ /\.batch$/ && $2 ~ /^CANCELLED/ && ($3 == "0:15" || $3 == "0:9") \
+        && be != "" && t($6) > 0 && t($6) >= t(be) - 5 { next }
+    { split($1, a, "."); print a[2] "|" $2 "|" $3 "|" $4 "|" $5 }' <<< "$STEPS")
 
 # 3145728K -> 3.0 GB
 human_size() {
@@ -83,10 +90,11 @@ case "$BASE_STATE" in
     COMPLETED)
         TITLE="Finished successfully"
         TEXT="The job script ended with exit code 0."
-        if [[ -n "$DERIVED" && "$DERIVED" != "0:0" ]]; then
+        # Judged from the steps above, not DerivedExitCode: that also counts steps stopped at the end
+        if [[ -n "$FAILED_STEPS" ]]; then
             SEVERITY="warn"
             TITLE="Finished, but a step reported an error"
-            TEXT="The job script ended with exit code 0, but at least one step did not ($(exit_meaning "$DERIVED")). The script may have carried on after a failed command."
+            TEXT="The job script ended with exit code 0, but at least one step did not ($(exit_meaning "$(head -n 1 <<< "$FAILED_STEPS" | cut -d'|' -f3)")). The script may have carried on after a failed command."
             HINT="Check the failed step below and the error log; add 'set -e' to stop the script at the first failing command."
         fi ;;
     FAILED)
