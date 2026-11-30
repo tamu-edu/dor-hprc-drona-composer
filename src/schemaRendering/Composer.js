@@ -1,4 +1,4 @@
-import React, { useState, useEffect, forwardRef, useImperativeHandle, useRef } from "react";
+import React, { useState, useEffect, forwardRef, useImperativeHandle, useRef, useMemo } from "react";
 import FieldRenderer from './FieldRenderer';
 import { normalizeFields, updateFieldVisibility, updateFieldValue, getFieldValue, validateRequiredFields } from './utils/fieldUtils';
 import { FormValuesContext } from './FormValuesContext';
@@ -6,11 +6,22 @@ import { evaluateCondition } from './utils/conditionEvaluator';
 
 import { Containers } from "./schemaElements/index"
 import { resolveButtonLabels } from './utils/buttonLabels';
+import { fieldsByName, isResetAfterSubmit, isUserEvent, sameValue } from './utils/formChanges';
 
 const Composer = forwardRef((props, ref) => {
   const [fields, setFields] = useState([]);
   const dictionaryRef = useRef(null);
   const isMounted = useRef(true);
+
+  // Values of fields that were hidden (hidden fields are cleared, so they aren't submitted).
+  // When a field shows again with no value, its kept value comes back: Create -> Manage -> Create
+  // shows the Create form as it was. Set inside the visibility pass below.
+  const keptRef = useRef({});
+  // Fields the user changed since the last successful run (for "has changes": the confirm before
+  // switching environment and the browser's leave prompt)
+  const changedSinceRunRef = useRef(new Set());
+  // The schema defaults, to tell a real change from a value put back to its default
+  const defaults = useMemo(() => (props.fields ? fieldsByName(normalizeFields(props.fields)) : {}), [props.fields]);
 
   // Cleanup
   useEffect(() => {
@@ -133,6 +144,9 @@ const Composer = forwardRef((props, ref) => {
     if (fieldName === "location" && !silent) {
       props.setLocationPickedByUser?.(true);
     }
+    if (!silent && isUserEvent()) {
+      changedSinceRunRef.current.add(fieldName);
+    }
 
 
     setFields(prevFields => {
@@ -176,10 +190,24 @@ const Composer = forwardRef((props, ref) => {
       // Only consider it a change if visibility switches from true to false
       const wouldChange = wasVisible !== isVisible;
 
+      const keepsValue = field.type === "staticText" || field.type === "dynamicViewer";
+      let value = (isVisible || keepsValue) ? field.value : "";
+      if (!keepsValue && field.name) {
+        const kept = keptRef.current;
+        if (!isVisible && field.value !== "" && field.value != null) {
+          // Hidden now: keep the value, so it can come back
+          kept[field.name] = field.value;
+        } else if (isVisible && wasVisible === false && (value === "" || value == null)
+                   && Object.prototype.hasOwnProperty.call(kept, field.name)) {
+          // Shown again with no value: put the kept one back
+          value = kept[field.name];
+        }
+      }
+
       const processed = {
         ...field,
         isVisible,
-        value: ((isVisible || field.type === "staticText" || field.type === "dynamicViewer") ? field.value : "")
+        value
       };
 
       if (Containers.includes(field.type) && field.elements) {
@@ -261,6 +289,8 @@ const Composer = forwardRef((props, ref) => {
       collect(normalizeFields(props.fields));
       const names = Object.keys(defaults);
       if (names.length === 0) return 0;
+      // Their kept copies go too, so a reset action can't come back when its field shows again
+      names.forEach((name) => { delete keptRef.current[name]; });
       const apply = (list) => list.map((field) => {
         let next = Object.prototype.hasOwnProperty.call(defaults, field.name) ? { ...field, value: defaults[field.name] } : field;
         if (field.elements) next = { ...next, elements: apply(field.elements) };
@@ -268,8 +298,35 @@ const Composer = forwardRef((props, ref) => {
       });
       setFields((prev) => updateVisibilityAndClearHidden(apply(prev)));
       return names.length;
-    }
+    },
+    // A successful run saved the values (in the workflow record): no unsaved changes now
+    markSaved: () => {
+      changedSinceRunRef.current = new Set();
+      setChangesVersion((v) => v + 1);
+    },
+    hasChanges: () => hasChanges,
   }));
+
+  // "Has changes": a field the user changed since the last successful run that differs from its
+  // schema default (hidden fields count with their kept value). Reported to props.onChangesChange.
+  const [changesVersion, setChangesVersion] = useState(0);
+  const hasChanges = (() => {
+    const byName = fieldsByName(fields);
+    for (const name of changedSinceRunRef.current) {
+      const field = byName[name];
+      if (!field || isResetAfterSubmit(field)) continue;
+      const value = field.isVisible === false ? keptRef.current[name] : field.value;
+      const def = defaults[name] ? defaults[name].value : "";
+      if (!sameValue(value ?? "", def ?? "")) return true;
+    }
+    return false;
+  })();
+  const { onChangesChange } = props;
+  useEffect(() => {
+    onChangesChange?.(hasChanges);
+  }, [hasChanges, changesVersion, onChangesChange]);
+  // A form that goes away (another environment, the start page) has nothing left to lose
+  useEffect(() => () => onChangesChange?.(false), [onChangesChange]);
   // Report the workflow button labels; they follow whichever buttonLabels element is visible
   const { onButtonLabelsChange } = props;
   const buttonLabels = resolveButtonLabels(fields);

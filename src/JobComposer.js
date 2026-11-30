@@ -54,9 +54,82 @@ function JobComposer({
     reset,
     sendInput
   } = useJobSocket();
-  const { selectEnvironment } = useEnvironment();
+  const { selectEnvironment, setLeaveGuard } = useEnvironment();
 
   const isJobRunning = status === 'submitting' || status === 'running';
+
+  // "Has changes" (from the Composer): the browser asks before a reload or a closed tab
+  const [formHasChanges, setFormHasChanges] = useState(false);
+  useEffect(() => {
+    if (!formHasChanges) return undefined;
+    const onLeave = (e) => { e.preventDefault(); e.returnValue = ""; return ""; };
+    window.addEventListener("beforeunload", onLeave);
+    return () => window.removeEventListener("beforeunload", onLeave);
+  }, [formHasChanges]);
+
+  // Before the form is replaced (another environment, All environments, a recent workflow), ask
+  // when something would be lost: form changes, a generated preview that wasn't run, or a run
+  // that is still showing its output. leaveConfirm: {proceed, title, message, confirmText}.
+  const [leaveConfirm, setLeaveConfirm] = useState(null);
+  const leaveStateRef = useRef({});
+  leaveStateRef.current = { formHasChanges, isJobRunning, unrunPreview: showSplitScreenModal && status === null };
+  useEffect(() => {
+    setLeaveGuard((proceed) => {
+      const { formHasChanges: changed, isJobRunning: running, unrunPreview } = leaveStateRef.current;
+      if (running) {
+        setLeaveConfirm({
+          proceed,
+          title: "A run is still in progress",
+          message: "Its output is still showing in the preview. If you leave, the output closes here; the run itself keeps going.",
+          confirmText: "Leave",
+        });
+        return true;
+      }
+      if (changed || unrunPreview) {
+        setLeaveConfirm({
+          proceed,
+          title: "Discard your changes?",
+          message: changed && unrunPreview
+            ? "Your changes to this form and the generated scripts will be lost."
+            : changed ? "Your changes to this form will be lost." : "The generated scripts in the preview will be lost.",
+          confirmText: "Discard",
+        });
+        return true;
+      }
+      return false;
+    });
+    return () => setLeaveGuard(null);
+  }, [setLeaveGuard]);
+  const confirmLeave = () => {
+    const proceed = leaveConfirm?.proceed;
+    setLeaveConfirm(null);
+    proceed?.();
+  };
+
+  // A new form (another environment, or the same one picked again) closes the preview: its
+  // scripts, job id and run output belong to the form that was there. Without this, a minimized
+  // preview would Run the old environment's scripts with the new environment's form.
+  const closePreviewForNewForm = () => {
+    setPreviewNote("");
+    setShowSplitScreenModal(false);
+    setIsSplitScreenMinimized(false);
+    reset();
+    setHasSubmittedCurrentPreview(false);
+    props.setPanes?.([{ title: "", name: "", content: "" }]);
+    setDronaJobId?.(null);
+  };
+  const lastInstanceRef = useRef(props.envInstanceId);
+  useEffect(() => {
+    if (lastInstanceRef.current === props.envInstanceId) return;
+    lastInstanceRef.current = props.envInstanceId;
+    if (showSplitScreenModal || dronaJobId) closePreviewForNewForm();
+  }, [props.envInstanceId]);
+  // The start page: the form is gone, so a preview that wasn't run goes too. One that ran stays
+  // (hidden with the pane), so its output keeps going.
+  const hasEnvironment = !!props.environment?.env;
+  useEffect(() => {
+    if (!hasEnvironment && showSplitScreenModal && status === null) closePreviewForNewForm();
+  }, [hasEnvironment]);
   // The preview covers the form: the form's own keys (Generate, F8) stay quiet
   const previewShown = showSplitScreenModal && !isSplitScreenMinimized;
   const isSubmitDisabled = hasSubmittedCurrentPreview || isJobRunning;
@@ -217,7 +290,10 @@ function JobComposer({
   // delete checkboxes), so the next Generate can't repeat the action by accident. A failed run
   // keeps them, so it can be fixed and tried again.
   useEffect(() => {
-    if (status === "completed") props.composerRef?.current?.resetAfterSubmit?.();
+    if (status !== "completed") return;
+    props.composerRef?.current?.resetAfterSubmit?.();
+    // The run saved the values in its workflow record: no unsaved changes now
+    props.composerRef?.current?.markSaved?.();
   }, [status]);
 
   const handlePreview = (options) => {
@@ -416,6 +492,7 @@ function JobComposer({
                           handleRerun={props.handleRerun}
                           handleForm={props.handleForm}
                           pendingValues={props.pendingValues}
+                          onChangesChange={setFormHasChanges}
                           onPendingApplied={props.onPendingApplied}
                           watchFields={props.watchFields}
                           onWatchedValuesChange={props.onWatchedValuesChange}
@@ -473,6 +550,17 @@ function JobComposer({
         message="An existing was preview found. Would you like to restore it?"
         confirmText="Restore"
         cancelText="Create New"
+      />
+
+      <ConfirmationModal
+        isOpen={!!leaveConfirm}
+        onClose={() => setLeaveConfirm(null)}
+        onConfirm={confirmLeave}
+        onCancel={() => setLeaveConfirm(null)}
+        title={leaveConfirm?.title}
+        message={leaveConfirm?.message}
+        confirmText={leaveConfirm?.confirmText}
+        cancelText="Stay"
       />
 
       <RequiredFieldsModal

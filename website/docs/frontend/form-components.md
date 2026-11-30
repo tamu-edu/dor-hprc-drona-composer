@@ -18,7 +18,7 @@ All form components share a set of standard properties that control basic behavi
 - **`label`** (string, optional) - Display label for the field
 - **`help`** (string, optional) - Help text displayed below the field
 - **`value`** (any, optional) - Default or initial value for the field
-- **`resetAfterSubmit`** (boolean, optional) - After a successful run, the field goes back to its default `value` (a checkbox to unchecked). Use it for fields that are *actions*, such as a Manage action select or a "delete files" checkbox, so the next Generate can't repeat the action by accident. A failed run, or closing the preview without running, keeps the value. Settings (resources, modules, …) should not set it. The shared Manage actions form (`drona_manage_actions.json`) sets it on its action and delete fields
+- **`resetAfterSubmit`** (boolean, optional) - After a successful run, the field goes back to its default `value` (a checkbox to unchecked). Use it for fields that are *actions*, such as a Manage action select or a "delete files" checkbox, so the next Generate can't repeat the action by accident. A failed run, or closing the preview without running, keeps the value. They don't count as unsaved changes, and the reset also drops the value Drona keeps for them while they are hidden. Settings (resources, modules, …) should not set it. The shared Manage actions form (`drona_manage_actions.json`) sets it on its action and delete fields
 
 ### Layout Properties
 - **`labelOnTop`** (boolean, optional) - When true, positions label above the input instead of beside it

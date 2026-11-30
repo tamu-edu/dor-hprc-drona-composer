@@ -175,15 +175,18 @@ test('codeEditor in the form: counts as required until filled, and its text is i
 // a preview with errors stays open with Run instead
 describe('Ctrl+Shift+Enter: generate and run', () => {
   let opened;
+  let bodies;
   let previewResponse;
   const realXHR = global.XMLHttpRequest;
   beforeEach(() => {
     opened = [];
+    bodies = [];
     window.jQuery = () => ({ modal: () => {} });
     global.XMLHttpRequest = class {
       open(method, url) { this.url = url; opened.push(url); }
       setRequestHeader() {}
-      send() {
+      send(body) {
+        bodies.push({ url: this.url, body });
         if (this.url.endsWith('/preview')) {
           this.status = 200;
           this.response = previewResponse;
@@ -232,4 +235,79 @@ describe('Ctrl+Shift+Enter: generate and run', () => {
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/Not run: the preview has errors/));
     expect(opened.some((u) => u.endsWith('/jobs/composer/submit'))).toBe(false);
   });
+
+  test('switching environment with a minimized preview asks first, then closes the preview', async () => {
+    previewResponse = { ...base, messages: [] };
+    window.history.pushState({}, '', '/?environment=Beta');
+    render(<App />);
+    await waitFor(() => expect(screen.getByText('Beta field')).toBeInTheDocument());
+    await act(async () => { fireEvent.keyDown(document.body, { key: 'Enter', ctrlKey: true }); });
+    await waitFor(() => expect(screen.getAllByTitle(/^Minimize/).length).toBeGreaterThan(0));
+    await act(async () => { fireEvent.click(screen.getAllByTitle(/^Minimize/)[0]); });
+    expect(screen.getByLabelText(/Open the preview/)).toBeInTheDocument();
+
+    // Stay: nothing changes
+    await pick('Alpha');
+    expect(screen.getByText('The generated scripts in the preview will be lost.')).toBeInTheDocument();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Stay' })); });
+    expect(screen.getByText('Beta field')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Open the preview/)).toBeInTheDocument();
+
+    // Discard: Alpha's form, no preview left, and its Generate doesn't reuse Beta's job id
+    await pick('Alpha');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Discard' })); });
+    await waitFor(() => expect(screen.getByText('Alpha field')).toBeInTheDocument());
+    expect(screen.queryByLabelText(/Open the preview/)).toBeNull();
+    await act(async () => { fireEvent.keyDown(document.body, { key: 'Enter', ctrlKey: true }); });
+    await waitFor(() => expect(bodies.filter((b) => b.url.endsWith('/preview'))).toHaveLength(2));
+    const second = bodies.filter((b) => b.url.endsWith('/preview'))[1].body;
+    expect(second.get('env_name')).toBe('Alpha');
+    expect(second.get('drona_job_id')).toBeNull();
+  });
+});
+
+test('switching environment with form changes asks first; Stay keeps the form, Discard switches', async () => {
+  window.history.pushState({}, '', '/?environment=Alpha');
+  render(<App />);
+  await waitFor(() => expect(document.querySelector('input[name="alphaField"]')).not.toBeNull());
+
+  // no changes: no question
+  await pick('Beta');
+  await waitFor(() => expect(screen.getByText('Beta field')).toBeInTheDocument());
+  await pick('Alpha');
+  await waitFor(() => expect(document.querySelector('input[name="alphaField"]')).not.toBeNull());
+
+  await act(async () => { fireEvent.change(document.querySelector('input[name="alphaField"]'), { target: { value: 'typed' } }); });
+  await pick('Beta');
+  expect(screen.getByText('Your changes to this form will be lost.')).toBeInTheDocument();
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Stay' })); });
+  expect(document.querySelector('input[name="alphaField"]').value).toBe('typed');
+
+  // All environments asks too
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /All environments/ })); });
+  expect(screen.getByText('Your changes to this form will be lost.')).toBeInTheDocument();
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Discard' })); });
+  await waitFor(() => expect(screen.getByText('Available environments')).toBeInTheDocument());
+
+  // the form is gone now: picking an environment doesn't ask
+  await act(async () => { fireEvent.click(screen.getByText('Beta', { selector: '.start-card-name' })); });
+  await waitFor(() => expect(screen.getByText('Beta field')).toBeInTheDocument());
+  expect(screen.queryByText(/will be lost/)).toBeNull();
+});
+
+test('the browser asks before leaving while the form has changes', async () => {
+  window.history.pushState({}, '', '/?environment=Alpha');
+  render(<App />);
+  await waitFor(() => expect(document.querySelector('input[name="alphaField"]')).not.toBeNull());
+  const leave = () => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  expect(leave()).toBe(false);
+  await act(async () => { fireEvent.change(document.querySelector('input[name="alphaField"]'), { target: { value: 'x' } }); });
+  await waitFor(() => expect(leave()).toBe(true));
+  // back to the default: nothing to lose
+  await act(async () => { fireEvent.change(document.querySelector('input[name="alphaField"]'), { target: { value: '' } }); });
+  await waitFor(() => expect(leave()).toBe(false));
 });

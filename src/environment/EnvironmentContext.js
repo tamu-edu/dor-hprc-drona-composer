@@ -84,6 +84,16 @@ export function EnvironmentProvider({ children, initialEnvironments = null }) {
   // Form values to fill in once the selected environment's form is there (e.g. a recent
   // workflow opens in Manage with that workflow picked). Read by the workflow pane.
   const [initialValues, setInitialValues] = useState(null);
+  // Asked before the open form is replaced (another environment, the start page): the workflow
+  // pane registers it. guard(proceed) returns true when it takes over (e.g. asks the user first
+  // and calls proceed() on "Switch"), false to go ahead now.
+  const leaveGuardRef = useRef(null);
+  const setLeaveGuard = useCallback((fn) => { leaveGuardRef.current = fn; }, []);
+  const guarded = (proceed) => {
+    const guard = leaveGuardRef.current;
+    if (guard && guard(proceed)) return;
+    proceed();
+  };
 
   useEffect(() => {
     if (initialEnvironments) return;
@@ -95,21 +105,28 @@ export function EnvironmentProvider({ children, initialEnvironments = null }) {
 
   // Pick an environment. remount=false keeps the form instance (Recreate switches environments
   // itself and then fills the form in). values: form values to apply once the form is there.
-  const selectEnvironment = useCallback((option, { remount = true, values = null } = {}) => {
-    const name = option.env || option.value || option.label || "";
-    setEnvironment({ env: name, src: option.src, icon: option.icon, is_user_env: option.is_user_env });
-    setInitialValues(values);
-    if (remount) setEnvInstanceId((id) => id + 1);
-    if (name) {
-      setEnvironmentInUrl(name, values);
-      setRecent(rememberRecent(name, option.src));
-    }
+  // A new form (remount) asks the leave guard first; confirmed: true skips it.
+  const selectEnvironment = useCallback((option, { remount = true, values = null, confirmed = false } = {}) => {
+    const apply = () => {
+      const name = option.env || option.value || option.label || "";
+      setEnvironment({ env: name, src: option.src, icon: option.icon, is_user_env: option.is_user_env });
+      setInitialValues(values);
+      if (remount) setEnvInstanceId((id) => id + 1);
+      if (name) {
+        setEnvironmentInUrl(name, values);
+        setRecent(rememberRecent(name, option.src));
+      }
+    };
+    if (remount && !confirmed) guarded(apply);
+    else apply();
   }, []);
 
   // No environment selected (the "Drona" home link)
   const clearEnvironment = useCallback(() => {
-    setEnvironment(EMPTY);
-    setEnvironmentInUrl("");
+    guarded(() => {
+      setEnvironment(EMPTY);
+      setEnvironmentInUrl("");
+    });
   }, []);
 
   // ?environment= on load opens that environment once the list is known; with
@@ -183,13 +200,14 @@ export function EnvironmentProvider({ children, initialEnvironments = null }) {
     envInstanceId,
     recent,
     initialValues,
+    setLeaveGuard,
     selectEnvironment,
     clearEnvironment,
     addEnvironment,
     removeEnvironment,
     openImport: envImportEnabled() ? openImport : undefined,
     importModalRef,
-  }), [environments, environment, envInstanceId, recent, initialValues, selectEnvironment, clearEnvironment, addEnvironment, removeEnvironment, openImport]);
+  }), [environments, environment, envInstanceId, recent, initialValues, setLeaveGuard, selectEnvironment, clearEnvironment, addEnvironment, removeEnvironment, openImport]);
 
   return <EnvironmentContext.Provider value={value}>{children}</EnvironmentContext.Provider>;
 }

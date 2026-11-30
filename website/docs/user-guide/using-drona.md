@@ -70,6 +70,23 @@ To get additional information for any of the input fields, hover over the little
 Fields you leave empty fall back to sensible defaults. If the environment needs a value before it can generate the scripts, Drona tells you which fields are missing. Once you are finished, click the **Generate** button, or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd> on a Mac). <kbd>F8</kbd> jumps to the next required field that is still empty. See [Keyboard Shortcuts](keyboard-shortcuts.md) for all keys.
 :::
 
+### Your Input Is Kept
+
+Drona doesn't throw away what you entered:
+
+- **Fields that hide and show again** keep their value. If you switch from Create to Manage and back, or pick an
+  option that hides some fields, the values are still there when the fields come back. A hidden field isn't
+  sent with the job.
+- **Switching environments**, **All environments** or opening a recent workflow replaces the form. If you
+  changed it, Drona asks first: **Stay** keeps the form, **Discard** switches. It also asks when the preview
+  holds generated scripts you haven't run, or a run is still showing its output (the run itself keeps going).
+  Switching closes the preview, so it can never run one environment's scripts with another's form.
+- **Reloading or closing the tab** while the form has unsaved changes makes the browser ask first. After a
+  successful run your values are saved with the workflow, so it doesn't ask then.
+
+Action choices in Manage, such as Delete, don't count as unsaved changes. After a successful run they go back to
+their defaults (also when their field is hidden at that moment), so an action can't be repeated by accident.
+
 ## Step 2: Preview and Run — The Generated Scripts Window
 
 After clicking Generate, the **Generated Scripts** window appears. It shows everything Drona produced from your input before anything is submitted, so you can check it, adjust it, and then run it.
