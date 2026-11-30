@@ -68,3 +68,19 @@ describe('DynamicRadioGroup hideWhenSingle', () => {
     expect(screen.getByLabelText('Job 2')).toBeInTheDocument();
   });
 });
+
+describe('DynamicRadioGroup autoSelect "active"', () => {
+  test('selects the waiting job, not the first one', async () => {
+    const { onChange } = await run([{ value: '1', label: 'MSA (CPU)', state: 'completed' },
+                                    { value: '2', label: 'Prediction (GPU)', state: 'pending' }],
+                                   { autoSelect: 'active' });
+    expect(onChange).toHaveBeenCalledWith(4, '2');
+  });
+
+  test('keeps a job the user picked', async () => {
+    const { onChange } = await run([{ value: '1', label: 'MSA (CPU)', state: 'completed' },
+                                    { value: '2', label: 'Prediction (GPU)', state: 'running' }],
+                                   { autoSelect: 'active', value: '1' });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});

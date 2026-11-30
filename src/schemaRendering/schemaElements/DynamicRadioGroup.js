@@ -41,8 +41,9 @@
  * the current options.
  * @property {string} [refreshWhile] - Condition (same syntax as `condition`); polling only runs while
  * it is true, with one final fetch when it turns false, e.g. "!drona_status.DONE"
- * @property {boolean|"single"|"first"} [autoSelect] - When the current value is empty or no longer
- * available once the options load: true/"single" selects the only option, "first" selects the first one
+ * @property {boolean|"single"|"first"|"active"} [autoSelect] - When the current value is empty or no longer
+ * available once the options load: true/"single" selects the only option, "first" selects the first one,
+ * "active" the first running option (option `state`), else the first pending one, else the last one
  * @property {boolean|"hide"} [hideWhenSingle] - When the retriever returns exactly one option, show its label
  * as plain text instead of the radio group (the value is still set and submitted). Implies autoSelect.
  * "hide": show nothing at all (label and layout frame included), e.g. a job picker for a workflow with one job;

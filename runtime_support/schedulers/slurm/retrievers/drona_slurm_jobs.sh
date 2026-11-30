@@ -1,7 +1,8 @@
 #!/bin/bash
 # The workflow's Slurm jobs as a table (JOBS: space-separated job ids).
 # VIEW=lines: every job as one compact row (id, name, state, run-time bar, time), aligned in a grid,
-#   with a pending/outcome line under it; the same look for one job or several.
+#   with a pending/outcome line under it; the same look for one job or several. With several jobs an
+#   overall line comes first: "Running · 1 of 2 jobs done · 1 pending".
 # SINGLE_LINE=yes: the same rows, but only with exactly one job (the table otherwise).
 
 # Convert Slurm time strings (D-HH:MM:SS, HH:MM:SS, MM:SS, SS) to total seconds
@@ -33,6 +34,8 @@ source "$DRONA_RUNTIME_DIR/schedulers/slurm/drona_job_line.sh" 2>/dev/null \
 ROWS=""
 LINES=""
 N_LINES=0
+# Job counts per state group, for the overall line above several rows (VIEW=lines)
+declare -A COUNT=([running]=0 [pending]=0 [completed]=0 [cancelled]=0 [failed]=0)
 
 # Job names are user-controlled (sbatch --job-name) and can contain HTML
 # special characters; escape before embedding since the result is rendered
@@ -69,11 +72,14 @@ for JID in "${JOB_LIST[@]}"; do
         PCT=0
         [[ $SEC_LIMIT -gt 0 ]] && PCT=$(( 100 * SEC_USED / SEC_LIMIT ))
         [[ $PCT -gt 100 ]] && PCT=100
+        # Below 1 % of the limit (e.g. 8 min of 2 days) say "< 1%" and show a sliver, not "0%"
+        PCT_TXT="$PCT%"; BAR=$PCT
+        if [[ $PCT -eq 0 && $SEC_USED -gt 0 ]]; then PCT_TXT="&lt; 1%"; BAR=1; fi
 
         # Define UI state
         case "$STATE" in
             RUNNING|COMPLETING|CONFIGURING) BADGE="status-running" ;;
-            PENDING)   BADGE="status-pending"; PCT=0 ;;
+            PENDING)   BADGE="status-pending"; PCT=0; PCT_TXT="0%"; BAR=0 ;;
             SUSPENDED) BADGE="status-pending" ;;
             COMPLETED) BADGE="status-completed" ;;
             CANCELLED*|PREEMPTED) BADGE="status-cancelled" ;;
@@ -85,8 +91,8 @@ for JID in "${JOB_LIST[@]}"; do
         ROWS+="<td class='job-id'>#$ID</td>"
         ROWS+="<td><span class='job-name'>$(escape_html "$NAME")</span></td>"
         ROWS+="<td>
-                <div class='progress-container'><div class='progress-bar' style='width: ${PCT}%'></div></div>
-                <span class='time-labels'>$USED / $LIMIT ($PCT%)</span>
+                <div class='progress-container'><div class='progress-bar' style='width: ${BAR}%'></div></div>
+                <span class='time-labels'>$USED / $LIMIT ($PCT_TXT)</span>
               </td>"
         ROWS+="<td><span class='badge $BADGE'>$STATE</span></td>"
         ROWS+="</tr>"
@@ -102,10 +108,12 @@ for JID in "${JOB_LIST[@]}"; do
         # (width 0 / min-width 100 %: the reason wraps instead of widening the columns)
         LINES+="<span class='job-id'>#$ID</span><span class='job-name'>$(escape_html "$NAME")</span>"
         LINES+="<span><span class='badge $BADGE'>$STATE</span></span>"
-        LINES+="<span><div class='progress-container'><div class='progress-bar' style='width: ${PCT}%'></div></div></span>"
-        LINES+="<span class='time-labels' style='margin-top:0'>$USED / $LIMIT ($PCT%)</span>"
+        LINES+="<span><div class='progress-container'><div class='progress-bar' style='width: ${BAR}%'></div></div></span>"
+        LINES+="<span class='time-labels' style='margin-top:0'>$USED / $LIMIT ($PCT_TXT)</span>"
         [[ -n "$WHY" ]] && LINES+="<div style='grid-column:1 / -1;width:0;min-width:100%;margin-top:-4px;color:#64748b;font-size:var(--drona-text-caption)'>&#8627; $(escape_html "$WHY")</div>"
         N_LINES=$((N_LINES + 1))
+        GROUP=${BADGE#status-}
+        COUNT[$GROUP]=$(( ${COUNT[$GROUP]:-0} + 1 ))
     fi
 done
 
@@ -113,7 +121,26 @@ done
 if [[ $N_LINES -gt 0 && ( "${VIEW:-}" == "lines" || ( "${SINGLE_LINE:-}" == "yes" && ${#JOB_LIST[@]} -eq 1 ) ) ]]; then
     STYLE=$(sed -n '/<style>/,/<\/style>/p' "$HTML_TEMPLATE")
     GRID="display:grid;grid-template-columns:max-content max-content max-content 160px max-content;gap:8px 12px;align-items:center"
-    echo "<div id=\"dc-jobs\" style=\"width: 100%; box-sizing: border-box;\">$STYLE<div style=\"$GRID\">$LINES</div></div>"
+    # Several jobs: one overall line first ("is the workflow done?"), in the state colours
+    OVERALL=""
+    if [[ $N_LINES -gt 1 ]]; then
+        if   (( COUNT[failed] ));  then DOT="#dc2626"; WORD="Failed"
+        elif (( COUNT[running] )); then DOT="#2563eb"; WORD="Running"
+        elif (( COUNT[pending] )); then DOT="#64748b"; WORD="Pending"
+        elif (( COUNT[cancelled] )) && (( ! COUNT[completed] )); then DOT="#d97706"; WORD="Cancelled"
+        elif (( COUNT[cancelled] )); then DOT="#d97706"; WORD="Ended, some jobs cancelled"
+        else DOT="#059669"; WORD="Completed"
+        fi
+        PARTS="${COUNT[completed]} of $N_LINES jobs done"
+        (( COUNT[running] ))   && PARTS+=" · ${COUNT[running]} running"
+        (( COUNT[pending] ))   && PARTS+=" · ${COUNT[pending]} pending"
+        (( COUNT[failed] ))    && PARTS+=" · ${COUNT[failed]} failed"
+        (( COUNT[cancelled] )) && PARTS+=" · ${COUNT[cancelled]} cancelled"
+        OVERALL="<div style='display:flex;align-items:center;gap:7px;margin-bottom:10px;font-size:var(--drona-text-data);color:#1e293b'>"
+        OVERALL+="<span style='width:8px;height:8px;border-radius:50%;background:$DOT;display:inline-block'></span>"
+        OVERALL+="<b style='color:$DOT'>$WORD</b><span style='color:#64748b'>&middot; $PARTS</span></div>"
+    fi
+    echo "<div id=\"dc-jobs\" style=\"width: 100%; box-sizing: border-box;\">$STYLE$OVERALL<div style=\"$GRID\">$LINES</div></div>"
     exit 0
 fi
 

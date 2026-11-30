@@ -111,6 +111,16 @@ describe('DynamicTable Component', () => {
     expect(screen.getByText('sim-one')).toBeInTheDocument();
   });
 
+  test('clicking the folded row brings the table back, keeping the selection', async () => {
+    await renderTable({ collapseOnSelect: true });
+    fireEvent.click(screen.getByText('sim-two'));
+    expect(screen.queryByText('sim-one')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('sim-two'));
+    expect(screen.getByLabelText('Search table')).toBeInTheDocument();
+    expect(screen.getByText('sim-one')).toBeInTheDocument();
+    expect(document.querySelector('input[name="job"]').value).toBe('j2');
+  });
+
   test('a restored value does not collapse the table', async () => {
     await renderTable({ collapseOnSelect: true, value: { value: 'j1', label: 'sim-one' } });
     expect(screen.getByLabelText('Search table')).toBeInTheDocument();

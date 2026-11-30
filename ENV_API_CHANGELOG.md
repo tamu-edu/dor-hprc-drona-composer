@@ -59,6 +59,11 @@ Added:
   reason under pending and unsuccessful jobs and refresh every 60 s while the workflow isn't done.
 - Card `tone: "danger"` (any `card` layout): red border, left edge and title pill, for destructive actions.
   Older Drona ignores it (a normal card).
+- `autoSelect: "active"` (dynamic choice elements): select the first running option (option `state`), else the
+  first pending one, else the last one. The shared job list (`builtin:db_job_options` with `state: "true"`)
+  carries the state.
+- `drona_slurm_jobs.sh`: below 1 % of the time limit the run time shows "< 1%" (was 0%); with `VIEW=lines` and
+  several jobs an overall line comes first ("Running · 1 of 2 jobs done · 1 pending").
 - `hideWhenSingle: "hide"` on `dynamicRadioGroup`: with one option nothing is shown (its layout frame and title
   included), the value is still selected and submitted. `true` keeps the read-only box.
 - `drona_slurm_jobs.sh` with `SINGLE_LINE=yes`: with exactly one job, one line instead of the table. `VIEW=lines`:

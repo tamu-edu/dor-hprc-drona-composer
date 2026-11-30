@@ -567,7 +567,7 @@ A radio button group that dynamically loads its options from a retriever script.
 - `style` (string, optional) - Option appearance: "default" or "button" (button-style options)
 - `layout` (string | Object | Array, optional) - Group layout: `"inline"` | `"list"` | `"grid"` | `"boxed"` | `"card"`, a preset with params, a CSS object, or an array of these. See [Choice element styling](#choice-element-styling)
 - `help` (string, optional) - Help text displayed below the radio buttons
-- `autoSelect` (boolean | `"single"` | `"first"`, optional) - Select the only option (`true` / `"single"`) or the first one when the value is empty or no longer available
+- `autoSelect` (boolean | `"single"` | `"first"` | `"active"`, optional) - When the value is empty or no longer available: select the only option (`true` / `"single"`), the first one (`"first"`), or (`"active"`) the first option whose `state` is running, else the first pending one, else the last one, e.g. a job picker that opens on the job that matters now. A value the user picked is kept
 - `hideWhenSingle` (boolean | `"hide"`, optional) - With exactly one option: `true` shows its label in a read-only box ("only option"); `"hide"` shows nothing at all, its `layout` frame and title included (e.g. a `"Job:"` bar for a workflow with one job). Either way the value is selected and submitted
 - `hideWhenEmpty` (boolean, optional) - With no options, render nothing and clear the value
 
@@ -666,7 +666,7 @@ A table that works like a `dynamicSelect`: its rows come from a retriever script
 - `showRefreshButton` on a card layout puts the button on the top border at the right corner, opposite the title pill
 - `useLabel=true` (boolean, optional) - false hides the label row (handy with `layout`, which has its own title)
 - `showRefreshButton=false` (boolean, optional) - Show a button next to the search box that re-fetches the rows
-- `collapseOnSelect=false` (boolean, optional) - After the user clicks a row, fold the table into a one-line summary of the selected row with a "Expand" button that brings the table back. Restored values do not collapse the table.
+- `collapseOnSelect=false` (boolean, optional) - After the user clicks a row, fold the table down to its header and the selected row (a one-line summary if that row is not loaded), with a ← button that brings the table back. Clicking the folded row does the same. Restored values do not collapse the table.
 - `collapseRestoredValue=false` (boolean, optional) - With `collapseOnSelect`: a value set from outside (a restored form, or a workflow opened from the start page) folds the table too. A value that is not among the loaded rows leaves the table open.
 - `hideLabelWhenCollapsed=false` (boolean, optional) - While the table is folded to the selected row, hide the label; the folded view's column headers still say what the row is.
 - `pagination=false` (boolean, optional) - Use pages instead of scrolling
