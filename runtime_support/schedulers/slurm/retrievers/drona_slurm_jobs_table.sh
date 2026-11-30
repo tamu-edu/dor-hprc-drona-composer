@@ -47,10 +47,10 @@ for JID in "${JOB_LIST[@]}"; do
 
     case "$STATE" in
         RUNNING|COMPLETING|CONFIGURING) CLASS="table-info"; HAS_RUNNING=true ;;
-        PENDING)   CLASS="table-warning"; HAS_PENDING=true ;;
+        PENDING)   CLASS="table-secondary"; HAS_PENDING=true ;;
         COMPLETED) CLASS="table-success"; HAS_DONE=true ;;
         CANCELLED*|PREEMPTED)
-                   CLASS="table-secondary"; HAS_CANCELLED=true ;;
+                   CLASS="table-warning"; HAS_CANCELLED=true ;;
         FAILED|TIMEOUT|NODE_FAIL|OUT_OF_MEMORY|BOOT_FAIL|DEADLINE)
                    CLASS="table-danger"; HAS_FAILED=true ;;
         *)         CLASS="" ;;
@@ -77,11 +77,11 @@ if $HAS_FAILED; then
 elif $HAS_RUNNING; then
     DOT="#0d6efd"; LABEL="Running"
 elif $HAS_PENDING; then
-    DOT="#ffc107"; LABEL="Pending — queued, waiting to start."
+    DOT="#6c757d"; LABEL="Pending — queued, waiting to start."
 elif $HAS_DONE; then
     DOT="#198754"; LABEL="Completed"
 elif $HAS_CANCELLED; then
-    DOT="#6c757d"; LABEL="Cancelled"
+    DOT="#ffc107"; LABEL="Cancelled"
 else
     DOT="#adb5bd"; LABEL="Status unavailable"
 fi

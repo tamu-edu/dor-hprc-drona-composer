@@ -73,6 +73,7 @@ for JID in "${JOB_LIST[@]}"; do
             PENDING)   BADGE="status-pending"; PCT=0 ;;
             SUSPENDED) BADGE="status-pending" ;;
             COMPLETED) BADGE="status-completed" ;;
+            CANCELLED*|PREEMPTED) BADGE="status-cancelled" ;;
             *)         BADGE="status-failed" ;;
         esac
 
