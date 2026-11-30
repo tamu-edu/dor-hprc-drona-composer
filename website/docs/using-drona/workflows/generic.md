@@ -88,7 +88,7 @@ When you check the "Advanced task options" box, additional fields become availab
 
 6. **Write your job script** — In the job composer's main editor, write your Bash script with the commands to run. The script will have access to all uploaded files, loaded modules, and specified resources. An imported script that has its own `#SBATCH` lines gets a warning: inside the job Slurm ignores them, so set those options in the **RESOURCES** card.
 
-7. **Generate and Run** — Click **Generate** (or press **Ctrl+Enter**, **⌘+Enter** on a Mac) to see the generated scripts, then **Run** to submit your job to the cluster. While required fields are still empty, the bar next to **Generate** says how many; click it to go to the first one, even inside a folded card. After a successful Run, **Open in Manage** in the output panel shows the new workflow in Manage mode.
+7. **Generate and Run** — Click **Generate** (or press **Ctrl+Enter**, **⌘+Enter** on a Mac) to see the generated scripts, then **Run** to submit your job to the cluster. While required fields are still empty, the bar next to **Generate** says how many; click it to go to the first one, even inside a folded card. After a successful Run, the **Run** button becomes **Open in Manage**, which shows the new workflow in Manage mode.
 
 ### Example Use Cases
 

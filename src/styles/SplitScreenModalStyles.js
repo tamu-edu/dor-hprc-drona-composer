@@ -63,7 +63,17 @@ const styles = {
 
   contentContainer: {
     display: "flex",
+    flexDirection: "column",
     flexGrow: 1,
+    overflow: "hidden",
+    minHeight: 0,
+  },
+
+  // The generated files: everything above the output panel
+  filesArea: {
+    display: "flex",
+    flex: 1,
+    minHeight: 0,
     overflow: "hidden",
   },
 
@@ -189,11 +199,13 @@ const styles = {
     minHeight: 0, // Important for flex child
   },
 
+  // Drag handle between the files and the output panel (the output is under the files)
   resizeHandle: {
     base: {
-      width: "6px",
+      height: "6px",
+      flexShrink: 0,
       backgroundColor: "#dee2e6",
-      cursor: "ew-resize",
+      cursor: "ns-resize",
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
@@ -201,9 +213,10 @@ const styles = {
       transition: "background-color 0.2s ease",
     },
     active: {
-      width: "6px",
+      height: "6px",
+      flexShrink: 0,
       backgroundColor: "#500000",
-      cursor: "ew-resize",
+      cursor: "ns-resize",
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
@@ -211,30 +224,60 @@ const styles = {
       transition: "background-color 0.2s ease",
     },
     indicator: {
-      width: '2px',
-      height: '30px',
+      width: '30px',
+      height: '2px',
       backgroundColor: 'rgba(255, 255, 255, 0.5)',
       borderRadius: '1px',
     },
   },
 
-  rightPane: {
+  // The output panel under the files: the status line, and the output while it is open
+  outputPanel: {
     display: "flex",
     flexDirection: "column",
+    flexShrink: 0,
     backgroundColor: "#400000",
-    minWidth: "200px",
+    minHeight: 0,
   },
 
-  rightPaneTitle: {
-    padding: "0.75rem 1rem",
-    backgroundColor: "#400000",
-    color: "white",
-    borderBottom: "1px solid rgba(255, 255, 255, 0.1)",
-    fontSize: "var(--drona-text-data)",
-    fontWeight: "var(--drona-weight-strong)",
+  // The status line: state pill · context · toggle, one row, the whole line is the toggle
+  outputStatusLine: {
     display: "flex",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: "0.6rem",
+    height: "34px",
+    minHeight: "34px",
+    padding: "0 1rem",
+    backgroundColor: "#400000",
+    color: "white",
+    borderTop: "1px solid rgba(255, 255, 255, 0.1)",
+    borderBottom: "1px solid rgba(255, 255, 255, 0.1)",
+    fontSize: "var(--drona-text-data)",
+    cursor: "pointer",
+    userSelect: "none",
+  },
+
+  outputStatusContext: {
+    flex: 1,
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: "rgba(255, 255, 255, 0.8)",
+    fontFamily: "var(--drona-font-mono)",
+  },
+
+  outputStatusHint: {
+    flexShrink: 0,
+    color: "rgba(255, 255, 255, 0.45)",
+    fontSize: "var(--drona-text-caption)",
+  },
+
+  outputStatusToggle: {
+    flexShrink: 0,
+    color: "rgba(255, 255, 255, 0.7)",
+    fontSize: "var(--drona-text-caption)",
+    fontWeight: "var(--drona-weight-strong)",
   },
 
   streamingContent: {
@@ -271,9 +314,10 @@ const styles = {
       marginBottom: '0.5rem',
     },
     subtitle: {
+      fontFamily: "var(--drona-font-sans)",
       fontSize: "var(--drona-text-data)",
       lineHeight: '1.5',
-      maxWidth: '250px',
+      color: "rgba(255, 255, 255, 0.6)",
     },
   },
 

@@ -413,6 +413,7 @@ function JobComposer({
         submitLabel={buttonLabels.submit}
         title={buttonLabels.title}
         manageLink={manageLink}
+        runLocation={props.runLocation}
       />
 
       <ConfirmationModal

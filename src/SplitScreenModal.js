@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from "react";
+import React, { useRef, useEffect, useState } from "react";
 import { styles } from "./styles/SplitScreenModalStyles";
 import { useResizeHandle } from "./hooks/useResizeHandle";
 import PreviewPanel from "./PreviewPanel";
@@ -111,42 +111,6 @@ export const IDEHeader = ({ onFullscreen, onMinimize, onClose, submitLabel, titl
   </div>
 );
 
-// ── IDE status bar (fullscreen only, 22px) ───────────────────────────────────
-const statusColors = {
-  idle: null, ready: null,
-  submitting: '#b58900',
-  running: '#268bd2',
-  completed: '#2aa198',
-  failed: '#dc322f',
-  killed: '#dc322f',
-};
-
-const IDEStatusBar = ({ status }) => {
-  const color = statusColors[status] || null;
-  const label = status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Ready';
-  return (
-    <div style={{
-      backgroundColor: '#3a0000',
-      color: 'rgba(255,255,255,0.7)',
-      height: '22px',
-      display: 'flex',
-      alignItems: 'center',
-      padding: '0 12px',
-      fontSize: "var(--drona-text-caption)",
-      flexShrink: 0,
-      gap: '16px',
-    }}>
-      <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-        {color && <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: color, display: 'inline-block' }} />}
-        {label}
-      </span>
-      <span style={{ marginLeft: 'auto', opacity: 0.55 }}>
-        ⊞ split editor · drag dividers to resize · ESC to exit fullscreen
-      </span>
-    </div>
-  );
-};
-
 // ── Shared resize handle ─────────────────────────────────────────────────────
 const ResizeHandle = ({ isResizing, onMouseDown, styles }) => (
   <div
@@ -154,7 +118,7 @@ const ResizeHandle = ({ isResizing, onMouseDown, styles }) => (
     onMouseDown={onMouseDown}
     onMouseOver={(e) => { if (!isResizing) e.target.style.backgroundColor = '#adb5bd'; }}
     onMouseOut={(e) => { if (!isResizing) e.target.style.backgroundColor = '#dee2e6'; }}
-    title="Drag to resize panes"
+    title="Drag to resize the output"
   >
     <div style={styles.resizeHandle.indicator} />
   </div>
@@ -209,13 +173,20 @@ const SplitScreenModal = ({
   title = DEFAULT_BUTTON_LABELS.title,
   isSubmitDisabled = false,
   manageLink = null,
+  runLocation = '',
 }) => {
   const run = { ...runButtonState(submitLabel, status, isSubmitDisabled), disabled: !!isSubmitDisabled };
   const contentRef = useRef(null);
   const modalRef = useRef(null);
   const [isMinimized, setIsMinimized] = React.useState(false);
   const [isFullscreen, setIsFullscreen] = React.useState(false);
-  const [outputCollapsed, setOutputCollapsed] = React.useState(false);
+  // The output panel under the files: folded to its status line until Run, opened by Run and by
+  // a failure, otherwise only by the user. Folded again for a new preview (status back to null).
+  const [outputOpen, setOutputOpen] = useState(false);
+  useEffect(() => {
+    if (!status || status === 'idle') setOutputOpen(false);
+    else if (status === 'submitting' || status === 'failed' || status === 'error') setOutputOpen(true);
+  }, [status]);
 
   useEffect(() => {
     if (forceMinimized !== null) setIsMinimized(forceMinimized);
@@ -228,13 +199,25 @@ const SplitScreenModal = ({
     return () => document.removeEventListener('keydown', onKey);
   }, [isFullscreen]);
 
-  const { leftWidth, isResizing, handleMouseDown } = useResizeHandle(55);
+  // Height of the open output panel, % of the window; the dragged height is remembered
+  const { size: outputHeight, isResizing, handleMouseDown } =
+    useResizeHandle(40, { axis: 'y', min: 15, max: 80, storageKey: 'drona.previewOutputHeight' });
 
+  // Follow new output only while the user is at the end of it, so earlier lines can be read
+  // while a long run is still printing
+  const followOutput = useRef(true);
+  const handleOutputScroll = (e) => {
+    const el = e.currentTarget;
+    followOutput.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+  };
   useEffect(() => {
-    if (contentRef.current) {
+    if (outputOpen) followOutput.current = true;
+  }, [outputOpen]);
+  useEffect(() => {
+    if (contentRef.current && followOutput.current) {
       contentRef.current.scrollTop = contentRef.current.scrollHeight;
     }
-  }, [outputLines, htmlOutput]);
+  }, [outputLines, htmlOutput, outputOpen]);
 
   const handleMinimize = () => {
     setIsMinimized(true);
@@ -267,33 +250,34 @@ const SplitScreenModal = ({
         }
 
         <div style={styles.contentContainer}>
-          <PreviewPanel
-            leftWidth={outputCollapsed ? 100 : leftWidth}
-            messages={messages}
-            multiPaneRef={multiPaneRef}
-            panes={panes}
-            setPanes={setPanes}
-            styles={styles}
-            isFullscreen={isFullscreen}
-          />
-          {!outputCollapsed && <ResizeHandle isResizing={isResizing} onMouseDown={handleMouseDown} styles={styles} />}
+          <div style={styles.filesArea}>
+            <PreviewPanel
+              leftWidth={100}
+              messages={messages}
+              multiPaneRef={multiPaneRef}
+              panes={panes}
+              setPanes={setPanes}
+              styles={styles}
+              isFullscreen={isFullscreen}
+            />
+          </div>
+          {outputOpen && <ResizeHandle isResizing={isResizing} onMouseDown={handleMouseDown} styles={styles} />}
           <StreamingPanel
-            leftWidth={leftWidth}
+            heightPercent={outputHeight}
             status={status}
             htmlOutput={htmlOutput}
             outputLines={outputLines}
             contentRef={contentRef}
+            onContentScroll={handleOutputScroll}
             styles={styles}
+            runLocation={runLocation}
             isFullscreen={isFullscreen}
-            isCollapsed={outputCollapsed}
-            onToggleCollapse={() => setOutputCollapsed(c => !c)}
+            isOpen={outputOpen}
+            onToggle={() => setOutputOpen(open => !open)}
           />
         </div>
 
-        {isFullscreen
-          ? <IDEStatusBar status={status} />
-          : <ModalFooter onClose={onClose} styles={styles} run={run} manageLink={manageLink} />
-        }
+        {!isFullscreen && <ModalFooter onClose={onClose} styles={styles} run={run} manageLink={manageLink} />}
 
       </div>
     </div>

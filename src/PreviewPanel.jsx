@@ -212,7 +212,7 @@ const PreviewPanel = ({
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
-    borderRight: isFullscreen ? 'none' : styles.leftPane.borderRight,
+    borderRight: 'none',   // full width now: the output is below, not beside it
   };
 
   return (

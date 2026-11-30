@@ -67,7 +67,7 @@ To get additional information for any of the input fields, hover over the little
 :::
 
 :::note
-Fields you leave empty fall back to sensible defaults. If the environment needs a value before it can generate the scripts, Drona tells you which fields are missing. Once you are finished, click the **Generate** button.
+Fields you leave empty fall back to sensible defaults. If the environment needs a value before it can generate the scripts, Drona tells you which fields are missing. Once you are finished, click the **Generate** button,.
 :::
 
 ## Step 2: Preview and Run — The Generated Scripts Window
@@ -92,7 +92,7 @@ Above the scripts, Drona shows messages about your input. **Errors** and **warni
 
 ### Output
 
-When you click **Run**, the output streams into a pane next to the scripts, so you can follow the submission as it happens. A status badge shows whether the run is still going, completed, or failed. You can hide the output pane to give the scripts more room and bring it back at any time.
+The output panel sits under the scripts. Before you run, it is a single status line: a **Ready** badge and the directory Run writes the files to. When you click **Run**, the panel opens and the output streams into it, so you can follow the submission as it happens; the badge shows whether the run is starting, running, completed, or failed. Click the status line to fold the panel and give the scripts more room, and drag its top edge to change its height (Drona remembers the height). A folded panel shows the number of output lines and the last one, and opens by itself if the run fails.
 
 A preview runs once. After that, the Run button shows how the run ended; close the window and click Generate again to start a new run.
 

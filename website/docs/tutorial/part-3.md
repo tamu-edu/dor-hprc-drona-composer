@@ -6,7 +6,7 @@ import Snippet from '@site/src/components/Snippet';
 
 # Part 3: Submit the Workflow
 
-When the user clicks **Run**, Drona runs the environment's **driver**: a shell script that submits the job. Its output streams into the **Live Output** pane, as on the right of this screenshot:
+When the user clicks **Run**, Drona runs the environment's **driver**: a shell script that submits the job. Its output streams into the output panel under the scripts (this screenshot shows the older layout, with the output on the right):
 
 ![Submitting the WordCount workflow](/img/tutorial/wc-preview.png)
 
@@ -54,7 +54,7 @@ In Manage mode, Run carries out the workflow actions chosen on the Manage page, 
 ## Try It
 
 1. In Create mode, pick a file and click **Generate**, then **Run**.
-2. The **Live Output** pane shows the `sbatch` output and `Job submitted successfully: ID …`, and the status badge changes to **Completed** once the driver has finished.
+2. The output panel shows the `sbatch` output and `Job submitted successfully: ID …`, and the status badge changes to **Completed** once the driver has finished.
 3. When the job has run, `results.txt` in the run's directory lists the top words, for example:
 
 ```
@@ -63,6 +63,6 @@ In Manage mode, Run carries out the workflow actions chosen on the Manage page, 
       7 environment
 ```
 
-If the submission fails, the error is in the Live Output pane. The job's own output and errors are in `out.<job ID>` and `error.<job ID>` in the run's directory.
+If the submission fails, the error is in the output panel, which opens by itself. The job's own output and errors are in `out.<job ID>` and `error.<job ID>` in the run's directory.
 
 Next: [Part 4: The Manage Page](./part-4.md).
