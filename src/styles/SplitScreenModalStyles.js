@@ -23,6 +23,7 @@ const styles = {
     height: "90vh",
     maxHeight: "calc(100vh - 2rem)",
     maxWidth: "1600px",
+    outline: "none", // focusable (tabIndex -1) so keys reach the preview; no focus ring on the frame
   },
 
   header: {
@@ -265,6 +266,12 @@ const styles = {
     whiteSpace: "nowrap",
     color: "rgba(255, 255, 255, 0.8)",
     fontFamily: "var(--drona-font-mono)",
+  },
+
+  // A short message replacing the context for a few seconds (e.g. after Ctrl+S)
+  outputStatusNotice: {
+    color: "#ffe08a",
+    fontFamily: "var(--drona-font-sans)",
   },
 
   outputStatusHint: {

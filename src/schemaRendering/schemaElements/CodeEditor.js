@@ -31,19 +31,15 @@
  */
 import React, { useEffect, useMemo, useState } from "react";
 import CodeMirror from "@uiw/react-codemirror";
-import { EditorView, keymap, placeholder as placeholderExtension } from "@codemirror/view";
-import { Prec } from "@codemirror/state";
+import { EditorView, placeholder as placeholderExtension } from "@codemirror/view";
 import FormElementWrapper from "../utils/FormElementWrapper";
 import {
   BASIC_SETUP_CONFIG, EDITOR_THEME, EDITOR_THEME_EXTENSION, INDENT_WITH_TAB_KEYMAP,
-  fileNameForLanguage, getIndentUnitExtension, getLanguageExtension,
+  MOD_ENTER_PASSTHROUGH_KEYMAP, fileNameForLanguage, getIndentUnitExtension, getLanguageExtension,
 } from "../../editor/codeEditorSetup";
 
 const LINE_HEIGHT_EM = 1.45;
 
-// CodeMirror binds Ctrl/⌘+Enter to "insert blank line". Take it over (doing nothing here), so the
-// key event goes on to the form, where it generates.
-const FORM_KEYMAP = Prec.highest(keymap.of([{ key: "Mod-Enter", run: () => true }]));
 
 function CodeEditor(props) {
   const [value, setValue] = useState(props.value || "");
@@ -59,7 +55,7 @@ function CodeEditor(props) {
       getIndentUnitExtension(fileName),
       EDITOR_THEME_EXTENSION,
       INDENT_WITH_TAB_KEYMAP,
-      FORM_KEYMAP,
+      MOD_ENTER_PASSTHROUGH_KEYMAP,
       EditorView.lineWrapping,
     ];
     if (props.placeholder) list.push(placeholderExtension(props.placeholder));

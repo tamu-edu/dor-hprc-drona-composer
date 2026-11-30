@@ -129,10 +129,10 @@ test('Generate bar: counts missing required fields, jumps into a folded card, Ct
   window.history.pushState({}, '', '/?environment=Delta');
   render(<App />);
   const hint = () => document.querySelector('.composer-missing');
-  await waitFor(() => expect(hint()?.textContent).toBe('2 required fields missing'));
+  await waitFor(() => expect(hint()?.textContent).toBe('2 required fields missing· F8'));
 
   fireEvent.change(document.querySelector('input[name="jobName"]'), { target: { value: 'run1' } });
-  await waitFor(() => expect(hint()?.textContent).toBe('1 required field missing'));
+  await waitFor(() => expect(hint()?.textContent).toBe('1 required field missing· F8'));
   const account = document.querySelector('input[name="account"]');
   expect(account.closest('[style*="display: none"]')).not.toBeNull();   // inside the folded card
 
@@ -163,10 +163,73 @@ test('Ctrl+Enter in a text area generates; a plain Enter stays a new line', asyn
 test('codeEditor in the form: counts as required until filled, and its text is in the form data', async () => {
   window.history.pushState({}, '', '/?environment=Zeta');
   render(<App />);
-  await waitFor(() => expect(document.querySelector('.composer-missing')?.textContent).toBe('1 required field missing'));
+  await waitFor(() => expect(document.querySelector('.composer-missing')?.textContent).toBe('1 required field missing· F8'));
   const view = EditorView.findFromDOM(document.querySelector('.drona-code-editor .cm-editor'));
   await act(async () => { view.dispatch({ changes: { from: 0, insert: 'srun ./a.out' } }); });
   await waitFor(() => expect(document.querySelector('.composer-missing')).toBeNull());
   const form = document.getElementById('slurm-config-form');
   expect(new FormData(form).get('drona_commands')).toBe('srun ./a.out');
+});
+
+// Generate & Run (Ctrl+Shift+Enter): the preview request, then the submit request by itself;
+// a preview with errors stays open with Run instead
+describe('Ctrl+Shift+Enter: generate and run', () => {
+  let opened;
+  let previewResponse;
+  const realXHR = global.XMLHttpRequest;
+  beforeEach(() => {
+    opened = [];
+    window.jQuery = () => ({ modal: () => {} });
+    global.XMLHttpRequest = class {
+      open(method, url) { this.url = url; opened.push(url); }
+      setRequestHeader() {}
+      send() {
+        if (this.url.endsWith('/preview')) {
+          this.status = 200;
+          this.response = previewResponse;
+          setTimeout(() => this.onload && this.onload({}), 0);
+        }
+      }
+    };
+  });
+  afterEach(() => { global.XMLHttpRequest = realXHR; delete window.jQuery; });
+
+  const start = async () => {
+    window.history.pushState({}, '', '/?environment=Beta');
+    render(<App />);
+    await waitFor(() => expect(screen.getByText('Beta field')).toBeInTheDocument());
+    const field = document.querySelector('input[name="betaField"]');
+    await act(async () => { fireEvent.keyDown(field, { key: 'Enter', ctrlKey: true, shiftKey: true }); });
+  };
+  const base = { driver: 'echo driver', script: null, additional_files: {}, drona_job_id: '7', location: '/scratch/x/run7' };
+
+  test('runs once the preview has loaded; notes and warnings do not stop it', async () => {
+    previewResponse = { ...base, messages: [{ type: 'warning', text: 'location in use' }, { type: 'note', text: 'moved' }] };
+    await start();
+    await waitFor(() => expect(opened.some((u) => u.endsWith('/jobs/composer/submit'))).toBe(true));
+    expect(opened.filter((u) => u.endsWith('/jobs/composer/submit'))).toHaveLength(1);
+  });
+
+  test('after the preview is closed, Ctrl+Enter generates again (also with nothing focused)', async () => {
+    previewResponse = { ...base, messages: [] };
+    window.history.pushState({}, '', '/?environment=Beta');
+    render(<App />);
+    await waitFor(() => expect(screen.getByText('Beta field')).toBeInTheDocument());
+    const previews = () => opened.filter((u) => u.endsWith('/jobs/composer/preview')).length;
+
+    await act(async () => { fireEvent.keyDown(document.body, { key: 'Enter', ctrlKey: true }); });
+    await waitFor(() => expect(previews()).toBe(1));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument());
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Close' })); });
+
+    await act(async () => { fireEvent.keyDown(document.activeElement || document.body, { key: 'Enter', ctrlKey: true }); });
+    await waitFor(() => expect(previews()).toBe(2));
+  });
+
+  test('errors stop it: the preview stays open and says why', async () => {
+    previewResponse = { ...base, messages: [{ type: 'error', text: 'bad value' }] };
+    await start();
+    await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/Not run: the preview has errors/));
+    expect(opened.some((u) => u.endsWith('/jobs/composer/submit'))).toBe(false);
+  });
 });

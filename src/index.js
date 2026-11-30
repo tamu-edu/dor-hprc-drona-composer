@@ -481,7 +481,18 @@ export function WorkflowPane() {
   }
   
 
-  function handlePreview() {
+  // Called once when the current preview request is done: onPreviewDone(ok, messages).
+  // Generate & Run uses it to press Run by itself. A preview started without a callback (the
+  // pending-new-preview effect below) keeps the one already set.
+  const previewDoneRef = useRef(null);
+  const finishPreview = (ok, messages = []) => {
+    const done = previewDoneRef.current;
+    previewDoneRef.current = null;
+    if (done) done(ok, messages);
+  };
+
+  function handlePreview(onPreviewDone) {
+    if (onPreviewDone !== undefined) previewDoneRef.current = onPreviewDone || null;
     setJobStatus("new");
     const formData = new FormData(formRef.current);
 
@@ -508,6 +519,7 @@ export function WorkflowPane() {
 
     if (!formData.has("runtime")) {
       alert("Environment is required.");
+      finishPreview(false);
       return;
     }
 
@@ -515,6 +527,7 @@ export function WorkflowPane() {
       window.jQuery(previewRef.current).modal('show');
     } else {
       console.error("jQuery not available - cannot show modal");
+      finishPreview(false);
       return;
     }
 
@@ -527,6 +540,7 @@ export function WorkflowPane() {
 
     preview_job(action, formData, function (error, jobScript) {
       if (error) {
+        finishPreview(false);
         alert(error);
         if (window.jQuery) {
           window.jQuery(previewRef.current).modal('hide');
@@ -573,6 +587,7 @@ export function WorkflowPane() {
 
         setPanes(panes);
         setMessages(jobScript["messages"]);
+        finishPreview(true, jobScript["messages"] || []);
       }
     });
 

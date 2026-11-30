@@ -13,7 +13,8 @@ const ConfirmationModal = ({
   if (!isOpen) return null;
 
   return (
-    <div 
+    <div
+      data-drona-dialog=""
       style={{
         position: "fixed",
         top: 0,

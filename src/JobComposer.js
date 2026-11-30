@@ -7,6 +7,7 @@ import SplitScreenModal from "./SplitScreenModal";
 import ConfirmationModal from "./ConfirmationModal";
 import RequiredFieldsModal from "./RequiredFieldsModal";
 import GenerateBar, { isGenerateShortcut } from "./GenerateBar";
+import { dialogOpen, isTypingTarget, matchesShortcut, useDocumentKeydown } from "./shortcuts";
 import { revealField } from "./schemaRendering/utils/revealField";
 import { useJobSocket } from "./hooks/useJobSocket";
 import { validateRequiredFields, getAllFields } from "./schemaRendering/utils/fieldUtils";
@@ -56,6 +57,8 @@ function JobComposer({
   const { selectEnvironment } = useEnvironment();
 
   const isJobRunning = status === 'submitting' || status === 'running';
+  // The preview covers the form: the form's own keys (Generate, F8) stay quiet
+  const previewShown = showSplitScreenModal && !isSplitScreenMinimized;
   const isSubmitDisabled = hasSubmittedCurrentPreview || isJobRunning;
 
   useEffect(() => {
@@ -178,7 +181,41 @@ function JobComposer({
   }
 
 
-  const handlePreview = () => {
+  // Generate & Run (Ctrl+Shift+Enter): Generate, then Run by itself once the preview has loaded.
+  // Notes and warnings don't stop it; errors do (the preview then stays open with Run, as after
+  // Generate). Not for a minimized preview: there the restore/overwrite question comes first.
+  const [autoRunPending, setAutoRunPending] = useState(false);
+  const [previewNote, setPreviewNote] = useState("");
+  const onPreviewDone = (ok, messages) => {
+    if (!ok) return;
+    if ((messages || []).some((m) => m.type === "error")) {
+      setPreviewNote("Not run: the preview has errors (see above)");
+      return;
+    }
+    setAutoRunPending(true);
+  };
+  useEffect(() => {
+    if (!autoRunPending) return;
+    setAutoRunPending(false);
+    handleSubmit({ preventDefault: () => {} });
+  }, [autoRunPending]);
+
+  // Ctrl+Enter generates, Ctrl+Shift+Enter generates and runs: anywhere on the page while an
+  // environment's form is shown, except in a text field outside the form (e.g. the environment
+  // search) and while the preview or another dialog is on top (the preview has its own keys)
+  useDocumentKeydown((e) => {
+    const generate = isGenerateShortcut(e);
+    const generateRun = !generate && matchesShortcut(e, "generateRun");
+    if (!generate && !generateRun) return;
+    if (previewShown || dialogOpen() || !formRef.current) return;
+    if (isTypingTarget(e.target) && !formRef.current.contains(e.target)) return;
+    e.preventDefault();
+    handlePreview(generateRun ? { autoRun: true } : undefined);
+  }, !!(props.environment && props.environment.env));
+
+  const handlePreview = (options) => {
+    const autoRun = options?.autoRun === true;
+    setPreviewNote("");
     // Validate required fields before showing preview
     if (!props.environment || !props.environment.env) {
       setError("Please choose an environment before preview.");
@@ -200,7 +237,7 @@ function JobComposer({
     }
 
     if (props.handlePreview) {
-      props.handlePreview();
+      props.handlePreview(autoRun ? onPreviewDone : null);
     }
     setShowSplitScreenModal(true);
   };
@@ -216,7 +253,7 @@ function JobComposer({
     }
 
     if (!pendingNewPreview && props.handlePreview) {
-      props.handlePreview();
+      props.handlePreview(null);
     }
     setShowSplitScreenModal(true);
   };
@@ -272,6 +309,7 @@ function JobComposer({
   };
 
   const handleCloseSplitScreenModal = () => {
+    setPreviewNote("");
     setShowSplitScreenModal(false);
     setIsSplitScreenMinimized(false);
     reset();
@@ -329,9 +367,9 @@ function JobComposer({
         onSubmit={handleSubmit}
         onKeyDown={(e) => {
           if (e.key !== "Enter") return;
-          // Ctrl+Enter (⌘+Enter) generates from anywhere in the form; a plain Enter must not submit it
+          // A plain Enter must not submit the form. Ctrl+Enter / Ctrl+Shift+Enter are handled on
+          // the document (below), so they also work when nothing in the form has the focus.
           e.preventDefault();
-          if (isGenerateShortcut(e)) handlePreview();
         }}
         action={document.dashboard_url + "/jobs/composer/submit"}
         style={{ width: '100%' }}
@@ -379,9 +417,10 @@ function JobComposer({
                         {props.environment && props.environment.env !== "" && (
                           <GenerateBar
                             label={buttonLabels.preview}
-                            onGenerate={handlePreview}
+                            onGenerate={() => handlePreview()}
                             missing={liveMissingFields}
                             onJumpToMissing={(field) => revealField(formRef.current, field.name)}
+                            keysActive={!previewShown}
                           />
                         )}
                       </>
@@ -414,6 +453,7 @@ function JobComposer({
         title={buttonLabels.title}
         manageLink={manageLink}
         runLocation={props.runLocation}
+        statusNote={previewNote}
       />
 
       <ConfirmationModal

@@ -67,7 +67,7 @@ To get additional information for any of the input fields, hover over the little
 :::
 
 :::note
-Fields you leave empty fall back to sensible defaults. If the environment needs a value before it can generate the scripts, Drona tells you which fields are missing. Once you are finished, click the **Generate** button,.
+Fields you leave empty fall back to sensible defaults. If the environment needs a value before it can generate the scripts, Drona tells you which fields are missing. Once you are finished, click the **Generate** button, or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd> on a Mac). <kbd>F8</kbd> jumps to the next required field that is still empty. See [Keyboard Shortcuts](keyboard-shortcuts.md) for all keys.
 :::
 
 ## Step 2: Preview and Run — The Generated Scripts Window
@@ -94,7 +94,7 @@ Above the scripts, Drona shows messages about your input. **Errors** and **warni
 
 The output panel sits under the scripts. Before you run, it is a single status line: a **Ready** badge and the directory Run writes the files to. When you click **Run**, the panel opens and the output streams into it, so you can follow the submission as it happens; the badge shows whether the run is starting, running, completed, or failed. Click the status line to fold the panel and give the scripts more room, and drag its top edge to change its height (Drona remembers the height). A folded panel shows the number of output lines and the last one, and opens by itself if the run fails.
 
-A preview runs once. After that, the Run button shows how the run ended; close the window and click Generate again to start a new run.
+Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> in the window to run, the same key that generated it; <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> in the form generates and runs in one go. A preview runs once. After that, the Run button shows how the run ended; close the window and click Generate again to start a new run.
 
 ### Arranging the Window
 
@@ -102,4 +102,4 @@ The window adapts to how you want to work:
 
 - **Fullscreen** turns the window into a full editor view. Press <kbd>Esc</kbd> to leave it.
 - **Split editor** shows several files side by side, and you can drag the dividers to resize them.
-- **Minimize** tucks the window away so you can look at the form again, and brings it back with your edits intact.
+- **Minimize** (or <kbd>Esc</kbd>) tucks the window away so you can look at the form again, and brings it back with your edits intact.

@@ -1,4 +1,5 @@
 import React from 'react';
+import { ariaKeys, shortcutLabel, withShortcut } from './shortcuts';
 
 // The preview's output: a panel under the generated files. Its first row is the status line
 // (state pill, one line of context, open/fold toggle), always visible; the output itself is
@@ -94,9 +95,11 @@ const StreamingPanel = ({
   isFullscreen = false,
   isOpen = false,
   onToggle,
+  notice = '',
 }) => {
   const lines = outputTextLines(outputLines);
   const context = statusContext({ status, runLocation, lines, isOpen });
+  const started = !!status && status !== 'idle';
 
   const lineStyle = isFullscreen
     ? { ...styles.outputStatusLine, height: '30px', minHeight: '30px', padding: '0 12px' }
@@ -118,14 +121,21 @@ const StreamingPanel = ({
         tabIndex={0}
         aria-expanded={isOpen}
         aria-label={isOpen ? 'Fold the output' : 'Show the output'}
+        title={withShortcut(isOpen ? 'Fold the output' : 'Show the output', 'output')}
+        aria-keyshortcuts={ariaKeys('output')}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle?.(); }
         }}
       >
         <StatusBadge status={status} styles={styles} />
-        <span style={styles.outputStatusContext} title={context.title || undefined}>{context.text}</span>
+        {notice
+          ? <span style={{ ...styles.outputStatusContext, ...styles.outputStatusNotice }} role="status">{notice}</span>
+          : <span style={styles.outputStatusContext} title={context.title || undefined}>{context.text}</span>}
+        {!started && (
+          <span style={styles.outputStatusHint}>{shortcutLabel('run')} to run</span>
+        )}
         {isFullscreen && (
-          <span style={styles.outputStatusHint}>⊞ split editor · drag dividers to resize · ESC to exit fullscreen</span>
+          <span style={styles.outputStatusHint}>⊞ split editor · drag dividers to resize · {shortcutLabel('back')} to exit fullscreen</span>
         )}
         <span style={styles.outputStatusToggle} aria-hidden="true">
           {isOpen ? '▾ Fold' : '▴ Show output'}

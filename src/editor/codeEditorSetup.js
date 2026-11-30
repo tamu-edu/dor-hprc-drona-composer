@@ -2,6 +2,7 @@
 // so both look and behave the same: language by file name, indent width, Tab indents, theme.
 import { EditorView, keymap } from '@codemirror/view';
 import { indentWithTab } from '@codemirror/commands';
+import { Prec } from '@codemirror/state';
 
 import { python } from '@codemirror/lang-python';
 import { markdown } from '@codemirror/lang-markdown';
@@ -50,6 +51,13 @@ export const getIndentUnitExtension = (name) => isPythonFile(name) ? PYTHON_INDE
 // CodeMirror 6 deliberately leaves Tab unbound by default (so it can move focus instead of
 // getting trapped); wire it to indent/dedent explicitly.
 export const INDENT_WITH_TAB_KEYMAP = keymap.of([indentWithTab]);
+
+// CodeMirror binds Ctrl/⌘+Enter to "insert blank line". Take it over (doing nothing in the editor),
+// so the key event goes on to Drona's own shortcut: Generate in the form, Run in the preview.
+export const MOD_ENTER_PASSTHROUGH_KEYMAP = Prec.highest(keymap.of([
+  { key: 'Mod-Enter', run: () => true },
+  { key: 'Mod-Shift-Enter', run: () => true },
+]));
 
 // Static CodeMirror theme/config - must keep a stable identity across renders, otherwise
 // @uiw/react-codemirror reconfigures (and rebuilds autocompletion/history) on every render.

@@ -574,6 +574,8 @@ const styles = `
   flex-shrink: 0;
 }
 
+.composer-missing-key { margin-left: 0.35rem; font-family: var(--drona-font-mono); font-size: var(--drona-text-caption); opacity: 0.7; }
+
 .composer-generate-group { display: inline-flex; align-items: center; gap: 0.6rem; }
 
 .composer-shortcut {
@@ -585,6 +587,34 @@ const styles = `
   background: #f9fafb;
   font-family: var(--drona-font-mono);
 }
+
+/* The keyboard shortcut overview ("?" or the app bar's Shortcuts link) */
+.drona-shortcuts-overlay {
+  position: fixed; inset: 0; z-index: 1100;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex; align-items: center; justify-content: center;
+}
+.drona-shortcuts-dialog {
+  background: #fff; border-radius: 0.5rem; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+  width: min(560px, 92vw); max-height: 85vh; overflow-y: auto;
+}
+.drona-shortcuts-header {
+  display: flex; align-items: center; justify-content: space-between;
+  background: #500000; color: #fff; padding: 0.75rem 1.25rem;
+}
+.drona-shortcuts-header h5 { margin: 0; font-size: var(--drona-text-heading); font-weight: var(--drona-weight-strong); color: #fff; }
+.drona-shortcuts-close { background: none; border: none; color: #fff; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.drona-shortcuts-body { padding: 0.75rem 1.25rem 1.25rem; }
+.drona-shortcuts-scope {
+  margin: 0.75rem 0 0.35rem; font-size: var(--drona-text-caption); font-weight: var(--drona-weight-strong);
+  color: #6b7280; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.drona-shortcuts-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0.35rem 0; border-bottom: 1px solid #f0f0f0; font-size: var(--drona-text-data);
+}
+.drona-shortcuts-row .composer-shortcut { flex-shrink: 0; }
+.drona-shortcuts-foot { margin-top: 0.9rem; font-size: var(--drona-text-caption); color: #6b7280; }
 
 /* Generate: the form's main action, so the only filled button in the form (the others use
    the outlined .maroon-button). */

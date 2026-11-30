@@ -4,7 +4,7 @@ import CodeMirror from '@uiw/react-codemirror';
 import {standaloneStyles, integratedStyles, commonStyles} from "./styles/MultiPaneTextAreaStyles"
 import {
   BASIC_SETUP_CONFIG, EDITOR_THEME, EDITOR_THEME_EXTENSION, INDENT_WITH_TAB_KEYMAP,
-  getIndentUnitExtension, getLanguageExtension,
+  MOD_ENTER_PASSTHROUGH_KEYMAP, getIndentUnitExtension, getLanguageExtension,
 } from "./editor/codeEditorSetup";
 import { EditorView } from '@codemirror/view';
 
@@ -46,6 +46,7 @@ const MultiPaneTextArea = forwardRef(({
     getIndentUnitExtension(activePaneName),
     EDITOR_THEME_EXTENSION,
     INDENT_WITH_TAB_KEYMAP,
+    MOD_ENTER_PASSTHROUGH_KEYMAP,
     EditorView.lineWrapping
   ], [activePaneName]);
 

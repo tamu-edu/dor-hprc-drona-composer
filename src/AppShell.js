@@ -5,6 +5,8 @@ import EnvironmentAbout from "./environment/EnvironmentAbout";
 import StartPage from "./environment/StartPage";
 import EnvironmentModal from "./EnvironmentModal";
 import Footer from "./Footer";
+import ShortcutsHelp from "./ShortcutsHelp";
+import { showShortcuts } from "./shortcuts";
 import { useEnvironment } from "./environment/EnvironmentContext";
 import "./styles/JobComposerEnvSplitStyles.js";
 
@@ -37,9 +39,14 @@ export function AppBar() {
           Import environment
         </button>
       )}
+      <button type="button" className="drona-appbar-link" onClick={showShortcuts}
+        title="Keyboard shortcuts (?)" aria-keyshortcuts="?">
+        Shortcuts
+      </button>
       <a className="drona-appbar-link" href={DOCS_URL} target="_blank" rel="noopener noreferrer">
         Help
       </a>
+      <ShortcutsHelp />
     </nav>
   );
 }

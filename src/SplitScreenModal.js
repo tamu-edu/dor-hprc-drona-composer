@@ -4,6 +4,7 @@ import { useResizeHandle } from "./hooks/useResizeHandle";
 import PreviewPanel from "./PreviewPanel";
 import { DEFAULT_BUTTON_LABELS } from "./schemaRendering/utils/buttonLabels";
 import StreamingPanel from "./StreamingPanel";
+import { ariaKeys, dialogOpen, matchesShortcut, shortcutLabel, useDocumentKeydown, withShortcut } from "./shortcuts";
 
 // ── Normal modal header ──────────────────────────────────────────────────────
 const ModalHeader = ({ isFullscreen, onFullscreen, onClose, onMinimize, styles, title }) => (
@@ -17,7 +18,7 @@ const ModalHeader = ({ isFullscreen, onFullscreen, onClose, onMinimize, styles, 
       <button style={styles.minimizeButton} onClick={onMinimize}
         onMouseOver={(e) => e.target.style.backgroundColor = 'rgba(255,255,255,0.1)'}
         onMouseOut={(e) => e.target.style.backgroundColor = 'transparent'}
-        title="Minimize">−</button>
+        title={withShortcut("Minimize", "back")} aria-keyshortcuts={ariaKeys("back")}>−</button>
       <button style={styles.closeButton} onClick={onClose}
         onMouseOver={(e) => e.target.style.backgroundColor = 'rgba(255,255,255,0.1)'}
         onMouseOut={(e) => e.target.style.backgroundColor = 'transparent'}
@@ -94,13 +95,14 @@ export const IDEHeader = ({ onFullscreen, onMinimize, onClose, submitLabel, titl
     {manageLink
       ? <OpenInManageButton manageLink={manageLink} className="ide-run-button" />
       : <button type="submit" form="slurm-config-form" className="ide-run-button"
-          disabled={run.disabled} title={run.title}
+          disabled={run.disabled} title={run.title || withShortcut(run.label, "run")}
+          aria-keyshortcuts={run.disabled ? undefined : ariaKeys("run")}
         >{run.label}</button>}
     <button style={ideIconBtn} onClick={onMinimize} title="Minimize"
       onMouseOver={(e) => e.currentTarget.style.color = 'white'}
       onMouseOut={(e) => e.currentTarget.style.color = 'rgba(255,255,255,0.8)'}
     >−</button>
-    <button style={ideIconBtn} onClick={onFullscreen} title="Exit fullscreen"
+    <button style={ideIconBtn} onClick={onFullscreen} title={withShortcut("Exit fullscreen", "back")}
       onMouseOver={(e) => e.currentTarget.style.color = 'white'}
       onMouseOut={(e) => e.currentTarget.style.color = 'rgba(255,255,255,0.8)'}
     >⤡</button>
@@ -130,12 +132,16 @@ export const ModalFooter = ({ onClose, styles, run, manageLink = null }) => (
     {manageLink
       ? <OpenInManageButton manageLink={manageLink} className="btn composer-generate-button composer-run-button"
           style={{ marginRight: '0.5rem' }} />
-      : <button type="submit" form="slurm-config-form" className="btn composer-generate-button composer-run-button"
-          style={{ marginRight: '0.5rem' }} disabled={run.disabled} title={run.title}
+      : <>
+        {!run.disabled && <span className="composer-shortcut" aria-hidden="true" style={{ marginRight: '0.6rem' }}>{shortcutLabel("run")}</span>}
+        <button type="submit" form="slurm-config-form" className="btn composer-generate-button composer-run-button"
+          style={{ marginRight: '0.5rem' }} disabled={run.disabled} title={run.title || withShortcut(run.label, "run")}
+          aria-keyshortcuts={run.disabled ? undefined : ariaKeys("run")}
         >
           {run.label}
           {!run.disabled && <span className="composer-generate-arrow" aria-hidden="true">&rarr;</span>}
-        </button>}
+        </button>
+      </>}
     <button onClick={onClose} style={styles.button.secondary}
       onMouseOver={(e) => e.target.style.backgroundColor = '#545b62'}
       onMouseOut={(e) => e.target.style.backgroundColor = '#6c757d'}
@@ -154,6 +160,9 @@ const MinimizedModal = ({ onExpand, styles }) => (
     </div>
   </div>
 );
+
+// How long a status line message (e.g. after Ctrl+S) stays
+export const NOTICE_MS = 3500;
 
 // ── Main component ───────────────────────────────────────────────────────────
 const SplitScreenModal = ({
@@ -174,6 +183,8 @@ const SplitScreenModal = ({
   isSubmitDisabled = false,
   manageLink = null,
   runLocation = '',
+  onSubmit = null,
+  statusNote = '',
 }) => {
   const run = { ...runButtonState(submitLabel, status, isSubmitDisabled), disabled: !!isSubmitDisabled };
   const contentRef = useRef(null);
@@ -192,12 +203,56 @@ const SplitScreenModal = ({
     if (forceMinimized !== null) setIsMinimized(forceMinimized);
   }, [forceMinimized]);
 
+  // The preview's keys, while it is shown and no dialog is open above it:
+  // Ctrl+Enter runs, Ctrl+` shows/folds the output, Esc leaves fullscreen and otherwise minimizes
+  useDocumentKeydown((e) => {
+    // Ctrl+S: never the browser's "Save page" dialog here; say why there's nothing to save
+    if (matchesShortcut(e, 'save')) {
+      e.preventDefault();
+      if (!dialogOpen()) {
+        showNotice(status && status !== 'idle'
+          ? '✓ Nothing to save: Run already wrote the files to the job directory'
+          : '✓ Edits are kept: Run writes the files to the job directory');
+      }
+      return;
+    }
+    if (dialogOpen()) return;
+    if (matchesShortcut(e, 'run')) {
+      e.preventDefault();
+      if (!run.disabled && !manageLink && onSubmit) onSubmit({ preventDefault: () => {} });
+    } else if (matchesShortcut(e, 'output')) {
+      e.preventDefault();
+      setOutputOpen(open => !open);
+    } else if (matchesShortcut(e, 'back') && !e.defaultPrevented) {
+      // defaultPrevented: the editor used Esc itself (closing its search panel)
+      e.preventDefault();
+      if (isFullscreen) setIsFullscreen(false);
+      else handleMinimize();
+    }
+  }, isOpen && !isMinimized);
+
+  // A short message on the status line (e.g. after Ctrl+S), gone after a few seconds
+  const [notice, setNotice] = useState('');
+  const noticeTimer = useRef(null);
+  const showNotice = (text) => {
+    setNotice(text);
+    clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(''), NOTICE_MS);
+  };
+  useEffect(() => () => clearTimeout(noticeTimer.current), []);
+
+  // Take the focus off the form when the preview opens, so keys reach the preview; give it back
+  // when the preview closes or minimizes, so the form's keys work again
   useEffect(() => {
-    if (!isFullscreen) return;
-    const onKey = (e) => { if (e.key === 'Escape') setIsFullscreen(false); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [isFullscreen]);
+    if (!isOpen || isMinimized || !modalRef.current) return undefined;
+    const before = document.activeElement;
+    if (!modalRef.current.contains(before)) modalRef.current.focus({ preventScroll: true });
+    return () => {
+      if (before && before !== document.body && document.body.contains(before) && before.focus) {
+        before.focus({ preventScroll: true });
+      }
+    };
+  }, [isOpen, isMinimized]);
 
   // Height of the open output panel, % of the window; the dragged height is remembered
   const { size: outputHeight, isResizing, handleMouseDown } =
@@ -242,7 +297,7 @@ const SplitScreenModal = ({
 
   return (
     <div style={overlayStyle} onClick={isFullscreen ? undefined : handleMinimize}>
-      <div style={modalStyle} onClick={(e) => e.stopPropagation()} ref={modalRef} data-modal-ref>
+      <div style={modalStyle} onClick={(e) => e.stopPropagation()} ref={modalRef} data-modal-ref tabIndex={-1}>
 
         {isFullscreen
           ? <IDEHeader onFullscreen={() => setIsFullscreen(false)} onMinimize={handleMinimize} onClose={onClose} submitLabel={submitLabel} title={title} run={run} manageLink={manageLink} />
@@ -274,6 +329,7 @@ const SplitScreenModal = ({
             isFullscreen={isFullscreen}
             isOpen={outputOpen}
             onToggle={() => setOutputOpen(open => !open)}
+            notice={notice || (status ? '' : statusNote)}
           />
         </div>
 
