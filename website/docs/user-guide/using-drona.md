@@ -102,4 +102,4 @@ The window adapts to how you want to work:
 
 - **Fullscreen** turns the window into a full editor view. Press <kbd>Esc</kbd> to leave it.
 - **Split editor** shows several files side by side, and you can drag the dividers to resize them.
-- **Minimize** (or <kbd>Esc</kbd>) tucks the window away so you can look at the form again, and brings it back with your edits intact.
+- **Minimize** (or <kbd>Esc</kbd>) tucks the window away so you can look at the form again. A **Preview** button in the bottom right corner shows how the run is doing (Ready, Running…, Done ✓, Failed); click it to bring the window back with your edits intact.

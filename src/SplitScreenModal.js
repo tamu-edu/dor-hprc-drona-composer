@@ -3,7 +3,7 @@ import { styles } from "./styles/SplitScreenModalStyles";
 import { useResizeHandle } from "./hooks/useResizeHandle";
 import PreviewPanel from "./PreviewPanel";
 import { DEFAULT_BUTTON_LABELS } from "./schemaRendering/utils/buttonLabels";
-import StreamingPanel from "./StreamingPanel";
+import StreamingPanel, { READY_COLOR, STATUS_COLORS } from "./StreamingPanel";
 import { ariaKeys, dialogOpen, matchesShortcut, shortcutLabel, useDocumentKeydown, withShortcut } from "./shortcuts";
 
 // ── Normal modal header ──────────────────────────────────────────────────────
@@ -150,16 +150,41 @@ export const ModalFooter = ({ onClose, styles, run, manageLink = null }) => (
 );
 
 // ── Minimized bubble ─────────────────────────────────────────────────────────
-const MinimizedModal = ({ onExpand, styles }) => (
-  <div style={styles.minimizedContainer} onClick={onExpand}
-    onMouseOver={(e) => e.target.style.transform = 'scale(1.1)'}
-    onMouseOut={(e) => e.target.style.transform = 'scale(1)'}
-  >
-    <div style={styles.minimizedIcon}>
-      <span style={styles.minimizedText}>JC</span>
-    </div>
-  </div>
-);
+// The minimized preview's text for each run state
+export const minimizedState = (status) => {
+  switch (status) {
+    case 'submitting': return 'Starting…';
+    case 'running': return 'Running…';
+    case 'completed': return 'Done ✓';
+    case 'failed': return 'Failed';
+    case 'error': return 'Not started';
+    default: return 'Ready';
+  }
+};
+
+// The minimized preview: a pill in the bottom right corner with the run state, so a run can be
+// followed without opening the preview. A click opens it again.
+const MinimizedModal = ({ onExpand, styles, status }) => {
+  const state = minimizedState(status);
+  const dot = (STATUS_COLORS[status] || {}).bg || (status === 'error' ? STATUS_COLORS.failed.bg : READY_COLOR);
+  return (
+    <button
+      type="button"
+      style={styles.minimizedPill}
+      onClick={onExpand}
+      title="Open the preview"
+      aria-label={`Open the preview (${state})`}
+      onMouseOver={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; }}
+      onMouseOut={(e) => { e.currentTarget.style.transform = 'none'; }}
+    >
+      <span style={styles.minimizedIconGlyph} aria-hidden="true">▤</span>
+      <span>Preview</span>
+      <span style={styles.minimizedSep} aria-hidden="true">·</span>
+      <span style={{ ...styles.minimizedDot, backgroundColor: dot }} aria-hidden="true" />
+      <span style={styles.minimizedState}>{state}</span>
+    </button>
+  );
+};
 
 // How long a status line message (e.g. after Ctrl+S) stays
 export const NOTICE_MS = 3500;
@@ -285,7 +310,7 @@ const SplitScreenModal = ({
   };
 
   if (!isOpen) return null;
-  if (isMinimized) return <MinimizedModal onExpand={handleExpand} styles={styles} />;
+  if (isMinimized) return <MinimizedModal onExpand={handleExpand} styles={styles} status={status} />;
 
   const overlayStyle = isFullscreen
     ? { position: 'fixed', inset: 0, zIndex: 1000 }

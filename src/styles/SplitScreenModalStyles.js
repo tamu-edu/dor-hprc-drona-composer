@@ -403,32 +403,45 @@ const styles = {
     },
   },
 
-  // Minimized modal styles
-  minimizedContainer: {
+  // The minimized preview: a pill in the bottom right corner with the run state
+  minimizedPill: {
     position: "fixed",
     bottom: "20px",
     right: "20px",
     zIndex: 1001,
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "0.45rem",
+    padding: "0.55rem 1rem",
+    borderRadius: "999px",
+    border: "none",
+    backgroundColor: "#500000",
+    color: "white",
+    fontSize: "var(--drona-text-ui)",
+    fontWeight: "var(--drona-weight-strong)",
+    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.3)",
     cursor: "pointer",
     transition: "transform 0.2s ease",
   },
 
-  minimizedIcon: {
-    width: "60px",
-    height: "60px",
-    borderRadius: "50%",
-    backgroundColor: "#500000",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.3)",
-    transition: "box-shadow 0.2s ease",
+  minimizedIconGlyph: {
+    opacity: 0.85,
   },
 
-  minimizedText: {
-    color: "white",
-    fontSize: "var(--drona-text-body)",
-    fontWeight: "var(--drona-weight-strong)",
+  minimizedSep: {
+    opacity: 0.6,
+  },
+
+  minimizedDot: {
+    width: "9px",
+    height: "9px",
+    borderRadius: "50%",
+    boxShadow: "0 0 0 2px rgba(255, 255, 255, 0.6)",
+    flexShrink: 0,
+  },
+
+  minimizedState: {
+    fontWeight: "var(--drona-weight-normal)",
   },
 };
 

@@ -158,3 +158,21 @@ describe('preview keys', () => {
     expect(onMinimize).not.toHaveBeenCalled();
   });
 });
+
+describe('minimized preview', () => {
+  test('a "Preview" pill with the run state; a click opens the preview again', () => {
+    const onExpand = jest.fn();
+    render(
+      <SplitScreenModal
+        isOpen onClose={() => {}} messages={[]} multiPaneRef={{ current: null }}
+        panes={[]} setPanes={() => {}} outputLines={[]} htmlOutput="" status="running"
+        forceMinimized onExpand={onExpand}
+      />
+    );
+    const pill = screen.getByRole('button', { name: 'Open the preview (Running…)' });
+    expect(pill.textContent).toContain('Preview');
+    expect(pill.textContent).not.toContain('JC');
+    fireEvent.click(pill);
+    expect(onExpand).toHaveBeenCalledTimes(1);
+  });
+});

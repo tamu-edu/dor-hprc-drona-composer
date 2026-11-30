@@ -6,19 +6,21 @@ import { ariaKeys, shortcutLabel, withShortcut } from './shortcuts';
 // below it while the panel is open. Before Run it is only the status line; Run opens it
 // (SplitScreenModal decides when).
 
+// The run states' colours, shared by the status pill and the minimized preview
+export const STATUS_COLORS = {
+  submitting: { bg: '#ffc107', color: '#000' },
+  running: { bg: '#007bff', color: '#fff' },
+  completed: { bg: '#28a745', color: '#fff' },
+  failed: { bg: '#dc3545', color: '#fff' },
+};
+export const READY_COLOR = '#6c757d';
+
 export const StatusBadge = ({ status, styles }) => {
   if (!status || status === 'idle') {
     return <span style={styles.statusBadge.ready}>Ready</span>;
   }
 
-  const statusConfig = {
-    submitting: { bg: '#ffc107', color: '#000' },
-    running: { bg: '#007bff', color: '#fff' },
-    completed: { bg: '#28a745', color: '#fff' },
-    failed: { bg: '#dc3545', color: '#fff' }
-  };
-
-  const config = statusConfig[status] || { bg: '#6c757d', color: '#fff' };
+  const config = STATUS_COLORS[status] || { bg: READY_COLOR, color: '#fff' };
 
   return (
     <span style={{ ...styles.statusBadge.base, backgroundColor: config.bg, color: config.color }}>

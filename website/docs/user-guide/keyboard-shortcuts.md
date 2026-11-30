@@ -29,7 +29,7 @@ A plain <kbd>Enter</kbd> never submits the form. In a text box it starts a new l
 |---|---|
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | **Run** the job. It's the same key as Generate, so <kbd>Ctrl</kbd>+<kbd>Enter</kbd>, a look at the scripts, and <kbd>Ctrl</kbd>+<kbd>Enter</kbd> again takes you from the form to a running job. A preview runs once, so pressing it again after Run does nothing. |
 | <kbd>Ctrl</kbd>+<kbd>`</kbd> | Show or fold the **output** panel. |
-| <kbd>Esc</kbd> | Step back: from fullscreen to the normal window, and from the normal window to **minimized**. Minimizing keeps your edits. Click the minimized preview in the bottom right corner to bring the window back. If the editor's search is open, <kbd>Esc</kbd> closes only the search. |
+| <kbd>Esc</kbd> | Step back: from fullscreen to the normal window, and from the normal window to **minimized**. Minimizing keeps your edits. Click **Preview** in the bottom right corner to bring the window back. If the editor's search is open, <kbd>Esc</kbd> closes only the search. |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Nothing needs saving: your edits stay in the preview, and **Run** writes the files to the job directory. Drona shows a short message instead of the browser's "Save page" dialog. |
 
 Inside the script editors, the usual editor keys work as well: <kbd>Ctrl</kbd>+<kbd>F</kbd> to search,
