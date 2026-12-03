@@ -69,8 +69,8 @@ A fragment in `maps/` is evaluated like any entry in `map.json` (same `$field` r
 | Fragment (`maps/`) | Keys | Function (`drona_runtime_utils/`) | Form fields it expects |
 |---|---|---|---|
 | `drona_cancel_jobs.json` | `CANCEL` | `retrieve_cancel_jobs` (`cancel.py`) | `drona_create_manage_mode`, `drona_cancel_jobs`, `drona_info_jobs` |
-| `drona_cpu_monitor.json` | `CPU_MONITOR_START`, `CPU_MONITOR_STOP` | `retrieve_cpu_monitor_start/stop` (`monitoring.py`) | `drona_cpu_monitor` |
-| `drona_gpu_monitor_nvml.json` | `GPU_MONITOR_START`, `GPU_MONITOR_STOP` | `retrieve_gpu_monitor_start_nvml`, `retrieve_gpu_monitor_stop` (`monitoring.py`) | `drona_gpu`, `drona_gpu_monitor` |
+| `drona_cpu_monitor.json` | `CPU_MONITOR_START`, `CPU_MONITOR_STOP` | `retrieve_cpu_monitor_start/stop` (`monitoring.py`) | `drona_cpu_monitor` ("" = off, else seconds between samples) |
+| `drona_gpu_monitor_nvml.json` | `GPU_MONITOR_START`, `GPU_MONITOR_STOP` | `retrieve_gpu_monitor_start_nvml`, `retrieve_gpu_monitor_stop` (`monitoring.py`) | `drona_gpu`, `drona_gpu_monitor` ("" = off, else seconds between samples) |
 | `drona_slurm_params.json` | `DUMMY` | `retrieve_slurm_params` (`schedulers/slurm/params.py`) | `drona_nodes`, `drona_tasks`, `drona_cpus`, `drona_memory`, `drona_gpu`, `drona_numgpu`, `drona_walltime`, `drona_account`, `drona_extra_slurm` |
 
 `retrieve_slurm_params` (code in `schedulers/slurm/params.py`, re-exported by `drona_runtime_utils`) runs `cluster_slurm_checks` from `schedulers/slurm/clusters/<cluster>.py` (named after `drona_cluster_name()`: `cluster_name` in config.yml if set, else Slurm's `ClusterName` from `scontrol show config`, lowercased; `default.py` is the fallback). That function adds the Slurm mappings (`TASKS`, `NODES`, `CPUS`, `MEM`, `TIME`, `PARTITION`, `EXTRA`) with `drona_add_mapping`. To support a new cluster, add one file to `clusters/`. There is no per-environment override: the older environments (Generic, GenericChart, Generic-Vision) still use their own `clusters/` with their own local function.

@@ -7,6 +7,11 @@
 #            "compact": one line per job with CPU and memory efficiency plus the
 #            absolute numbers (core-time, memory used of requested), and for a
 #            successful job a "Next run" line when much less was used than requested
+#   JOB_DIR - optional, compact view only: the run directory. When the job wrote CPU monitoring
+#            samples (drona_monitoring/cpu_util_node_*.jsonl, with its job ID in each sample),
+#            their average is compared with the CPU efficiency below; a gap of more than
+#            10 points (or a CPU count that differs from the job's) adds a note that the
+#            chart may be wrong. Samples without a job ID (written before 2026-12) are skipped.
 #
 # The numbers are the ones seff reports, from the same accounting data:
 #   CPU efficiency    = TotalCPU of the job's steps / (Elapsed x AllocCPUS)
@@ -14,7 +19,7 @@
 # Memory needs job accounting (jobacct_gather) on the cluster, as seff does.
 
 : "${HTML_TEMPLATE:=$DRONA_RUNTIME_DIR/schedulers/slurm/templates/slurm-seff-template.html}"
-export HTML_TEMPLATE VIEW="${VIEW:-detailed}" JOBIDS="${JOBIDS:-}"
+export HTML_TEMPLATE VIEW="${VIEW:-detailed}" JOBIDS="${JOBIDS:-}" JOB_DIR="${JOB_DIR:-}"
 
 IDS=$(tr ', ' '\n\n' <<< "$JOBIDS" | grep -E '^[0-9]+(_[0-9]+)?$' | paste -sd, -)
 if [[ -n "$IDS" ]]; then
@@ -26,7 +31,7 @@ fi
 export SACCT_OUT
 
 exec python3 - <<'PY'
-import html, math, os, re
+import glob, html, json, math, os, re
 
 FIELDS = ["JobID", "State", "ExitCode", "ElapsedRaw", "TotalCPU", "AllocCPUS", "NNodes",
           "ReqMem", "AllocTRES", "MaxRSS", "Timelimit"]
@@ -152,6 +157,52 @@ def next_run(e):
     return " · ".join(out)
 
 
+def monitor_check(jid, e):
+    """Note when the CPU chart disagrees with sacct for this job, else "".
+    Chart average: mean of the samples' cpu (% of the job's CPUs on that node), all nodes.
+    Skipped for jobs with under 6 samples, or samples covering under half the run time
+    (setup before the monitor starts has little CPU use, so the two differ more then)."""
+    job_dir = os.environ.get("JOB_DIR") or ""
+    if not job_dir or e["cpu_eff"] is None or e["elapsed"] <= 0:
+        return ""
+    values, counted, spans = [], {}, []
+    for path in sorted(glob.glob(os.path.join(job_dir, "drona_monitoring", "cpu_util_node_*.jsonl"))):
+        node = os.path.basename(path)[len("cpu_util_node_"):-len(".jsonl")]
+        stamps = []
+        try:
+            with open(path) as f:
+                for line in f:
+                    try:
+                        r = json.loads(line)
+                    except ValueError:
+                        continue
+                    if str(r.get("job", "")) != jid or "cpu" not in r:
+                        continue
+                    values.append(float(r["cpu"]))
+                    stamps.append(float(r.get("timestamp") or 0))
+                    if r.get("ncpu"):
+                        counted[node] = int(r["ncpu"])
+        except OSError:
+            continue
+        if len(stamps) > 1:
+            spans.append(max(stamps) - min(stamps))
+    if len(values) < 6 or not spans or max(spans) < e["elapsed"] / 2:
+        return ""
+    avg = sum(values) / len(values)
+    total = sum(counted.values())
+    msgs = []
+    if abs(avg - e["cpu_eff"]) > 10:
+        msgs.append("the CPU chart averages <b>%.0f%%</b>, Slurm accounting says <b>%.0f%%</b>" % (avg, e["cpu_eff"]))
+    if counted and total != e["cpus"]:
+        msgs.append("the monitor counted <b>%d</b> CPUs, the job has <b>%d</b>" % (total, e["cpus"]))
+    if not msgs:
+        return ""
+    return ("<div style=\"font-size:var(--drona-text-caption);color:#92400e;background:#fffbeb;"
+            "border-left:3px solid #f59e0b;padding:3px 8px;margin:2px 0 4px;border-radius:0 6px 6px 0\">"
+            "<b>CPU chart may be wrong:</b> %s. Trust the efficiency number above (from Slurm).</div>"
+            % "; ".join(msgs))
+
+
 def mini_bar(p):
     p = p or 0
     c = "#10b981" if p > 70 else "#f59e0b" if p > 30 else "#ef4444"
@@ -187,6 +238,7 @@ if os.environ.get("VIEW") == "compact":
         else:
             line += "Memory <span style=\"color:#64748b\">n/a</span>"
         line += "</div>"
+        line += monitor_check(jid, e)
         nxt = next_run(e)
         if nxt:
             line += ("<div style=\"font-size:var(--drona-text-caption);color:#1e3a8a;background:#eff6ff;"

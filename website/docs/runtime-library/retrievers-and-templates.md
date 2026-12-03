@@ -30,6 +30,7 @@ The **Returns** column says what kind of element can use it: a *value* for a `hi
 | `drona_info_jobdir.sh` | value | The workflow directory, from the database. The shared part uses `builtin:db_lookup` instead |
 | `drona_info_jobs.sh` | value | The workflow's job IDs, from the database. The shared part uses `builtin:db_lookup` instead |
 | `drona_cpu_chart_active.sh` | value | `ACTIVE` once the CPU monitor has written data |
+| `drona_cpu_chart_over.sh` | value | `OVER` when a CPU sample is above 105 % of the job's CPUs on that node (`JOB_DIR`, `NODE`), else `OK` |
 | `drona_cpu_chart_data.sh` | JSON | CPU and memory samples per node, for the CPU chart |
 | `drona_gpu_chart_active.sh` | value | `ACTIVE` once the GPU monitor has written data |
 | `drona_gpu_chart_data.sh` | JSON | GPU use and memory samples per node, for the GPU chart |
@@ -46,7 +47,7 @@ The **Returns** column says what kind of element can use it: a *value* for a `hi
 | `drona_slurm_jobs_table.sh` | HTML | A table of the workflow's jobs with state, elapsed time and nodes |
 | `drona_slurm_logs.sh` | HTML | The last lines of a job's output and error files |
 | `drona_slurm_sstat.sh` | HTML | Live usage of a running job |
-| `drona_slurm_efficiency.sh` | HTML | CPU and memory efficiency of finished jobs, from one `sacct` call (`VIEW=compact` adds a "Next run" hint). The old name `drona_slurm_seff.sh` still works but is deprecated |
+| `drona_slurm_efficiency.sh` | HTML | CPU and memory efficiency of finished jobs, from one `sacct` call (`VIEW=compact` adds a "Next run" hint; with `JOB_DIR` it also warns when the CPU chart disagrees with the efficiency). The old name `drona_slurm_seff.sh` still works but is deprecated |
 | `drona_slurm_processes.sh` | HTML | The user's processes on one node of the job |
 | `drona_reservations.sh` | options | Reservations the user can use, active ones first |
 | `drona_reservation_gpus.sh` | options | GPUs and partitions on a reservation's nodes |
