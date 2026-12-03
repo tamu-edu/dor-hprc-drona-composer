@@ -13,11 +13,78 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-03
+
+A friendlier Create and Manage page: Generate & run in one step, keyboard shortcuts, a Manage page that opens
+on the job that is running and explains pending and failed jobs, and per-monitor sampling for CPU and GPU
+monitoring. Environments get environment API 2.1 (new form elements and shared job cards); the pre-2.0 path
+aliases are gone, so environments must use the 2.0 paths (all `drona-v2` environments do).
+No configuration changes are needed. A git clone needs `npm ci` once for the new `markdown-it` dependency
+(`setup.sh` does this).
+
+### Added
+- Generate & run: the Generate button has a ▾ menu with "Generate" and "<label> & run"; the big part always
+  only generates.
+- Keyboard shortcuts with a `?` overview: Ctrl+Enter generates (and runs in the preview), Ctrl+Shift+Enter
+  generates and runs, F8 / Shift+F8 step through missing required fields, Ctrl+` shows the output, Esc leaves
+  fullscreen, Ctrl+S keeps edits.
+- Generate bar: "N required fields missing", a click jumps to the first one and opens a folded card around it.
+- Manage URLs: the address bar follows the workflow opened in Manage, so a reload, bookmark or link opens it
+  again; "Open in Manage" after a successful run.
+- Manage page cards (environment API 2.1): pending jobs (why the job waits, estimated start, queue position,
+  maintenance reservations), finished jobs (how it ended, exit code, failed steps, first error line), and a
+  one-line reason under pending and unsuccessful jobs.
+- Manage opens on the active job of a multi-job workflow (running, else pending, else the last one), with an
+  overall line ("Running · 1 of 2 jobs done · 1 pending") and the run time in amber near the time limit.
+- Environment credits: a `CREDITS.md` in an environment is shown in an About card (ⓘ next to the
+  environment switcher).
+- Form elements and options for environment authors: `codeEditor` (the preview's editor as a form field),
+  `resetAfterSubmit` (an action goes back to its default after a successful run), card `tone: "danger"`,
+  `autoSelect: "active"`, `hideWhenSingle: "hide"`. See ENV_API_CHANGELOG.md 2.1.
+- Generate notes the memory and run time a job gets when those fields are left empty.
+- Monitoring: CPU and GPU monitoring are each a dropdown (Off, 5, 10, 30 or 60 s) instead of a checkbox;
+  the CPU chart tooltip shows "% · cores used of N cores"; a note when the chart and Slurm's efficiency disagree.
+- Shared runtime copy: each release also has `drona-runtime-<version>.tar.gz` with the runtime files that job
+  scripts, drivers and admin scripts use outside the portal node (docs: "Shared Runtime Copy").
+- Shared retrievers `drona_module_versions.sh` and `drona_gpu_availability.sh` (plain Slurm), and admin scripts
+  in `runtime_support/configuration/` (`generate_module_versions.py`).
+- Docs: guidelines for environment authors, "The Manage Page", "Admin Scripts".
+
+### Changed
+- Preview: the output is a panel under the files with a one-line status (Ready, where Run writes the files)
+  that opens on Run; minimized, the preview is a "Preview" pill with the run state.
+- Leaving a changed form (switching environment, opening a recent workflow) asks first; hidden fields keep their
+  values and get them back when they show again.
+- Module picker: toolchain, search and Add on one row; unlisted modules need "Add anyway"; removable badges.
+- Shared forms: plain resource labels (Tasks, Nodes, CPUs per task, Accelerator, Memory (total), Run time, …)
+  with one-sentence help; RESOURCES and MONITORING are cards with a summary line when folded. Field names are
+  unchanged.
+- Job efficiency comes from one `sacct` call for all jobs (about 6× faster than seff for 4 jobs, same numbers).
+  `drona_slurm_seff.sh` is deprecated and goes in environment API 3.0.
+- Wording: sentence-case headings and "environment" in user-facing text.
+- Checkboxes submit the `value` from their schema when ticked (was always "Yes" unless checked by default).
+  Conditions on a checkbox should test empty / non-empty: `!name.` (ticked), `name.` (not ticked).
+- Report cards keep the sections a user opened or closed when they refresh.
+- Hidden fields filled by a retriever drop trailing whitespace.
+
+### Removed
+- Pre-2.0 path aliases (`runtime_support/aliases.json`, the `driver_scripts/drona_wf_driver_sbatch` symlink) and
+  `runtime_support/legacy/`. Environments use the 2.0 paths.
+
 ### Fixed
 - `setup.sh` in a git clone now always runs `npm ci` and rebuilds the frontend. Before, it skipped both when an
   earlier build had left `static/dist/` behind, so after a `git pull` the app could serve an old frontend or fail
   to build with a missing package (such as `recharts`). Release packages still skip the npm build.
+- A finished job no longer shows "a step reported an error" because Drona's CPU monitor step was stopped at the
+  end of the job.
+- Job efficiency for several jobs at once (they were passed to seff as one argument), and the memory hint for
+  1-core jobs.
+- CPU monitor: the percentage is relative to the job's CPUs on the node (was the monitor step's CPUs, which
+  could show 100 % for a job using 42 %); the monitor steps use one CPU each.
 
+### Development
+- CI runs the Python tests (Python 3.8 and 3.13); Dependabot opens monthly update PRs against `hprc-dev`;
+  README badges; `package.json` name and metadata.
 
 ## [2.1.0] - 2026-11-12
 

@@ -73,6 +73,35 @@ Added:
   multi-job `JOBIDS` now works). `drona_slurm_seff.sh` is kept as a **deprecated** wrapper; it goes in 3.0.
   The shared forms name the new script.
 - `drona_slurm_seff.sh` with `VIEW=compact`: a "Next run" line with smaller requests for successful jobs.
+- Monitoring: `drona_cpu_monitor` and `drona_gpu_monitor` (`forms/drona_monitoring.json`) are dropdowns: Off (`""`,
+  the default) or a sample interval of 5, 10, 30 or 60 s. `retrieve_cpu_monitor_start(monitor, interval=None)` and
+  `retrieve_gpu_monitor_start_nvml(gpu, monitor, interval=None)` take the field's value: a number is the
+  interval, `""` or an unset `$name` is off, and an old checkbox value ("yes", "Yes") means on at `interval` or
+  10 s, so workflows and environments with the old checkboxes keep working.
+- CPU monitor samples carry `ncpu` (the job's CPUs on that node) and `job` (the Slurm job ID); `cpu` is no longer
+  capped at 100. `retrievers/drona_cpu_chart_over.sh` (`JOB_DIR`, `NODE`) says OVER when a sample is above 105 %.
+  `drona_slurm_efficiency.sh` takes an optional `JOB_DIR`: in the compact view it notes when the monitor's average
+  and Slurm's CPU efficiency differ by more than 10 points.
+- `chart` element: a series can have a `tooltip` template with `{key}` placeholders, e.g.
+  `"{cpu}% · {cores_used} of {ncpu} cores"`.
+- `retrievers/drona_module_versions.sh`: version dropdown options from `<env>/module_versions/<cluster>.json`,
+  written by an admin with `runtime_support/configuration/generate_module_versions.py` (admin scripts live in
+  `runtime_support/configuration/`).
+- `schedulers/slurm/retrievers/drona_gpu_availability.sh`: GPU types, GPUs per node and free GPUs from plain
+  `sinfo`, as JSON.
+- Shared runtime copy: the files listed in `runtime_support/SHARED_RUNTIME` (job helpers, admin scripts, the sbatch
+  driver, `db_access/`) are released as `drona-runtime-<version>.tar.gz`, for job scripts and admin scripts that
+  run where the Drona installation isn't visible. Users point `DRONA_RUNTIME_DIR` at it; Drona sets nothing.
+
+Changed:
+
+- `checkbox`: when ticked it sends its schema `value` (else "Yes"), whether or not it starts checked. Before,
+  only a checkbox with `"checked": true` sent its `value`; the others sent "Yes". Test a checkbox in a
+  `condition` as empty / not empty (`!name.` ticked, `name.` not ticked) and in Python by truthiness, not
+  against "Yes". All shared forms do.
+- `hidden` with a retriever: trailing whitespace (the script's final newline) is dropped from the value.
+- `staticText` with `allowHtml`: a `<details>` the user opened or closed keeps that state when a refresh replaces
+  the HTML (matched by `id`, else by its `<summary>` text).
 
 Removed:
 
