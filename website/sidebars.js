@@ -34,6 +34,7 @@ const sidebars = {
           ],
         },
         'environments/overview',
+        'environments/guidelines',
         'environments/publishing',
       ],
     },

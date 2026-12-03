@@ -22,6 +22,26 @@ Manage mode can also offer actions on a workflow, for example to cancel it or to
 
 ![Drona monitoring a workflow](/img/user-guide/monitor.png)
 
+## The Manage Page
+
+Most environments build their Manage page from the same shared parts, so it reads the same way everywhere. From top
+to bottom, it goes from the whole workflow to one job, then to the workflow's files and actions:
+
+| Part | What it shows |
+|---|---|
+| **Run again:** | **Rerun** generates the workflow again with the values it was submitted with, in the same directory (Drona warns about that before it runs). **Recreate** opens Create with those values filled in, in a new directory (`<name>-2`, `<name>-3`, …), so you can change something first. |
+| **JOBS** | Every job of the workflow on one line: its state in colour, how long it has run, its time limit (amber when it gets close) and, once it has ended, how well it used what it asked for. **Cancel** stops a job that is still waiting or running. |
+| Environment cards | What the environment itself shows: progress, plots, results. |
+| **Job:** | Picks the job that the cards below describe. With one job there is nothing to pick. Some environments call it **Stage:**. |
+| **STATUS · JOB** | For a waiting job: why it is waiting, in plain words. For a finished job: how it ended, its exit code, which steps failed and the first error line from its output. |
+| **RESOURCES · JOB** | CPU, memory and GPU use of the job: live while it runs, a summary when it has ended, plus CPU and GPU charts per node if monitoring was turned on when it was created. If it wasn't, a line says so. The CPU chart shows the percentage of the cores the job was given (hover for "N of M cores"). An amber note appears when it goes above 100% (the job uses more cores than it asked for, or the count is wrong), and on a finished job when the chart's average differs from the efficiency figure, which comes from Slurm and is the one to trust. |
+| **LOGS · JOB** | The end of the job's output and error files. Folded until you open it. |
+| **WORKFLOW DIRECTORY** | Where the workflow's files are, with a link to open the directory. |
+| **WORKFLOW ACTIONS** | Folded. Inside, the red **REMOVE** card removes the workflow from your history and, if you tick **Also delete files**, deletes its directory. Deleting files can't be undone. |
+
+Environment authors can leave parts out or add their own, so a page may differ from this list. The shared parts
+are listed in the [runtime library](../runtime-library/form-parts.md).
+
 ## How Monitoring Works Internally
 
 Drona's monitoring relies on its **workflow history database**, which stores metadata that Slurm alone cannot provide such as the Drona environment used, the working directory, and all Slurm job IDs associated with the workflow. This database is populated automatically during job submission via the `drona_wf_driver_sbatch` driver template, which submits batch jobs, captures their IDs, and writes them back to the database record.
