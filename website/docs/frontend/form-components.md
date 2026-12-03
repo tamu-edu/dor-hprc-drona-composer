@@ -178,7 +178,7 @@ A declarative, self-contained live chart backed by Recharts. Polls a retriever s
 - `refreshInterval` (number, optional) - Poll interval in seconds. Omit/0 to fetch once on mount only. Paused while the browser tab is hidden; a poll is skipped if the previous one is still running. A failed poll keeps the chart with an inline "Refresh failed" note, and only raises the global error after several failures in a row.
 - `refreshWhile` (string, optional) - Condition (same syntax as `condition`); polling only runs while it is true, with one final fetch when it turns false, e.g. "!drona_status.DONE"
 - `maxDataPoints=120` (number, optional) - Rolling window cap (client-side safety net, applied regardless of what the retriever returns)
-- `series="auto"` (string|Array, optional) - "auto" to derive series from sample keys, or an array of `{key, label, color}` objects for fixed, known metrics
+- `series="auto"` (string|Array, optional) - "auto" to derive series from sample keys, or an array of `{key, label, color, tooltip}` objects for fixed, known metrics. `tooltip` (optional) is the tooltip text for that series instead of the bare value, with `{key}` placeholders filled from the same sample, e.g. `"{cpu}% · {cores_used} of {ncpu} cores"`; a sample without one of the keys shows the bare value.
 - `seriesLabelMap` (Object, optional) - `{key: label}` overrides for auto-derived series labels
 - `colors` (string[], optional) - Override the default 8-color sequence used for auto series
 - `xAxis` (Object, optional) - `{key="timestamp", label, format, unit}`. `format`: "time"|"date"|"datetime" applies a built-in formatter; `unit`: "s"|"ms" (default "s") for timestamp values.
@@ -323,7 +323,10 @@ A checkbox input component that returns a specified value when checked and an em
 ### Properties
 - `name - Input field name, used for form submission` (string) - 
 - `label` (string, optional) - Display label for the field
-- `value="Yes"` (string, optional) - Value to return when the checkbox is checked (defaults to "Yes")
+- `value="Yes"` (string, optional) - Value to return when the checkbox is checked (defaults to "Yes"), whether or not it starts checked
+- `checked` (boolean, optional) - Start checked
+
+In a condition, test a checkbox for empty or not: `!name.` while checked, `name.` while not.
 - `help` (string, optional) - Help text displayed below the input
 
 ### Example
@@ -773,7 +776,7 @@ Executes dynamic scripts without any visual output. Takes no space and displays 
 ### Properties
 - `name - Component name (required but not visible)` (string) - 
 - `value` (string, optional) - Static value (used when no retriever is specified)
-- `retriever` (string, optional) - Path to the script file to execute (for dynamic execution)
+- `retriever` (string, optional) - Path to the script file to execute (for dynamic execution). Its output is the field value, without trailing whitespace (so `echo h100` gives "h100")
 - `retrieverParams` (Object, optional) - Parameters passed to the script as environment variables
 - `refreshInterval` (number, optional) - Auto-execution interval in seconds. Paused while the browser tab is hidden; a poll is skipped if the previous one is still running.
 - `refreshWhile` (string, optional) - Condition (same syntax as `condition`); periodic refresh only runs while it is true, with one final refresh when it turns false, e.g. "!drona_status.DONE"
@@ -1097,7 +1100,7 @@ Displays static or dynamically fetched text content. Can show plain text or HTML
 - `isDynamic=false` (boolean, optional) - Whether content should be fetched from a script retriever
 - `retriever` (string, optional) - Path to the script file that will generate dynamic content
 - `retrieverParams` (Object, optional) - Parameters passed to the script as environment variables, values with $ prefix will be replaced with form values
-- `allowHtml=false` (boolean, optional) - Whether to render content as HTML using dangerouslySetInnerHTML
+- `allowHtml=false` (boolean, optional) - Whether to render content as HTML using dangerouslySetInnerHTML. A `<details>` the user opened or closed keeps that state when a refresh replaces the HTML (matched by `id`, else by its `<summary>` text)
 - `showRefreshButton=false` (boolean, optional) - Whether to show a manual refresh button for dynamic content
 - `refreshInterval` (number, optional) - Auto-refresh interval in seconds. Paused while the browser tab is hidden; a poll is skipped if the previous one is still running. A failed poll keeps the previous content with an inline "Refresh failed" note, and only raises the global error after several failures in a row.
 - `refreshWhile` (string, optional) - Condition (same syntax as `condition`); auto-refresh only runs while it is true, with one final refresh when it turns false, e.g. "!drona_status.DONE"

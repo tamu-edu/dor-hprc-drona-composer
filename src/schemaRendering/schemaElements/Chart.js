@@ -143,7 +143,9 @@
  * @property {string} [refreshWhile] - Condition (same syntax as `condition`); polling only runs while
  * it is true, with one final fetch when it turns false, e.g. "!drona_status.DONE"
  * @property {number} [maxDataPoints=120] - Rolling window cap (client-side safety net, applied regardless of what the retriever returns)
- * @property {string|Array} [series="auto"] - "auto" to derive series from sample keys, or an array of `{key, label, color}` objects for fixed, known metrics
+ * @property {string|Array} [series="auto"] - "auto" to derive series from sample keys, or an array of `{key, label, color, tooltip}` objects for fixed, known metrics.
+ *   `tooltip` (optional) is the text the tooltip shows for that series instead of the bare value, with `{key}` placeholders
+ *   filled from the same sample, e.g. `"{cpu}% · {cores_used} of {ncpu} cores"`. A sample that lacks one of the keys shows the bare value.
  * @property {Object} [seriesLabelMap] - `{key: label}` overrides for auto-derived series labels
  * @property {string[]} [colors] - Override the default 8-color sequence used for auto series
  * @property {Object} [xAxis] - `{key="timestamp", label, format, unit}`. `format`: "time"|"date"|"datetime" applies a built-in formatter; `unit`: "s"|"ms" (default "s") for timestamp values.
@@ -245,6 +247,7 @@ export function deriveSeries({ seriesProp, buffer, xKey, seriesLabelMap, colors,
       label: s.label || formatAutoLabel(s.key),
       color: s.color || colors[i % colors.length],
       dash: DASH_PATTERNS[Math.floor(i / colors.length) % DASH_PATTERNS.length],
+      tooltip: s.tooltip,
     }));
   }
 
@@ -272,6 +275,17 @@ export function deriveSeries({ seriesProp, buffer, xKey, seriesLabelMap, colors,
       dash: DASH_PATTERNS[Math.floor(i / colors.length) % DASH_PATTERNS.length],
     };
   });
+}
+
+// A series' `tooltip` template filled from one sample; null when the sample lacks a key it names
+export function fillTooltip(template, sample) {
+  let missing = false;
+  const text = template.replace(/\{([^{}]+)\}/g, (_, key) => {
+    const v = sample ? sample[key] : undefined;
+    if (v === undefined || v === null || v === "") { missing = true; return ""; }
+    return String(v);
+  });
+  return missing ? null : text;
 }
 
 export function buildPieData(buffer, seriesList) {
@@ -361,6 +375,10 @@ function renderChartBody({ seriesList, buffer, xKey, xAxisLabel, xTickFormatter,
     contentStyle: { backgroundColor: CHROME.surface, border: `1px solid ${CHROME.gridline}`, fontSize: 12 },
     labelFormatter: xTickFormatter,
     cursor: { stroke: CHROME.axisLine, strokeDasharray: "3 3" },
+    formatter: (value, name, item) => {
+      const s = seriesList.find((x) => x.key === item?.dataKey);
+      return (s && s.tooltip && fillTooltip(s.tooltip, item.payload)) || value;
+    },
   };
 
   return (

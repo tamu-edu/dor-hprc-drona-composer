@@ -63,7 +63,7 @@
         "value": "yes",
         "compact": true,
         "align": "right",
-        "condition": "drona_delete_workflow.Yes",
+        "condition": "!drona_delete_workflow.",
         "resetAfterSubmit": true,
         "help": "Also delete the working directory from disk. This is permanent and cannot be undone."
       }

@@ -46,7 +46,8 @@
  * @property {boolean} [isDynamic=false] - Whether content should be fetched from a script retriever
  * @property {string} [retriever] - Path to the script file that will generate dynamic content
  * @property {Object} [retrieverParams] - Parameters passed to the script as environment variables, values with $ prefix will be replaced with form values
- * @property {boolean} [allowHtml=false] - Whether to render content as HTML using dangerouslySetInnerHTML
+ * @property {boolean} [allowHtml=false] - Whether to render content as HTML using dangerouslySetInnerHTML. A <details> the user opened or
+ * closed keeps that state when a refresh replaces the HTML (matched by id, else by its <summary> text)
  * @property {boolean} [showRefreshButton=false] - Whether to show a manual refresh button for dynamic content
  * @property {number} [refreshInterval] - Auto-refresh interval in seconds. Paused while the browser
  * tab is hidden; a poll is skipped if the previous one is still running. A failed poll keeps the
@@ -62,7 +63,7 @@
  * @property {function} [setError] - Function to handle errors during content fetching
  */
 
-import React, { useState, useEffect, useContext, useMemo } from "react";
+import React, { useState, useEffect, useLayoutEffect, useContext, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { CollapsedProvider, CollapsedContext } from "../CollapsedContext";
 import FormElementWrapper from "../utils/FormElementWrapper";
@@ -74,6 +75,46 @@ import { useRetriever, usePolling } from "../hooks";
 import { RefreshFailedNotice } from "../utils/retrieverFailures";
 
 const FRAME_PRESETS = ["boxed", "card"];
+
+// Key of a <details> in retrieved HTML: its id, else its summary text plus which one with that text it is
+function detailsKeys(root) {
+  const seen = {};
+  return Array.from(root.querySelectorAll("details")).map((el) => {
+    if (el.id) return [el, `#${el.id}`];
+    const summary = el.querySelector("summary");
+    const text = (summary ? summary.textContent : "").trim();
+    seen[text] = (seen[text] || 0) + 1;
+    return [el, `${text}\u0000${seen[text]}`];
+  });
+}
+
+// A refresh replaces the HTML, which would close every <details> the user opened (and reopen the ones
+// they closed). Remember what the user toggled and apply it again after each update.
+function useKeepDetailsState(ref, content, enabled) {
+  const userState = useRef(new Map());
+
+  useEffect(() => {
+    const root = ref.current;
+    if (!enabled || !root) return undefined;
+    const onToggle = (e) => {
+      if (e.target.tagName !== "DETAILS") return;
+      const entry = detailsKeys(root).find(([el]) => el === e.target);
+      if (entry) userState.current.set(entry[1], e.target.open);
+    };
+    // toggle does not bubble: listen in the capture phase
+    root.addEventListener("toggle", onToggle, true);
+    return () => root.removeEventListener("toggle", onToggle, true);
+  }, [ref, enabled]);
+
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!enabled || !root || userState.current.size === 0) return;
+    // Setting .open fires toggle later; the handler then records the same state again
+    detailsKeys(root).forEach(([el, key]) => {
+      if (userState.current.has(key)) el.open = userState.current.get(key);
+    });
+  }, [ref, content, enabled]);
+}
 
 // Outer shell: label wrapper and frame. With a collapsible card the title pill toggles the content, and
 // CollapsedProvider holds back the retriever and polling (StaticTextContent) while it is collapsed.
@@ -127,6 +168,9 @@ function StaticTextContent(props) {
   });
 
   const content = props.isDynamic ? data : staticContent;
+
+  const htmlRef = useRef(null);
+  useKeepDetailsState(htmlRef, content, !!props.allowHtml);
 
   // Background polls update the content quietly; only other fetches show the spinner
   const showLoading = isLoading && !isRefreshing;
@@ -215,6 +259,7 @@ function StaticTextContent(props) {
 
         {props.allowHtml ? (
           <div
+            ref={htmlRef}
             className={`${props.isHeading ? 'text-xl font-bold' : ''}`}
             dangerouslySetInnerHTML={createMarkup(content)}
           />

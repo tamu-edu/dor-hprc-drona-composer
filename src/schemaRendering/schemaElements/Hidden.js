@@ -23,7 +23,8 @@
  *
  * @property {string} name - Component name (required but not visible)
  * @property {string} [value] - Static value (used when no retriever is specified)
- * @property {string} [retriever] - Path to the script file to execute (for dynamic execution)
+ * @property {string} [retriever] - Path to the script file to execute (for dynamic execution). Its output
+ * is the field value, without trailing whitespace (so `echo h100` gives "h100").
  * @property {Object} [retrieverParams] - Parameters passed to the script as environment variables
  * @property {number} [refreshInterval] - Auto-execution interval in seconds. Paused while the
  * browser tab is hidden; a poll is skipped if the previous one is still running.
@@ -76,8 +77,11 @@ function Hidden(props) {
       // No retriever - use static value
       return props.value || "";
     }
-    // Use dynamic data if available, otherwise fall back to static value
-    return dynamicData !== null ? dynamicData : (props.value || "");
+    // Use dynamic data if available, otherwise fall back to static value.
+    // Retriever output is raw stdout: drop the trailing newline/whitespace so
+    // map.json and env functions get "h100", not "h100\n" (inner newlines stay).
+    if (dynamicData === null) return props.value || "";
+    return typeof dynamicData === "string" ? dynamicData.replace(/\s+$/, "") : dynamicData;
   }, [retrieverPath, dynamicData, props.value]);
 
   // Refs for stable callbacks

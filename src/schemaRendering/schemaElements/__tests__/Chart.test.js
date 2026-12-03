@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, screen, waitFor, act, within } from '@testing-library/react';
-import Chart, { formatAutoLabel, deriveSeries, buildPieData, chunkSeries, getZoomView } from '../Chart';
+import Chart, { formatAutoLabel, deriveSeries, buildPieData, chunkSeries, getZoomView, fillTooltip } from '../Chart';
 import { FormValuesContext } from '../../FormValuesContext';
 
 // Mock FormElementWrapper
@@ -459,5 +459,25 @@ describe('Chart component — zoom', () => {
     const toggle = await screen.findByText('View data as table');
     await act(async () => { toggle.click(); });
     expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(6);
+  });
+});
+
+describe('fillTooltip', () => {
+  test('fills {key} placeholders from the sample', () => {
+    expect(fillTooltip('{cpu}% · {cores_used} of {ncpu} cores', { cpu: 71.9, cores_used: 11.51, ncpu: 16 }))
+      .toBe('71.9% · 11.51 of 16 cores');
+  });
+
+  test('returns null when the sample lacks a key (old samples without ncpu)', () => {
+    expect(fillTooltip('{cpu}% · {cores_used} of {ncpu} cores', { cpu: 100, cores_used: 11.51 })).toBeNull();
+  });
+
+  test('explicit series keep their tooltip template', () => {
+    const series = deriveSeries({
+      seriesProp: [{ key: 'cpu', label: 'CPU', tooltip: '{cpu}%' }, { key: 'memory', label: 'Memory' }],
+      buffer: [], xKey: 'timestamp', colors: ['#000'], seenOrderRef: { current: new Map() },
+    });
+    expect(series[0].tooltip).toBe('{cpu}%');
+    expect(series[1].tooltip).toBeUndefined();
   });
 });
