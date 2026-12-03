@@ -34,6 +34,7 @@ The **Returns** column says what kind of element can use it: a *value* for a `hi
 | `drona_cpu_chart_data.sh` | JSON | CPU and memory samples per node, for the CPU chart |
 | `drona_gpu_chart_active.sh` | value | `ACTIVE` once the GPU monitor has written data |
 | `drona_gpu_chart_data.sh` | JSON | GPU use and memory samples per node, for the GPU chart |
+| `drona_module_versions.sh` | options | A module's versions for a version dropdown, newest first, with the modules each needs loaded first. Reads `module_versions/<cluster>.json` in the environment, written by an admin with [`generate_module_versions.py`](#admin-scripts). Without that file the dropdown says "Not configured on this cluster" |
 
 ### Slurm
 
@@ -52,8 +53,24 @@ The **Returns** column says what kind of element can use it: a *value* for a `hi
 | `drona_reservations.sh` | options | Reservations the user can use, active ones first |
 | `drona_reservation_gpus.sh` | options | GPUs and partitions on a reservation's nodes |
 | `drona_reservation_summary.sh` | HTML | A one-line summary of the reservation choices, with warnings |
+| `drona_gpu_availability.sh` | JSON | GPUs free right now per GPU type, from `sinfo`, counting only nodes a job could start on (not reserved, drained or held for waiting jobs, with free CPUs and memory) in the user's partitions. The environment turns it into HTML itself (the LAMMPS Create page does) |
 
 `runtime_support/retrievers/RETRIEVER_FUNCTIONS.md` lists the parameters of each script, and the legacy ones.
+
+## Admin Scripts
+
+`runtime_support/configuration/` holds scripts that an administrator runs by hand, once per cluster, to write an
+environment's per-cluster data files. The app never runs them, and their output belongs with the environment, not in
+`runtime_support`.
+
+| Script | Writes | Read by |
+|---|---|---|
+| `generate_module_versions.py MODULE -o <env>/module_versions` | `<env>/module_versions/<cluster>.json` | `drona_module_versions.sh` |
+
+`generate_module_versions.py` asks Lmod (`module spider`) for every version of the module and the modules it needs
+loaded first. The cluster name comes from `--cluster`, or else from `cluster_name` in `config.yml`. Run it again after
+a version is installed or removed. In the environment, a `dynamicSelect` with `"retriever": "drona_module_versions.sh"`
+and `"autoSelect": "first"` lists the versions, and `module load [VERSION]` in the job script loads one.
 
 ## HTML Templates
 

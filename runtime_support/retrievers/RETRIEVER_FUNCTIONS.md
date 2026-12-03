@@ -43,6 +43,7 @@ Reach for a builtin when a retriever is *only* a fixed-shape `job_history` looku
 | drona_cpu_chart_data.sh | JSON | CPU/memory samples for the `chart` element, per node (`drona_monitoring/cpu_util_node_<NODE>.jsonl`). |
 | drona_gpu_chart_active.sh | value | `ACTIVE` once the NVML GPU monitor has written a sample. |
 | drona_gpu_chart_data.sh | JSON | GPU utilization/memory samples for the `chart` element, per node. |
+| drona_module_versions.sh | JSON options | A module's versions for a `dynamicSelect` (newest first): reads `$DRONA_ENV_DIR/module_versions/<cluster>.json`, built by `configuration/generate_module_versions.py`. "Not configured on this cluster" without that file. |
 
 ## Slurm (`schedulers/slurm/retrievers/`)
 
@@ -62,5 +63,6 @@ Reach for a builtin when a retriever is *only* a fixed-shape `job_history` looku
 | drona_slurm_outcome.sh | HTML | How a finished job ended: outcome + hint, exit code explained, failed steps, first error line from its own log (first 64 KB + last 1 MB), queue/run time, workflow jobs blocked by it. Params `JOBID` (or first of `JOBS`), `JOBS`. Fetch once. |
 | drona_slurm_processes.sh | HTML | The user's processes on one node (srun --overlap inside the job, else ssh). Template `slurm-processes-template.html`. |
 | drona_reservations.sh | options | Reservations the user can use, active first, then upcoming. |
+| drona_gpu_availability.sh | JSON | GPUs free now per GRES type, from `sinfo`: `{"types": [{"type", "nodes", "gpus_per_node", "free": {GPUs free per node: node count}, "stranded"}]}`. Counts usable nodes only (idle/mix, not planned, reserved, drained; with free CPUs and memory) in the user's partitions. Environments render it themselves (LAMMPS `gputable.py`). |
 | drona_reservation_gpus.sh | options | Accelerators (incl. MIG slices) and partitions on a reservation's nodes. |
 | drona_reservation_summary.sh | HTML | One-line summary of the reservation choices plus warnings. |

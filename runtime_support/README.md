@@ -13,6 +13,7 @@ runtime_support/
 ├── drona_runtime_utils/ Python functions that map.json / maps/ fragments call (cancel, modules,
 │                        monitoring, server, workflow; slurm.py re-exports schedulers/slurm/params.py)
 ├── db_access/           workflow database access + built-in retrievers (builtin:db_lookup, ...)
+├── configuration/       admin scripts that build an environment's per-cluster data files (run by hand)
 ├── schedulers/
 │   └── slurm/           everything that talks to Slurm:
 │       ├── scheduler.py         job states, cancel, submit-output parsing, cluster name (the interface)
