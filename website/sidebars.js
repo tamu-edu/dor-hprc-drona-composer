@@ -46,6 +46,7 @@ const sidebars = {
         'runtime-library/maps-and-functions',
         'runtime-library/retrievers-and-templates',
         'runtime-library/site-tailoring',
+        'runtime-library/shared-runtime',
       ],
     },
     {

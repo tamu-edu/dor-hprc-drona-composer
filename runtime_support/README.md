@@ -24,8 +24,14 @@ runtime_support/
 │       └── templates/           their HTML templates
 ├── drona_runtime_paths.py  where shared files live: retriever search order, scheduler directory
 ├── drona_scheduler.py      loads schedulers/<name>/ (drona_scheduler.current())
-└── CATALOG.md           one row per feature: its form keys, map include, retrievers, functions, helpers
+├── CATALOG.md           one row per feature: its form keys, map include, retrievers, functions, helpers
+└── SHARED_RUNTIME       the files that also run outside Drona (drivers, jobs, by hand); see below
 ```
+
+**Off the portal node:** the files listed in `SHARED_RUNTIME` are released as `drona-runtime-<version>.tar.gz` for sites to
+unpack on shared storage; outside Drona, users set `DRONA_RUNTIME_DIR` to that copy. Everything listed there must use only
+the Python standard library or plain shell, import nothing from runtime_support that isn't listed, and run on Python 3.6.
+Build it with `scripts/build-shared-runtime.sh`; docs page "Shared Runtime Copy" (`website/docs/runtime-library/shared-runtime.md`).
 
 This file explains how the pieces fit together and lists the conventions that aren't obvious from reading a single file in isolation. For a per-feature overview, see `CATALOG.md`; for a per-script reference table, see `retrievers/RETRIEVER_FUNCTIONS.md`; for what a scheduler has to provide, see `schedulers/README.md`. For the app as a whole, see the root `README.md`.
 
