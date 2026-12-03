@@ -102,6 +102,9 @@ Changed:
 - `hidden` with a retriever: trailing whitespace (the script's final newline) is dropped from the value.
 - `staticText` with `allowHtml`: a `<details>` the user opened or closed keeps that state when a refresh replaces
   the HTML (matched by `id`, else by its `<summary>` text).
+- Preview tabs: `driver.sh` comes after the numbered files (`preview_order` 1, 2, …) instead of first; files
+  without a number (0) still follow it. Give the job script `preview_order=1` so the preview opens on it. Older
+  Drona shows `driver.sh` first and the job script second.
 
 Removed:
 

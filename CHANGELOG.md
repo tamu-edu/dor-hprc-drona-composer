@@ -62,6 +62,8 @@ No configuration changes are needed. A git clone needs `npm ci` once for the new
 - Job efficiency comes from one `sacct` call for all jobs (about 6× faster than seff for 4 jobs, same numbers).
   `drona_slurm_seff.sh` is deprecated and goes in environment API 3.0.
 - Wording: sentence-case headings and "environment" in user-facing text.
+- Preview: an environment's numbered files come before `driver.sh`, so the preview can open on the job script
+  (`preview_order=1`).
 - Checkboxes submit the `value` from their schema when ticked (was always "Yes" unless checked by default).
   Conditions on a checkbox should test empty / non-empty: `!name.` (ticked), `name.` (not ticked).
 - Report cards keep the sections a user opened or closed when they refresh.

@@ -8,6 +8,8 @@ import { EnvironmentProvider, useEnvironment } from "./environment/EnvironmentCo
 import { MODE_FIELD, WORKFLOW_FIELD, manageParamsFromValues, writeUrlParams } from "./environment/manageUrl";
 import { GlobalFilesContext } from './GlobalFilesContext';
 
+import { DRIVER_PANE_ORDER } from "./previewPaneOrder";
+
 // Fields whose values go into the URL (?mode=manage&workflow=<id>), see manageUrl.js
 const URL_FIELDS = [MODE_FIELD, WORKFLOW_FIELD];
 
@@ -226,7 +228,7 @@ export function WorkflowPane() {
           preview_name: "driver.sh",
           content: savedJob.driver || "",
           name: "driver",
-          order: -2,
+          order: DRIVER_PANE_ORDER,
         },
       ];
 
@@ -372,7 +374,7 @@ export function WorkflowPane() {
           preview_name: "driver.sh",
           content: savedJob.driver || savedForm.driver || "",
           name: "driver",
-          order: -2,
+          order: DRIVER_PANE_ORDER,
         },
       ];
 
@@ -563,7 +565,7 @@ export function WorkflowPane() {
             preview_name: "driver.sh",
             content: jobScript["driver"],
             name: "driver",
-            order: -2
+            order: DRIVER_PANE_ORDER
           },
 
         ];

@@ -27,7 +27,7 @@ The map fills `[DRIVER]` by calling a function with the mode from [Part 1](./par
 <Snippet file="utils.py" fn="select_driver" />
 
 - `base` is the environment's own directory, so the drivers are found wherever the environment is installed.
-- In Create mode, `drona_add_additional_file` adds the job script to the run. Drona fills its placeholders, writes it to the run's directory under its own name, `word-count.slurm`, and shows it in the **Job Script** tab. The function then returns the Create driver.
+- In Create mode, `drona_add_additional_file` adds the job script to the run. Drona fills its placeholders, writes it to the run's directory under its own name, `word-count.slurm`, and shows it in the **Job Script** tab. `preview_order=1` puts that tab first, so the preview opens on it (see [Preview Tab Order](../environments/utils.md#preview-tab-order)). The function then returns the Create driver.
 - In Manage mode no job script is added, and the function returns the Manage driver.
 - Without a mode, it shows an error and returns nothing.
 
