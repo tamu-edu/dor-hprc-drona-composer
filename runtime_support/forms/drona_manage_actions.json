@@ -1,4 +1,8 @@
 {
+  "_comment": [
+    "drona_runAgainBar: Rerun / Recreate as one-click buttons in a bar (top of the page).",
+    "drona_workflowActions: WORKFLOW ACTIONS card (folded, bottom of the page) with the nested red REMOVE card; field names unchanged."
+  ],
   "drona_action_select": {
     "type": "select",
     "name": "drona_action",
@@ -6,14 +10,25 @@
     "labelOnTop": true,
     "condition": "!drona_create_manage_allworkflows.",
     "options": [
-      { "value": "none", "label": "No Action" },
-      { "value": "cancel", "label": "Cancel Job" },
-      { "value": "delete", "label": "Delete Workflow" }
+      {
+        "value": "none",
+        "label": "No Action"
+      },
+      {
+        "value": "cancel",
+        "label": "Cancel Job"
+      },
+      {
+        "value": "delete",
+        "label": "Delete Workflow"
+      }
     ],
-    "value": { "value": "none", "label": "No Action" },
+    "value": {
+      "value": "none",
+      "label": "No Action"
+    },
     "resetAfterSubmit": true
   },
-
   "drona_delete_dir_checkbox": {
     "type": "checkbox",
     "name": "drona_delete_workdir",
@@ -22,7 +37,21 @@
     "value": "yes",
     "resetAfterSubmit": true
   },
-
+  "drona_runAgainBar": {
+    "type": "container",
+    "condition": "!drona_create_manage_allworkflows.",
+    "layout": {
+      "preset": "bar",
+      "title": "Run again:"
+    },
+    "elements": {
+      "drona_rerunRecreate": {
+        "type": "workflowRerunRecreate",
+        "name": "drona_rerun_recreate",
+        "compact": true
+      }
+    }
+  },
   "drona_workflowActions": {
     "type": "container",
     "condition": "!drona_create_manage_allworkflows.",
@@ -30,42 +59,49 @@
       "preset": "card",
       "title": "WORKFLOW ACTIONS",
       "dot": false,
-      "collapsible": true
+      "collapsed": true,
+      "summary": "Remove from history, optionally with its files"
     },
     "elements": {
-      "drona_workflowActionsRow": {
-        "type": "rowContainer",
-        "alignItems": "center",
+      "drona_removeCard": {
+        "type": "container",
+        "layout": {
+          "preset": "card",
+          "title": "REMOVE",
+          "dot": false,
+          "collapsed": true,
+          "summary": "Remove this workflow from history, optionally with its files",
+          "tone": "danger"
+        },
         "elements": {
-          "drona_rerunRecreate": {
-            "type": "workflowRerunRecreate",
-            "name": "drona_rerun_recreate",
-            "compact": true
-          },
-          "drona_deleteWorkflow": {
-            "type": "checkbox",
-            "style": "button",
-            "name": "drona_delete_workflow",
-            "label": "Remove from history",
-            "value": "yes",
-            "compact": true,
-            "align": "right",
-            "resetAfterSubmit": true,
-            "help": "Remove this workflow from history when you submit. The working directory is kept."
+          "drona_removeRow": {
+            "type": "rowContainer",
+            "alignItems": "center",
+            "elements": {
+              "drona_deleteWorkflow": {
+                "type": "checkbox",
+                "style": "button",
+                "name": "drona_delete_workflow",
+                "label": "Remove from history",
+                "value": "yes",
+                "compact": true,
+                "resetAfterSubmit": true,
+                "help": "Remove this workflow from history when you submit. The working directory is kept."
+              },
+              "drona_deleteFiles": {
+                "type": "checkbox",
+                "style": "button",
+                "name": "drona_delete_files",
+                "label": "Also delete files",
+                "value": "yes",
+                "compact": true,
+                "condition": "!drona_delete_workflow.",
+                "resetAfterSubmit": true,
+                "help": "Also delete the working directory from disk. This is permanent and cannot be undone."
+              }
+            }
           }
         }
-      },
-      "drona_deleteFiles": {
-        "type": "checkbox",
-        "style": "button",
-        "name": "drona_delete_files",
-        "label": "Also delete files",
-        "value": "yes",
-        "compact": true,
-        "align": "right",
-        "condition": "!drona_delete_workflow.",
-        "resetAfterSubmit": true,
-        "help": "Also delete the working directory from disk. This is permanent and cannot be undone."
       }
     }
   }

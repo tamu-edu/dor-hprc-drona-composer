@@ -1,4 +1,7 @@
 {
+  "_comment": [
+    "Title STATUS · JOB <id>."
+  ],
   "drona_pending_section": {
     "type": "staticText",
     "name": "drona_pending_info",
@@ -14,6 +17,10 @@
     },
     "refreshInterval": "60",
     "refreshWhile": "drona_status.PENDING",
-    "layout": { "preset": "card", "title": "Why is the job waiting? · Job $drona_job_scope", "collapsible": true }
+    "layout": {
+      "preset": "card",
+      "title": "STATUS · JOB $drona_job_scope",
+      "collapsible": true
+    }
   }
 }

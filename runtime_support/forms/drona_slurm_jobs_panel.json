@@ -1,4 +1,7 @@
 {
+  "_comment": [
+    "One JOBS card: every job as one compact row (VIEW=lines) and Cancel (inline) inside it."
+  ],
   "drona_slurmPanel": {
     "type": "container",
     "condition": "!drona_info_jobs.",
@@ -16,10 +19,10 @@
         "refreshInterval": "60",
         "refreshWhile": "!drona_workflow_status.DONE",
         "retrieverParams": {
-          "JOBS": "$drona_info_jobs"
+          "JOBS": "$drona_info_jobs",
+          "VIEW": "lines"
         },
-        "retriever": "drona_slurm_jobs.sh",
-        "layout": { "preset": "card", "title": "Slurm Jobs", "collapsible": true }
+        "retriever": "drona_slurm_jobs.sh"
       },
       "drona_cancel_jobs": {
         "type": "dynamicCheckboxGroup",
@@ -29,15 +32,23 @@
         "pruneMissing": true,
         "style": "toggle",
         "layout": [
-          { "preset": "card", "title": "Slurm Actions", "collapsible": true },
-          "list",
-          { "maxHeight": "220px", "overflowY": "auto" }
+          "inline",
+          {
+            "maxHeight": "220px",
+            "overflowY": "auto"
+          }
         ],
         "retrieverParams": {
           "JOBS": "$drona_info_jobs"
         },
         "retriever": "drona_cancelable_jobs.sh"
       }
+    },
+    "layout": {
+      "preset": "card",
+      "title": "JOBS",
+      "dot": false,
+      "collapsible": true
     }
   }
 }

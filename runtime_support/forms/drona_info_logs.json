@@ -1,4 +1,7 @@
 {
+  "_comment": [
+    "Title LOGS · JOB <id>, folded."
+  ],
   "drona_logCollapse": {
     "type": "container",
     "condition": "!drona_info_jobs.",
@@ -19,7 +22,12 @@
         "refreshWhile": "!drona_status.DONE",
         "showRefreshButton": true,
         "allowHtml": true,
-        "layout": { "preset": "card", "title": "Job Logs · Job $drona_job_scope", "dot": false, "collapsible": true }
+        "layout": {
+          "preset": "card",
+          "title": "LOGS · JOB $drona_job_scope",
+          "dot": false,
+          "collapsed": true
+        }
       }
     }
   }

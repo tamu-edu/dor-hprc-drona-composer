@@ -1,4 +1,7 @@
 {
+  "_comment": [
+    "WORKFLOW DIRECTORY card instead of the 'Workflow Directory:' bar."
+  ],
   "drona_workingDirectory": {
     "type": "rowContainer",
     "condition": "!drona_info_jobs.",
@@ -21,8 +24,9 @@
     "type": "container",
     "condition": "!drona_info_jobs.",
     "layout": {
-      "preset": "bar",
-      "title": "Workflow Directory:"
+      "preset": "card",
+      "title": "WORKFLOW DIRECTORY",
+      "dot": false
     },
     "elements": {
       "drona_jobDirLabel": {

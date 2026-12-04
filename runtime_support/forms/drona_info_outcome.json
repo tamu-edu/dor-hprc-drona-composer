@@ -1,4 +1,7 @@
 {
+  "_comment": [
+    "Title STATUS · JOB <id>."
+  ],
   "drona_outcome_section": {
     "type": "staticText",
     "name": "drona_outcome_info",
@@ -12,6 +15,10 @@
       "JOBID": "$drona_job_scope",
       "JOBS": "$drona_info_jobs"
     },
-    "layout": { "preset": "card", "title": "How did the job end? · Job $drona_job_scope", "collapsible": true }
+    "layout": {
+      "preset": "card",
+      "title": "STATUS · JOB $drona_job_scope",
+      "collapsible": true
+    }
   }
 }

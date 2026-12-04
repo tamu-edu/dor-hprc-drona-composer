@@ -45,7 +45,7 @@ Helpers are attached to the job as hidden additional files under `.drona/` by th
 | Efficiency, separate section (**Slurm**) | `drona_info_seff.json` → `drona_job_summary_section` | — | — | `drona_slurm_efficiency.sh` (`slurm-seff-template.html`) |
 | Processes on a node (**Slurm**) | `drona_info_processes.json` → `drona_processes_section` | — | — | `drona_slurm_processes.sh` (`slurm-processes-template.html`) |
 | Job logs (out/error files) | `drona_info_logs.json` → `drona_logCollapse` (tabs: `drona_logCollapse/elements/drona_log_tabs`) | — | — | `drona_slurm_logs.sh` (`slurm-logs-template.html`) |
-| CPU chart | `drona_info_cpu_chart.json` → `drona_hidden_cpu_chart_check`, `drona_cpu_chart` | — | — | `drona_cpu_chart_active.sh`, `drona_cpu_chart_data.sh`, `drona_cpu_chart_over.sh` (note in `drona_job_resources_next.json`) |
+| CPU chart | `drona_info_cpu_chart.json` → `drona_hidden_cpu_chart_check`, `drona_cpu_chart` | — | — | `drona_cpu_chart_active.sh`, `drona_cpu_chart_data.sh`, `drona_cpu_chart_over.sh` (note in `drona_job_resources.json`) |
 | GPU chart | `drona_info_gpu_chart.json` → `drona_hidden_gpu_chart_check`, `drona_gpu_chart` | — | — | `drona_gpu_chart_active.sh`, `drona_gpu_chart_data.sh` |
 
 ## Submit
