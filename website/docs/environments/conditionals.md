@@ -118,11 +118,13 @@ Show a field when any condition is true:
     "type": "dynamicSelect",
     "name": "gpuType",
     "label": "GPU Type",
-    "condition": "gpu.Yes",
+    "condition": "!gpu.",
     "retriever": "retrievers/available_gpus.sh"
   }
 }
 ```
+
+Test a checkbox for empty or not empty: `!gpu.` is true while it is checked, `gpu.` while it is not. This keeps working whatever the checkbox's `value` is, so it is the form to use for checkboxes.
 
 ### Combining conditions
 
@@ -131,7 +133,7 @@ Show a field when any condition is true:
   "advancedGpuOptions": {
     "type": "collapsibleRowContainer",
     "title": "Advanced GPU Settings",
-    "condition": "gpu.Yes && workflow.training",
+    "condition": "!gpu. && workflow.training",
     "elements": { }
   }
 }

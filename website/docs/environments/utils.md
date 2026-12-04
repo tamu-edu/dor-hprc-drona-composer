@@ -83,7 +83,7 @@ Drona provides a support library with functions to dynamically add additional fi
 | `drona_add_warning(String)` | Adds a warning message displayed to the researcher in the UI. |
 | `drona_add_error(String)` | Adds an error message displayed to the researcher in the UI. |
 | `drona_add_note(String)` | Adds an informational note displayed to the researcher in the UI. |
-| `drona_add_additional_file(path, preview_name, preview_order, content=, name=)` | Dynamically adds a file to the workflow. `path` is a file in the environment (relative to the environment directory, or absolute); it is saved under its base name. `preview_name` (optional) is the preview tab name. `preview_order` (optional) is the position in tabs; -1 excludes from preview. Instead of a path you can pass the text as `content=` together with `name=`. `name=` sets the file name in the workflow directory and may be a relative path such as `.drona/helper.py`. |
+| `drona_add_additional_file(path, preview_name, preview_order, content=, name=)` | Dynamically adds a file to the workflow. `path` is a file in the environment (relative to the environment directory, or absolute); it is saved under its base name. `preview_name` (optional) is the preview tab name. `preview_order` (optional) is the position in the preview's tabs: numbered files (1, 2, …) come first, then `driver.sh`, then files without a number (0, the default) in the order they were added; -1 leaves the file out of the preview. Give the job script `preview_order=1` so the preview opens on it. Instead of a path you can pass the text as `content=` together with `name=`. `name=` sets the file name in the workflow directory and may be a relative path such as `.drona/helper.py`. |
 
 :::note
 Dynamic mappings (from `drona_add_mapping`) are evaluated like the static mappings from `map.json`. A value in either can contain `[KEY]` placeholders for keys from the other, because placeholders are replaced by scanning the template, not in map order (see [Map](./map)).
@@ -123,6 +123,29 @@ edited there.
 `name=` must be a relative path inside the workflow directory: absolute paths, `..` and empty parts are rejected
 (an error message appears in the preview). Subdirectories are created at submit. Placeholders (`[KEY]`) in the file
 text are replaced at preview; what the user sees in the preview, including their edits, is written as is.
+
+### Preview Tab Order
+
+The preview shows one tab per file and opens on the first tab. `preview_order` decides where a file's tab goes:
+
+| `preview_order` | Tab position |
+|---|---|
+| `1`, `2`, … | First, lowest number first |
+| — | `driver.sh` |
+| `0` (default) | After `driver.sh`, in the order the files were added |
+| `-1` | Not shown in the preview (the file is still written to the workflow directory) |
+
+Number the files a user reads or edits before submitting, starting with the job script, so the preview opens on it.
+Leave reports and helper files at `0`:
+
+```python
+drona_add_additional_file("jobscripts/my-job.slurm", "Job Script", preview_order=1)
+drona_add_additional_file("jobscripts/env.sh", "env.sh", preview_order=2)
+drona_add_additional_file("report.txt", preview_name="Report")   # after driver.sh
+```
+
+An environment with a legacy `template.txt` shows it before all other tabs. Drona before 2.2 puts `driver.sh` first,
+then the numbered files.
 
 ## Best Practices
 

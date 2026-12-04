@@ -168,6 +168,20 @@ class WrapperTest(unittest.TestCase):
         self.assertFalse(os.path.exists(self.wfdir))
 
 
+def tempfile_dir():
+    """A directory deep enough for the delete guard (at least 4 path parts)."""
+    import tempfile
+    base = tempfile.mkdtemp()
+    deep = os.path.join(base, "a", "b", "run-1")
+    os.makedirs(deep)
+    class _Ctx:
+        def __enter__(self): return deep
+        def __exit__(self, *exc):
+            import shutil
+            shutil.rmtree(base, ignore_errors=True)
+    return _Ctx()
+
+
 class CleanupGuardTest(unittest.TestCase):
     """retrieve_workflow_actions must not delete $DRONA_WF_ID in a run on an existing
     workflow, where it is the real workflow."""
@@ -204,6 +218,30 @@ class CleanupGuardTest(unittest.TestCase):
         self.assertEqual(self._run(script, {"DRONA_RUN_DIR": "/x"}).count("DELETE-CALLED python3"), 1)
         # the old path still gets it once the target is cleared
         self.assertIn("Cleaning up", self.workflow.retrieve_workflow_actions("manage", "", "", "111"))
+
+    def _messages(self, *args):
+        """The preview messages retrieve_workflow_actions adds, in a scratch preview dir."""
+        import drona_utils, json, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            drona_utils.drona_set_preview_dir(d)
+            try:
+                self.workflow.retrieve_workflow_actions(*args)
+            finally:
+                drona_utils.drona_set_preview_dir(None)
+            path = os.path.join(d, "messages")
+            return json.load(open(path))["messages"] if os.path.exists(path) else []
+
+    def test_preview_warns_before_removing(self):
+        msgs = self._messages("manage", "1", "", "111")
+        self.assertEqual([m["type"] for m in msgs], ["warning"])
+        self.assertIn("Workflow 111 will be removed from history", msgs[0]["text"])
+        self.assertIn("kept", msgs[0]["text"])
+        with tempfile_dir() as wfdir:
+            msgs = self._messages("manage", "1", "1", "111", wfdir)
+        self.assertEqual([m["type"] for m in msgs], ["warning"])
+        self.assertIn("permanently deleted", msgs[0]["text"])
+        # nothing ticked: no warning
+        self.assertEqual(self._messages("manage", "", "", "111"), [])
 
     def test_remove_from_history_still_runs(self):
         script = self.workflow.retrieve_workflow_actions("manage", "1", "", "111")

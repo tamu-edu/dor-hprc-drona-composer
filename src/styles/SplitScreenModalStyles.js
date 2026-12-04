@@ -23,6 +23,7 @@ const styles = {
     height: "90vh",
     maxHeight: "calc(100vh - 2rem)",
     maxWidth: "1600px",
+    outline: "none", // focusable (tabIndex -1) so keys reach the preview; no focus ring on the frame
   },
 
   header: {
@@ -63,7 +64,17 @@ const styles = {
 
   contentContainer: {
     display: "flex",
+    flexDirection: "column",
     flexGrow: 1,
+    overflow: "hidden",
+    minHeight: 0,
+  },
+
+  // The generated files: everything above the output panel
+  filesArea: {
+    display: "flex",
+    flex: 1,
+    minHeight: 0,
     overflow: "hidden",
   },
 
@@ -189,11 +200,13 @@ const styles = {
     minHeight: 0, // Important for flex child
   },
 
+  // Drag handle between the files and the output panel (the output is under the files)
   resizeHandle: {
     base: {
-      width: "6px",
+      height: "6px",
+      flexShrink: 0,
       backgroundColor: "#dee2e6",
-      cursor: "ew-resize",
+      cursor: "ns-resize",
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
@@ -201,9 +214,10 @@ const styles = {
       transition: "background-color 0.2s ease",
     },
     active: {
-      width: "6px",
+      height: "6px",
+      flexShrink: 0,
       backgroundColor: "#500000",
-      cursor: "ew-resize",
+      cursor: "ns-resize",
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
@@ -211,30 +225,66 @@ const styles = {
       transition: "background-color 0.2s ease",
     },
     indicator: {
-      width: '2px',
-      height: '30px',
+      width: '30px',
+      height: '2px',
       backgroundColor: 'rgba(255, 255, 255, 0.5)',
       borderRadius: '1px',
     },
   },
 
-  rightPane: {
+  // The output panel under the files: the status line, and the output while it is open
+  outputPanel: {
     display: "flex",
     flexDirection: "column",
+    flexShrink: 0,
     backgroundColor: "#400000",
-    minWidth: "200px",
+    minHeight: 0,
   },
 
-  rightPaneTitle: {
-    padding: "0.75rem 1rem",
-    backgroundColor: "#400000",
-    color: "white",
-    borderBottom: "1px solid rgba(255, 255, 255, 0.1)",
-    fontSize: "var(--drona-text-data)",
-    fontWeight: "var(--drona-weight-strong)",
+  // The status line: state pill · context · toggle, one row, the whole line is the toggle
+  outputStatusLine: {
     display: "flex",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: "0.6rem",
+    height: "34px",
+    minHeight: "34px",
+    padding: "0 1rem",
+    backgroundColor: "#400000",
+    color: "white",
+    borderTop: "1px solid rgba(255, 255, 255, 0.1)",
+    borderBottom: "1px solid rgba(255, 255, 255, 0.1)",
+    fontSize: "var(--drona-text-data)",
+    cursor: "pointer",
+    userSelect: "none",
+  },
+
+  outputStatusContext: {
+    flex: 1,
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: "rgba(255, 255, 255, 0.8)",
+    fontFamily: "var(--drona-font-mono)",
+  },
+
+  // A short message replacing the context for a few seconds (e.g. after Ctrl+S)
+  outputStatusNotice: {
+    color: "#ffe08a",
+    fontFamily: "var(--drona-font-sans)",
+  },
+
+  outputStatusHint: {
+    flexShrink: 0,
+    color: "rgba(255, 255, 255, 0.45)",
+    fontSize: "var(--drona-text-caption)",
+  },
+
+  outputStatusToggle: {
+    flexShrink: 0,
+    color: "rgba(255, 255, 255, 0.7)",
+    fontSize: "var(--drona-text-caption)",
+    fontWeight: "var(--drona-weight-strong)",
   },
 
   streamingContent: {
@@ -271,9 +321,10 @@ const styles = {
       marginBottom: '0.5rem',
     },
     subtitle: {
+      fontFamily: "var(--drona-font-sans)",
       fontSize: "var(--drona-text-data)",
       lineHeight: '1.5',
-      maxWidth: '250px',
+      color: "rgba(255, 255, 255, 0.6)",
     },
   },
 
@@ -307,8 +358,10 @@ const styles = {
     justifyContent: 'flex-end',
     alignItems: 'center',
     padding: '0 1rem',
-    backgroundColor: '#f8f9fa',
-    borderTop: '1px solid #dee2e6',
+    backgroundColor: '#f0f0f0', // same grey as the file tab bar (PreviewPanel makeColumnHeaderStyle)
+    // A white highlight line under the dark output panel, so the bar reads as a separate toolbar
+    borderTop: '1px solid #8c8c8c',
+    boxShadow: 'inset 0 3px 0 #ffffff, inset 0 4px 6px rgba(0, 0, 0, 0.12)',
     height: '48px',
     flexShrink: 0,
   },
@@ -350,32 +403,45 @@ const styles = {
     },
   },
 
-  // Minimized modal styles
-  minimizedContainer: {
+  // The minimized preview: a pill in the bottom right corner with the run state
+  minimizedPill: {
     position: "fixed",
     bottom: "20px",
     right: "20px",
     zIndex: 1001,
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "0.45rem",
+    padding: "0.55rem 1rem",
+    borderRadius: "999px",
+    border: "none",
+    backgroundColor: "#500000",
+    color: "white",
+    fontSize: "var(--drona-text-ui)",
+    fontWeight: "var(--drona-weight-strong)",
+    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.3)",
     cursor: "pointer",
     transition: "transform 0.2s ease",
   },
 
-  minimizedIcon: {
-    width: "60px",
-    height: "60px",
-    borderRadius: "50%",
-    backgroundColor: "#500000",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.3)",
-    transition: "box-shadow 0.2s ease",
+  minimizedIconGlyph: {
+    opacity: 0.85,
   },
 
-  minimizedText: {
-    color: "white",
-    fontSize: "var(--drona-text-body)",
-    fontWeight: "var(--drona-weight-strong)",
+  minimizedSep: {
+    opacity: 0.6,
+  },
+
+  minimizedDot: {
+    width: "9px",
+    height: "9px",
+    borderRadius: "50%",
+    boxShadow: "0 0 0 2px rgba(255, 255, 255, 0.6)",
+    flexShrink: 0,
+  },
+
+  minimizedState: {
+    fontWeight: "var(--drona-weight-normal)",
   },
 };
 

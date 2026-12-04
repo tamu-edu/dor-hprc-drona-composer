@@ -75,7 +75,7 @@ export const LAYOUTS = {
       boxSizing: "border-box",
       boxShadow: "0 1px 3px rgba(15, 23, 42, 0.06)",
     },
-    params: ["title", "dot", "accent", "tint", "compact", "badge", "collapsible", "collapsed", "summary"],
+    params: ["title", "dot", "accent", "tint", "tone", "compact", "badge", "collapsible", "collapsed", "summary"],
   },
 };
 
@@ -88,6 +88,14 @@ const CARD_ACCENT_FRAME = {
   padding: "18px 20px 12px 20px",
   marginBottom: "28px",
   boxShadow: "0 3px 10px rgba(80, 0, 0, 0.14)",
+};
+
+// Optional "tone": "danger" on a card: red border and left edge, for destructive actions
+// (e.g. removing a workflow and deleting its files). LayoutFrame turns the title pill red too.
+const CARD_DANGER_FRAME = {
+  background: "#fffbfb",
+  borderColor: "#f3c4c4",
+  borderLeft: "4px solid #b91c1c",
 };
 
 // Optional "compact" on a card: tighter padding and margins for one-line content such as a selector.
@@ -113,6 +121,7 @@ const EMPTY_LAYOUT = Object.freeze({
   bar: false,
   collapsible: false,
   collapsed: false,
+  danger: false,
 });
 
 export function resolveAppearance(style) {
@@ -165,6 +174,14 @@ function applyPreset(acc, name, params, warnedParams, only) {
     acc.frame = { ...acc.frame, ...(params.tint === false ? untinted : CARD_ACCENT_FRAME) };
     acc.accent = true;
   }
+  if (name === "card" && params.tone !== undefined) {
+    if (params.tone === "danger") {
+      acc.frame = { ...acc.frame, ...CARD_DANGER_FRAME };
+      acc.danger = true;
+    } else {
+      console.warn(`Unknown card tone "${String(params.tone)}", ignoring (supported: "danger")`);
+    }
+  }
   if (name === "grid") {
     const min = typeof params.minWidth === "string" ? params.minWidth : DEFAULT_GRID_MIN_WIDTH;
     acc.inner = { ...acc.inner, gridTemplateColumns: `repeat(auto-fit, minmax(${min}, 1fr))` };
@@ -182,7 +199,7 @@ export function resolveLayout(layout, options = {}) {
   if (layout == null || layout === "") return EMPTY_LAYOUT;
 
   const items = Array.isArray(layout) ? layout : [layout];
-  const acc = { frame: null, box: null, inner: null, stacked: false, title: null, dot: false, accent: false, badge: null, summary: null, compact: false, bar: false, collapsible: false, collapsed: false };
+  const acc = { frame: null, box: null, inner: null, stacked: false, title: null, dot: false, accent: false, badge: null, summary: null, compact: false, bar: false, collapsible: false, collapsed: false, danger: false };
   const warnedParams = [];
 
   for (const item of items) {

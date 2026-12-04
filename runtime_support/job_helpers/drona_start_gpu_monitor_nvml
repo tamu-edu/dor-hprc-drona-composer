@@ -19,9 +19,9 @@ SAMPLER="$(dirname "$(readlink -f "$0")")/drona_gpu_nvml_sampler.py"
 mkdir -p drona_monitoring || exit 0
 [ -f "$SAMPLER" ] || { echo "drona_start_gpu_monitor_nvml: $SAMPLER not found" >&2; exit 0; }
 
-# Regular integer only, minimum 10s, so a bad argument can't hammer the GPUs.
+# Regular integer only, minimum 5 s, so a bad argument can't hammer the GPUs.
 if [[ "$RATE" =~ ^[0-9]+$ ]]; then
-    [ "$RATE" -lt 10 ] && RATE=10
+    [ "$RATE" -lt 5 ] && RATE=5
 else
     RATE=10
 fi
@@ -29,7 +29,7 @@ fi
 # --gpus-per-task=0 so this step does not consume GPU resources the user's own
 # steps need; --overlap lets it share the allocation with them.
 srun --jobid="$SLURM_JOB_ID" --overlap \
-     --ntasks="$SLURM_NNODES" --ntasks-per-node=1 --gpus-per-task=0 \
+     --ntasks="$SLURM_NNODES" --ntasks-per-node=1 --cpus-per-task=1 --gpus-per-task=0 \
      python3 "$SAMPLER" "$RATE" &
 SRUN_PID=$!
 

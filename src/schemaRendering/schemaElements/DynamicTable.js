@@ -46,7 +46,7 @@
  * @property {string|Object|Array} [layout] - Optional frame: "card" (rounded card with a title pill and green dot) or "boxed", e.g. { "preset": "card", "title": "Workflows" }; Card layouts also accept `"collapsible"` / `"collapsed"`: the title pill toggles the table, and the retriever and polling are held back while folded; a CSS object applies to the content area. The title may reference form fields as `$fieldName`. Unset renders no frame.
  * @property {boolean} [useLabel=true] - false hides the label row (handy with `layout`, which has its own title)
  * @property {boolean} [showRefreshButton=false] - Show a button next to the search box that re-fetches the rows
- * @property {boolean} [collapseOnSelect=false] - After the user clicks a row, fold the table down to its header row plus the selected row (a one-line summary if that row is not loaded) with a back-arrow button that brings the table back. Restored values do not collapse the table (see collapseRestoredValue).
+ * @property {boolean} [collapseOnSelect=false] - After the user clicks a row, fold the table down to its header row plus the selected row (a one-line summary if that row is not loaded) with a back-arrow button that brings the table back. Clicking the folded row (or summary) brings it back too. Restored values do not collapse the table (see collapseRestoredValue).
  * @property {boolean} [collapseRestoredValue=false] - With collapseOnSelect: a value set from outside (a restored form, or a workflow opened from the start page) folds the table too. A value that is not among the loaded rows leaves the table open.
  * @property {boolean} [hideLabelWhenCollapsed=false] - While the table is folded to the selected row, hide the label (the folded view's column headers still say what the row is).
  * @property {boolean} [pagination=false] - Use pages instead of scrolling
@@ -284,7 +284,10 @@ function DynamicTableContent(props) {
         {showSummary && !showHeaderSummary && (
           <div
             className="d-flex align-items-center"
+            onClick={(e) => { if (!e.target.closest("button")) expand(); }}
+            title="Click to show the whole table"
             style={{
+              cursor: "pointer",
               gap: "0.75rem",
               padding: "0.5rem 0.75rem",
               border: "1px solid #dee2e6",
@@ -359,6 +362,7 @@ function DynamicTableContent(props) {
           </div>
         )}
         {(!showSummary || showHeaderSummary) && <div
+          title={showHeaderSummary ? "Click to show the whole table" : undefined}
           style={{
             border: isValueInvalid ? "1px solid #dc3545" : "1px solid #dee2e6",
             borderRadius: "4px",
@@ -372,8 +376,10 @@ function DynamicTableContent(props) {
             data={showHeaderSummary ? [selectedRow] : visibleRows}
             customStyles={compactTableStyles}
             conditionalRowStyles={conditionalRowStyles}
-            onRowClicked={showHeaderSummary ? undefined : handleRowClicked}
-            highlightOnHover={!showHeaderSummary}
+            // Folded: a click on the selected row brings the whole table back (as the back button)
+            onRowClicked={showHeaderSummary ? expand : handleRowClicked}
+            highlightOnHover
+            pointerOnHover
             sortIcon={
               <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" style={{ marginLeft: "4px" }}>
                 <path d="M6 9L2 5h8L6 9z" />

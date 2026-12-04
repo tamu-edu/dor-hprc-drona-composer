@@ -6,8 +6,13 @@ import ErrorAlert from "./ErrorAlert";
 import SplitScreenModal from "./SplitScreenModal";
 import ConfirmationModal from "./ConfirmationModal";
 import RequiredFieldsModal from "./RequiredFieldsModal";
+import GenerateBar, { isGenerateShortcut } from "./GenerateBar";
+import { dialogOpen, isTypingTarget, matchesShortcut, useDocumentKeydown } from "./shortcuts";
+import { revealField } from "./schemaRendering/utils/revealField";
 import { useJobSocket } from "./hooks/useJobSocket";
-import { validateRequiredFields } from "./schemaRendering/utils/fieldUtils";
+import { validateRequiredFields, getAllFields } from "./schemaRendering/utils/fieldUtils";
+import { useEnvironment } from "./environment/EnvironmentContext";
+import { MODE_FIELD, manageHref, manageValues } from "./environment/manageUrl";
 import { DEFAULT_BUTTON_LABELS } from "./schemaRendering/utils/buttonLabels";
 import "./styles/JobComposerEnvSplitStyles.js";
 
@@ -30,6 +35,8 @@ function JobComposer({
   const [showConfirmationModal, setShowConfirmationModal] = useState(false);
   const [showRequiredFieldsModal, setShowRequiredFieldsModal] = useState(false);
   const [missingRequiredFields, setMissingRequiredFields] = useState([]);
+  // Visible required fields that are still empty, live from the form (Generate bar hint)
+  const [liveMissingFields, setLiveMissingFields] = useState([]);
   const [hasSubmittedCurrentPreview, setHasSubmittedCurrentPreview] = useState(false);
 
   const [workflowMode, setWorkflowmode] = useState(null)
@@ -42,12 +49,89 @@ function JobComposer({
     htmlOutput,
     isConnected,
     status,
+    submittedWorkflow,
     submitJob,
     reset,
     sendInput
   } = useJobSocket();
+  const { selectEnvironment, setLeaveGuard } = useEnvironment();
 
   const isJobRunning = status === 'submitting' || status === 'running';
+
+  // "Has changes" (from the Composer): the browser asks before a reload or a closed tab
+  const [formHasChanges, setFormHasChanges] = useState(false);
+  useEffect(() => {
+    if (!formHasChanges) return undefined;
+    const onLeave = (e) => { e.preventDefault(); e.returnValue = ""; return ""; };
+    window.addEventListener("beforeunload", onLeave);
+    return () => window.removeEventListener("beforeunload", onLeave);
+  }, [formHasChanges]);
+
+  // Before the form is replaced (another environment, All environments, a recent workflow), ask
+  // when something would be lost: form changes, a generated preview that wasn't run, or a run
+  // that is still showing its output. leaveConfirm: {proceed, title, message, confirmText}.
+  const [leaveConfirm, setLeaveConfirm] = useState(null);
+  const leaveStateRef = useRef({});
+  leaveStateRef.current = { formHasChanges, isJobRunning, unrunPreview: showSplitScreenModal && status === null };
+  useEffect(() => {
+    setLeaveGuard((proceed) => {
+      const { formHasChanges: changed, isJobRunning: running, unrunPreview } = leaveStateRef.current;
+      if (running) {
+        setLeaveConfirm({
+          proceed,
+          title: "A run is still in progress",
+          message: "Its output is still showing in the preview. If you leave, the output closes here; the run itself keeps going.",
+          confirmText: "Leave",
+        });
+        return true;
+      }
+      if (changed || unrunPreview) {
+        setLeaveConfirm({
+          proceed,
+          title: "Discard your changes?",
+          message: changed && unrunPreview
+            ? "Your changes to this form and the generated scripts will be lost."
+            : changed ? "Your changes to this form will be lost." : "The generated scripts in the preview will be lost.",
+          confirmText: "Discard",
+        });
+        return true;
+      }
+      return false;
+    });
+    return () => setLeaveGuard(null);
+  }, [setLeaveGuard]);
+  const confirmLeave = () => {
+    const proceed = leaveConfirm?.proceed;
+    setLeaveConfirm(null);
+    proceed?.();
+  };
+
+  // A new form (another environment, or the same one picked again) closes the preview: its
+  // scripts, job id and run output belong to the form that was there. Without this, a minimized
+  // preview would Run the old environment's scripts with the new environment's form.
+  const closePreviewForNewForm = () => {
+    setPreviewNote("");
+    setShowSplitScreenModal(false);
+    setIsSplitScreenMinimized(false);
+    reset();
+    setHasSubmittedCurrentPreview(false);
+    props.setPanes?.([{ title: "", name: "", content: "" }]);
+    setDronaJobId?.(null);
+  };
+  const lastInstanceRef = useRef(props.envInstanceId);
+  useEffect(() => {
+    if (lastInstanceRef.current === props.envInstanceId) return;
+    lastInstanceRef.current = props.envInstanceId;
+    if (showSplitScreenModal || dronaJobId) closePreviewForNewForm();
+  }, [props.envInstanceId]);
+  // The start page: the form is gone, so a preview that wasn't run goes too. One that ran stays
+  // (hidden with the pane), so its output keeps going.
+  const hasEnvironment = !!props.environment?.env;
+  useEffect(() => {
+    if (!hasEnvironment && showSplitScreenModal && status === null) closePreviewForNewForm();
+  }, [hasEnvironment]);
+  // The preview covers the form: the form's own keys (Generate, F8) stay quiet
+  const previewShown = showSplitScreenModal && !isSplitScreenMinimized;
   const isSubmitDisabled = hasSubmittedCurrentPreview || isJobRunning;
 
   useEffect(() => {
@@ -170,7 +254,51 @@ function JobComposer({
   }
 
 
-  const handlePreview = () => {
+  // Generate & Run (Ctrl+Shift+Enter): Generate, then Run by itself once the preview has loaded.
+  // Notes and warnings don't stop it; errors do (the preview then stays open with Run, as after
+  // Generate). Not for a minimized preview: there the restore/overwrite question comes first.
+  const [autoRunPending, setAutoRunPending] = useState(false);
+  const [previewNote, setPreviewNote] = useState("");
+  const onPreviewDone = (ok, messages) => {
+    if (!ok) return;
+    if ((messages || []).some((m) => m.type === "error")) {
+      setPreviewNote("Not run: the preview has errors (see above)");
+      return;
+    }
+    setAutoRunPending(true);
+  };
+  useEffect(() => {
+    if (!autoRunPending) return;
+    setAutoRunPending(false);
+    handleSubmit({ preventDefault: () => {} });
+  }, [autoRunPending]);
+
+  // Ctrl+Enter generates, Ctrl+Shift+Enter generates and runs: anywhere on the page while an
+  // environment's form is shown, except in a text field outside the form (e.g. the environment
+  // search) and while the preview or another dialog is on top (the preview has its own keys)
+  useDocumentKeydown((e) => {
+    const generate = isGenerateShortcut(e);
+    const generateRun = !generate && matchesShortcut(e, "generateRun");
+    if (!generate && !generateRun) return;
+    if (previewShown || dialogOpen() || !formRef.current) return;
+    if (isTypingTarget(e.target) && !formRef.current.contains(e.target)) return;
+    e.preventDefault();
+    handlePreview(generateRun ? { autoRun: true } : undefined);
+  }, !!(props.environment && props.environment.env));
+
+  // A successful run resets the fields flagged resetAfterSubmit (e.g. a Manage action and its
+  // delete checkboxes), so the next Generate can't repeat the action by accident. A failed run
+  // keeps them, so it can be fixed and tried again.
+  useEffect(() => {
+    if (status !== "completed") return;
+    props.composerRef?.current?.resetAfterSubmit?.();
+    // The run saved the values in its workflow record: no unsaved changes now
+    props.composerRef?.current?.markSaved?.();
+  }, [status]);
+
+  const handlePreview = (options) => {
+    const autoRun = options?.autoRun === true;
+    setPreviewNote("");
     // Validate required fields before showing preview
     if (!props.environment || !props.environment.env) {
       setError("Please choose an environment before preview.");
@@ -192,7 +320,7 @@ function JobComposer({
     }
 
     if (props.handlePreview) {
-      props.handlePreview();
+      props.handlePreview(autoRun ? onPreviewDone : null);
     }
     setShowSplitScreenModal(true);
   };
@@ -208,7 +336,7 @@ function JobComposer({
     }
 
     if (!pendingNewPreview && props.handlePreview) {
-      props.handlePreview();
+      props.handlePreview(null);
     }
     setShowSplitScreenModal(true);
   };
@@ -264,6 +392,7 @@ function JobComposer({
   };
 
   const handleCloseSplitScreenModal = () => {
+    setPreviewNote("");
     setShowSplitScreenModal(false);
     setIsSplitScreenMinimized(false);
     reset();
@@ -272,6 +401,23 @@ function JobComposer({
       setDronaJobId(dronaJobId + "*");
     }
   };
+
+  // "Open in Manage" after a successful Run, for environments with the shared create/manage
+  // form (others have no Manage mode to open)
+  const hasManageMode = () => {
+    const fields = props.composerRef?.current?.getFields?.();
+    return !!fields && getAllFields(fields).some((field) => field.name === MODE_FIELD);
+  };
+  const manageLink = status === "completed" && submittedWorkflow && props.environment?.env && hasManageMode()
+    ? {
+        href: manageHref(props.environment.env, submittedWorkflow.id),
+        onOpen: () => {
+          const values = manageValues(submittedWorkflow.id, submittedWorkflow.name);
+          handleCloseSplitScreenModal();
+          selectEnvironment(props.environment, { values });
+        },
+      }
+    : null;
 
   const handleMinimizeSplitScreenModal = () => {
     setIsSplitScreenMinimized(true);
@@ -302,7 +448,12 @@ function JobComposer({
         method="POST"
         encType="multipart/form-data"
         onSubmit={handleSubmit}
-        onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter") return;
+          // A plain Enter must not submit the form. Ctrl+Enter / Ctrl+Shift+Enter are handled on
+          // the document (below), so they also work when nothing in the form has the focus.
+          e.preventDefault();
+        }}
         action={document.dashboard_url + "/jobs/composer/submit"}
         style={{ width: '100%' }}
       >
@@ -341,26 +492,22 @@ function JobComposer({
                           handleRerun={props.handleRerun}
                           handleForm={props.handleForm}
                           pendingValues={props.pendingValues}
+                          onChangesChange={setFormHasChanges}
                           onPendingApplied={props.onPendingApplied}
+                          watchFields={props.watchFields}
+                          onWatchedValuesChange={props.onWatchedValuesChange}
+                          onMissingRequiredChange={setLiveMissingFields}
                         />
-                        <div className="composer-actions">
-                          <div className="invisible">
-                            <button className="btn btn-primary" style={{ visibility: 'hidden' }}>Balance</button>
-                          </div>
-                          {props.environment && props.environment.env !== "" && (
-                            <div>
-                              <button
-                                type="button"
-                                id="job-preview-button"
-                                className="btn composer-generate-button"
-                                onClick={handlePreview}
-                              >
-                                {buttonLabels.preview}
-                                <span className="composer-generate-arrow" aria-hidden="true">&rarr;</span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
+                        {props.environment && props.environment.env !== "" && (
+                          <GenerateBar
+                            label={buttonLabels.preview}
+                            onGenerate={() => handlePreview()}
+                            onGenerateRun={() => handlePreview({ autoRun: true })}
+                            missing={liveMissingFields}
+                            onJumpToMissing={(field) => revealField(formRef.current, field.name)}
+                            keysActive={!previewShown}
+                          />
+                        )}
                       </>
                     )}
         </div>
@@ -389,6 +536,9 @@ function JobComposer({
         isSubmitDisabled={isSubmitDisabled}
         submitLabel={buttonLabels.submit}
         title={buttonLabels.title}
+        manageLink={manageLink}
+        runLocation={props.runLocation}
+        statusNote={previewNote}
       />
 
       <ConfirmationModal
@@ -400,6 +550,17 @@ function JobComposer({
         message="An existing was preview found. Would you like to restore it?"
         confirmText="Restore"
         cancelText="Create New"
+      />
+
+      <ConfirmationModal
+        isOpen={!!leaveConfirm}
+        onClose={() => setLeaveConfirm(null)}
+        onConfirm={confirmLeave}
+        onCancel={() => setLeaveConfirm(null)}
+        title={leaveConfirm?.title}
+        message={leaveConfirm?.message}
+        confirmText={leaveConfirm?.confirmText}
+        cancelText="Stay"
       />
 
       <RequiredFieldsModal

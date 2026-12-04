@@ -6,7 +6,7 @@ from drona_utils import drona_add_additional_file, drona_add_error, drona_add_wa
 def select_driver(mode):
     base = Path(__file__).resolve().parent
     if mode == "create":
-        drona_add_additional_file("jobscripts/word-count.slurm", "Job Script")
+        drona_add_additional_file("jobscripts/word-count.slurm", "Job Script", preview_order=1)
         return (base / "drivers/driver-create.sh").read_text()
     if mode == "manage":
         return (base / "drivers/driver-manage.sh").read_text()

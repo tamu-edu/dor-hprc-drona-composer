@@ -18,6 +18,7 @@ All form components share a set of standard properties that control basic behavi
 - **`label`** (string, optional) - Display label for the field
 - **`help`** (string, optional) - Help text displayed below the field
 - **`value`** (any, optional) - Default or initial value for the field
+- **`resetAfterSubmit`** (boolean, optional) - After a successful run, the field goes back to its default `value` (a checkbox to unchecked). Use it for fields that are *actions*, such as a Manage action select or a "delete files" checkbox, so the next Generate can't repeat the action by accident. A failed run, or closing the preview without running, keeps the value. They don't count as unsaved changes, and the reset also drops the value Drona keeps for them while they are hidden. Settings (resources, modules, …) should not set it. The shared Manage actions form (`drona_manage_actions.json`) sets it on its action and delete fields
 
 ### Layout Properties
 - **`labelOnTop`** (boolean, optional) - When true, positions label above the input instead of beside it
@@ -55,7 +56,11 @@ All form components share a set of standard properties that control basic behavi
 
 `staticText` can also collapse itself: a `card` layout with `"collapsible": true` (and `"collapsed": true` for the initial state, which implies `collapsible`) turns the title pill into the toggle, e.g. `{ "preset": "card", "title": "Job Logs", "collapsible": true, "collapsed": true }`. While collapsed, the element's retriever and polling are held back, as in a collapsible container. These two params apply to `staticText`, `chart` and `dynamicTable` only.
 
+A `card` can set `"tone": "danger"` for destructive actions: a red border, a red left edge and a red title pill (or fold toggle), e.g. `{ "preset": "card", "title": "REMOVE", "tone": "danger", "collapsed": true }`. The shared Manage actions use it for the REMOVE card. Other `tone` values are ignored with a console warning; Drona before 2.1 ignores the param and draws a normal card.
+
 Unknown preset names are ignored with a console warning. Titles and labels are rendered as text, never HTML.
+
+A folded `collapsibleRowContainer` or `collapsibleColContainer` card can show a `summary` instead of the "Click to expand" hint: the current settings in one muted line, so you can check them without opening the card. It uses the same `$fieldName` references, split into parts by ` · `. A part is left out when one of its fields is empty, so `"accelerator $drona_numgpu × $drona_gpu"` disappears when no accelerator is selected; when nothing is left, the hint is shown. Example: `{ "preset": "card", "title": "RESOURCES", "summary": "memory $drona_memory · run time $drona_walltime · account $drona_account" }`. A select field prints its option value. The shared Resources and Monitoring cards come with a summary; an environment that sets its own `layout` on them (which replaces the shared one) should repeat it.
 
 A `title` can reference form fields as `$fieldName`, which is replaced by the field's current value (empty when the field has no value), e.g. `{ "preset": "card", "title": "Resource Usage · Job $jobs" }`. This is the same `$` convention as `retrieverParams`. A `$` not followed by a letter or underscore (such as `$5`) is left as written. This works in every element that takes `layout`.
 
@@ -173,7 +178,7 @@ A declarative, self-contained live chart backed by Recharts. Polls a retriever s
 - `refreshInterval` (number, optional) - Poll interval in seconds. Omit/0 to fetch once on mount only. Paused while the browser tab is hidden; a poll is skipped if the previous one is still running. A failed poll keeps the chart with an inline "Refresh failed" note, and only raises the global error after several failures in a row.
 - `refreshWhile` (string, optional) - Condition (same syntax as `condition`); polling only runs while it is true, with one final fetch when it turns false, e.g. "!drona_status.DONE"
 - `maxDataPoints=120` (number, optional) - Rolling window cap (client-side safety net, applied regardless of what the retriever returns)
-- `series="auto"` (string|Array, optional) - "auto" to derive series from sample keys, or an array of `{key, label, color}` objects for fixed, known metrics
+- `series="auto"` (string|Array, optional) - "auto" to derive series from sample keys, or an array of `{key, label, color, tooltip}` objects for fixed, known metrics. `tooltip` (optional) is the tooltip text for that series instead of the bare value, with `{key}` placeholders filled from the same sample, e.g. `"{cpu}% · {cores_used} of {ncpu} cores"`; a sample without one of the keys shows the bare value.
 - `seriesLabelMap` (Object, optional) - `{key: label}` overrides for auto-derived series labels
 - `colors` (string[], optional) - Override the default 8-color sequence used for auto series
 - `xAxis` (Object, optional) - `{key="timestamp", label, format, unit}`. `format`: "time"|"date"|"datetime" applies a built-in formatter; `unit`: "s"|"ms" (default "s") for timestamp values.
@@ -318,7 +323,10 @@ A checkbox input component that returns a specified value when checked and an em
 ### Properties
 - `name - Input field name, used for form submission` (string) - 
 - `label` (string, optional) - Display label for the field
-- `value="Yes"` (string, optional) - Value to return when the checkbox is checked (defaults to "Yes")
+- `value="Yes"` (string, optional) - Value to return when the checkbox is checked (defaults to "Yes"), whether or not it starts checked
+- `checked` (boolean, optional) - Start checked
+
+In a condition, test a checkbox for empty or not: `!name.` while checked, `name.` while not.
 - `help` (string, optional) - Help text displayed below the input
 
 ### Example
@@ -562,6 +570,9 @@ A radio button group that dynamically loads its options from a retriever script.
 - `style` (string, optional) - Option appearance: "default" or "button" (button-style options)
 - `layout` (string | Object | Array, optional) - Group layout: `"inline"` | `"list"` | `"grid"` | `"boxed"` | `"card"`, a preset with params, a CSS object, or an array of these. See [Choice element styling](#choice-element-styling)
 - `help` (string, optional) - Help text displayed below the radio buttons
+- `autoSelect` (boolean | `"single"` | `"first"` | `"active"`, optional) - When the value is empty or no longer available: select the only option (`true` / `"single"`), the first one (`"first"`), or (`"active"`) the first option whose `state` is running, else the first pending one, else the last one, e.g. a job picker that opens on the job that matters now. A value the user picked is kept
+- `hideWhenSingle` (boolean | `"hide"`, optional) - With exactly one option: `true` shows its label in a read-only box ("only option"); `"hide"` shows nothing at all, its `layout` frame and title included (e.g. a `"Job:"` bar for a workflow with one job). Either way the value is selected and submitted
+- `hideWhenEmpty` (boolean, optional) - With no options, render nothing and clear the value
 
 ### Examples
 #### Example 1
@@ -658,7 +669,7 @@ A table that works like a `dynamicSelect`: its rows come from a retriever script
 - `showRefreshButton` on a card layout puts the button on the top border at the right corner, opposite the title pill
 - `useLabel=true` (boolean, optional) - false hides the label row (handy with `layout`, which has its own title)
 - `showRefreshButton=false` (boolean, optional) - Show a button next to the search box that re-fetches the rows
-- `collapseOnSelect=false` (boolean, optional) - After the user clicks a row, fold the table into a one-line summary of the selected row with a "Expand" button that brings the table back. Restored values do not collapse the table.
+- `collapseOnSelect=false` (boolean, optional) - After the user clicks a row, fold the table down to its header and the selected row (a one-line summary if that row is not loaded), with a ← button that brings the table back. Clicking the folded row does the same. Restored values do not collapse the table.
 - `collapseRestoredValue=false` (boolean, optional) - With `collapseOnSelect`: a value set from outside (a restored form, or a workflow opened from the start page) folds the table too. A value that is not among the loaded rows leaves the table open.
 - `hideLabelWhenCollapsed=false` (boolean, optional) - While the table is folded to the selected row, hide the label; the folded view's column headers still say what the row is.
 - `pagination=false` (boolean, optional) - Use pages instead of scrolling
@@ -765,7 +776,7 @@ Executes dynamic scripts without any visual output. Takes no space and displays 
 ### Properties
 - `name - Component name (required but not visible)` (string) - 
 - `value` (string, optional) - Static value (used when no retriever is specified)
-- `retriever` (string, optional) - Path to the script file to execute (for dynamic execution)
+- `retriever` (string, optional) - Path to the script file to execute (for dynamic execution). Its output is the field value, without trailing whitespace (so `echo h100` gives "h100")
 - `retrieverParams` (Object, optional) - Parameters passed to the script as environment variables
 - `refreshInterval` (number, optional) - Auto-execution interval in seconds. Paused while the browser tab is hidden; a poll is skipped if the previous one is still running.
 - `refreshWhile` (string, optional) - Condition (same syntax as `condition`); periodic refresh only runs while it is true, with one final refresh when it turns false, e.g. "!drona_status.DONE"
@@ -848,7 +859,7 @@ A composite form component that combines job name input and location picker in a
 
 ## Module
 
-A module selection component that allows users to search and select software modules from different toolchains. Features autocomplete suggestions from a server, toolchain selection, and visual representation of selected modules as removable badges. The environment creator must set `module_db_root` to a directory the OOD host can read; Drona has no default for it. A toolchain value is the toolchain's module name, e.g. `foss/2024a`, and `""` means no toolchain. Its database is `<module_db_root>/<value>.sqlite3`, e.g. `foss/2024a.sqlite3`; the default (no toolchain) is `modules.sqlite3`. The first module a user adds is preceded by the chosen toolchain, so `foss/2024a` is loaded before it. Without a toolchains list, the dropdown shows the non-empty databases found under `module_db_root`, so each cluster offers what its OOD host has; if the directory is missing, the dropdown is empty. Older values such as `modules-foss/2024a` and `modules`, and databases in `modules-foss/` directories, still work. The Generic environment's `configuration/README` describes how to build the databases with `generate_modules_db.py`. The shared `drona_module_picker.json` component has no `module_db_root` either: an environment that uses it sets the key next to its `$ref`.
+A module selection component: pick a toolchain, search its modules and add them. Toolchain, search and Add are on one row; a click on a suggestion or Enter adds it, ↑/↓ move through the suggestions and Esc closes them. A name that isn't in the toolchain's module list is not added silently: an inline message offers **Add anyway** (for modules from your own module path, or a database that is behind). Selected modules are badges with a × and load in the order shown; the toolchain is shown as the first badge. Changing the toolchain removes the selected modules. The form value is unchanged: the toolchain module (once a module is added), then the modules, separated by spaces. The environment creator must set `module_db_root` to a directory the OOD host can read; Drona has no default for it. A toolchain value is the toolchain's module name, e.g. `foss/2024a`, and `""` means no toolchain. Its database is `<module_db_root>/<value>.sqlite3`, e.g. `foss/2024a.sqlite3`; the default (no toolchain) is `modules.sqlite3`. Without a toolchains list, the dropdown shows the non-empty databases found under `module_db_root`, so each cluster offers what its OOD host has; if the directory is missing, the dropdown is empty. Older values such as `modules-foss/2024a` and `modules`, and databases in `modules-foss/` directories, still work. The Generic environment's `configuration/README` describes how to build the databases with `generate_modules_db.py`. The shared `drona_module_picker.json` component has no `module_db_root` either: an environment that uses it sets the key next to its `$ref`.
 
 ### Properties
 - `name - Input field name, used for form submission` (string) - 
@@ -1089,7 +1100,7 @@ Displays static or dynamically fetched text content. Can show plain text or HTML
 - `isDynamic=false` (boolean, optional) - Whether content should be fetched from a script retriever
 - `retriever` (string, optional) - Path to the script file that will generate dynamic content
 - `retrieverParams` (Object, optional) - Parameters passed to the script as environment variables, values with $ prefix will be replaced with form values
-- `allowHtml=false` (boolean, optional) - Whether to render content as HTML using dangerouslySetInnerHTML
+- `allowHtml=false` (boolean, optional) - Whether to render content as HTML using dangerouslySetInnerHTML. A `<details>` the user opened or closed keeps that state when a refresh replaces the HTML (matched by `id`, else by its `<summary>` text)
 - `showRefreshButton=false` (boolean, optional) - Whether to show a manual refresh button for dynamic content
 - `refreshInterval` (number, optional) - Auto-refresh interval in seconds. Paused while the browser tab is hidden; a poll is skipped if the previous one is still running. A failed poll keeps the previous content with an inline "Refresh failed" note, and only raises the global error after several failures in a row.
 - `refreshWhile` (string, optional) - Condition (same syntax as `condition`); auto-refresh only runs while it is true, with one final refresh when it turns false, e.g. "!drona_status.DONE"
@@ -1197,6 +1208,37 @@ A multi-line text input field component for collecting longer text content. Prov
 ```
 
 *Source: `src/schemaRendering/schemaElements/TextArea.js`*
+
+---
+
+## CodeEditor
+
+A code input field with syntax highlighting and indentation: the editor of the preview, as a form field. Use it for commands or short scripts that go into the job script. Its value is submitted like any other field, so map.json, Rerun/Recreate and `required` work as usual. Tab indents (Esc then Tab moves on to the next field), Enter adds a line, and Ctrl+Enter (⌘+Enter on a Mac) generates, as everywhere in the form.
+
+### Properties
+- `name` (string) - Input field name, used for form submission
+- `label` (string, optional) - Display label for the field
+- `value` (string, optional) - Default/initial value
+- `language="bash"` (string, optional) - Highlighting: `"bash"` (or `"shell"`), `"python"`, `"json"`, `"markdown"`; unknown names use bash
+- `rows=6` (number, optional) - Minimum height in lines; the editor grows with its content up to `maxRows`, then scrolls
+- `maxRows=24` (number, optional) - Maximum height in lines before it scrolls
+- `lineNumbers=true` (boolean, optional) - Show line numbers
+- `placeholder` (string, optional) - Text shown while the editor is empty
+- `help` (string, optional) - Help text
+
+### Example
+```json
+{
+  "type": "codeEditor",
+  "name": "drona_commands",
+  "label": "Commands",
+  "language": "bash",
+  "rows": 8,
+  "help": "The commands your job runs. You can still edit the job script in the preview."
+}
+```
+
+*Source: `src/schemaRendering/schemaElements/CodeEditor.js`*
 
 ---
 

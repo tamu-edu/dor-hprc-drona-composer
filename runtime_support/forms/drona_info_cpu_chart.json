@@ -46,7 +46,8 @@
         "series": [
           {
             "key": "cpu",
-            "label": "CPU (% of allocated cores)"
+            "label": "CPU (% of allocated cores)",
+            "tooltip": "{cpu}% · {cores_used} of {ncpu} cores"
           },
           {
             "key": "memory",

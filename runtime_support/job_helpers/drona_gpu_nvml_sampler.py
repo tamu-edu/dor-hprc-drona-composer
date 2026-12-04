@@ -126,9 +126,9 @@ def select_devices(nvml):
 
 def main():
     ap = argparse.ArgumentParser(description="Append NVML GPU samples to drona_monitoring/.")
-    ap.add_argument("interval", nargs="?", type=int, default=10, help="seconds between samples (min 10)")
+    ap.add_argument("interval", nargs="?", type=int, default=10, help="seconds between samples (min 5)")
     ap.add_argument("--count", type=int, default=0, help="stop after N samples (0 = run until killed)")
-    ap.add_argument("--min-interval", type=int, default=10, help=argparse.SUPPRESS)
+    ap.add_argument("--min-interval", type=int, default=5, help=argparse.SUPPRESS)
     args = ap.parse_args()
     interval = max(args.interval, args.min_interval)
 

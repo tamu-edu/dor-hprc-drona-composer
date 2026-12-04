@@ -38,7 +38,7 @@ const cardNames = () =>
 
 test('no environment: the start page shows every environment A-Z with category and description', async () => {
   renderShell();
-  await waitFor(() => expect(screen.getByText('Available Environments')).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText('Available environments')).toBeInTheDocument());
   expect(cardNames()).toEqual(['alphaFold', 'Lammps', 'Parabricks']);
   const lammps = screen.getByText('Lammps').closest('.start-card');
   expect(within(lammps).getByText('Scientific')).toBeInTheDocument();
@@ -51,20 +51,20 @@ test('no environment: the start page shows every environment A-Z with category a
 
 test('clicking a card opens the environment; the start page goes away and comes back without recent chips', async () => {
   renderShell();
-  await waitFor(() => expect(screen.getByText('Available Environments')).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText('Available environments')).toBeInTheDocument());
   await act(async () => { fireEvent.click(screen.getByText('Lammps')); });
-  expect(screen.queryByText('Available Environments')).toBeNull();
+  expect(screen.queryByText('Available environments')).toBeNull();
   expect(screen.getByTestId('pane')).toBeVisible();
   expect(screen.getByTestId('pane').textContent).toBe('Lammps');
 
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'All environments' })); });
-  expect(screen.getByText('Available Environments')).toBeInTheDocument();
+  expect(screen.getByText('Available environments')).toBeInTheDocument();
   expect(screen.queryByText('Recent')).toBeNull();
 });
 
 test('search matches name, category and description; Enter opens a single match', async () => {
   renderShell();
-  await waitFor(() => expect(screen.getByText('Available Environments')).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText('Available environments')).toBeInTheDocument());
   const search = screen.getByLabelText('Search environments by name, category or description');
   await act(async () => { fireEvent.change(search, { target: { value: 'bio' } }); });
   expect(cardNames()).toEqual(['alphaFold']);
@@ -78,7 +78,7 @@ test('no match says so; user environments can be removed; import card only when 
   document.env_import_enabled = false;
   window.confirm = jest.fn(() => false);
   renderShell();
-  await waitFor(() => expect(screen.getByText('Available Environments')).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText('Available environments')).toBeInTheDocument());
   expect(screen.queryByText('Import an environment')).toBeNull();
   expect(screen.getAllByRole('button', { name: /^Remove / })).toHaveLength(1);
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Remove Lammps' })); });

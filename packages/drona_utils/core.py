@@ -60,6 +60,8 @@ def drona_add_additional_file(additional_file=None, preview_name="", preview_ord
         Saved under its base name unless name is given.
     content: the file's text, instead of a path. Requires name.
     name: name in the workflow directory; may be a relative path such as ".drona/helper.py".
+    preview_order: tab position. 1, 2, ... come first (in that order), then driver.sh, then files
+        with 0 (the default) in the order they were added; -1 keeps the file out of the preview.
     """
     if content is None and not additional_file:
         raise ValueError("drona_add_additional_file: give a file path or content")

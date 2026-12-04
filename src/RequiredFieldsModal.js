@@ -27,6 +27,7 @@ const RequiredFieldsModal = ({ isOpen, onClose, missingFields }) => {
     <Portal>
       <div
         className="modal fade show"
+        data-drona-dialog=""
         tabIndex="-1"
         onClick={handleBackdropClick}
         style={{

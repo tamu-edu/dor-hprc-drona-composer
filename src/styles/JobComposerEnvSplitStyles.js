@@ -470,6 +470,181 @@ const styles = `
   box-shadow: 0 -4px 8px -6px rgba(0, 0, 0, 0.18);
 }
 
+/* module element (Module.js): toolchain | search | Add on one row, suggestions below, badges */
+.module-search-row { position: relative; flex-wrap: nowrap; }
+.module-search-row .module-toolchain { flex: 0 0 auto; width: auto; max-width: 40%; }
+.module-search-row .input-group-append { flex: 0 0 auto; margin-left: 0.5rem; }
+/* With the gap, the search box and Add are two controls: both keep their own rounded corners */
+.module-search-row > .form-control { border-top-right-radius: 0.25rem !important; border-bottom-right-radius: 0.25rem !important; }
+.module-search-row .input-group-append > .btn { border-radius: 0.25rem !important; }
+
+.module-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  box-shadow: 0 8px 20px -10px rgba(30, 20, 10, 0.35);
+}
+
+.module-suggestion { padding: 6px 12px; cursor: pointer; border-bottom: 1px solid #f1f1f1; font-family: var(--drona-font-mono); font-size: var(--drona-text-data); }
+.module-suggestion.active { background: #fff1f1; color: #500000; }
+.module-suggestion-status { padding: 6px 12px; color: #6b7280; font-size: var(--drona-text-caption); font-style: italic; }
+
+.module-notice { margin-top: 0.35rem; font-size: var(--drona-text-caption); color: #7a4b00; }
+.module-notice-action { padding: 0 0.25rem; font-size: var(--drona-text-caption); color: #500000; vertical-align: baseline; }
+
+.module-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: 0.5rem; }
+
+.module-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.3rem 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: #500000;
+  color: #fff;
+  font-size: var(--drona-text-caption);
+  font-family: var(--drona-font-mono);
+}
+
+.module-badge-toolchain { background: #fff; color: #500000; border: 1px solid #500000; padding-right: 0.6rem; }
+.module-badge-kind { font-family: var(--drona-font-sans); opacity: 0.75; }
+
+.module-badge-remove {
+  border: none;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+}
+
+.module-badge-remove:hover, .module-badge-remove:focus-visible { background: rgba(255, 255, 255, 0.4); outline: none; }
+.module-order-hint { font-size: var(--drona-text-caption); color: #6b7280; margin-left: 0.25rem; }
+
+/* codeEditor form element: the preview's editor in a bordered box like the other inputs */
+.drona-code-editor {
+  border: 1px solid #ced4da;
+  border-radius: 0.375rem;
+  overflow: hidden;
+  background: #fff;
+}
+
+.drona-code-editor:focus-within {
+  border-color: #500000;
+  box-shadow: 0 0 0 3px rgba(80, 0, 0, 0.12);
+}
+
+.drona-code-editor .cm-focused { outline: none !important; }
+
+/* Generate bar (GenerateBar.js): missing-fields hint on the left, shortcut + Generate on the right */
+.composer-missing-slot { min-width: 0; }
+
+.composer-missing {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid #f0d9a8;
+  background: #fff8e8;
+  color: #7a4b00;
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  font-size: var(--drona-text-ui);
+  font-weight: var(--drona-weight-strong);
+  cursor: pointer;
+}
+
+.composer-missing:hover { border-color: #d9a441; background: #fff1d1; }
+.composer-missing:focus-visible { outline: 2px solid #500000; outline-offset: 2px; }
+
+.composer-missing-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d9a441;
+  flex-shrink: 0;
+}
+
+.composer-missing-key { margin-left: 0.35rem; font-family: var(--drona-font-mono); font-size: var(--drona-text-caption); opacity: 0.7; }
+
+.composer-generate-group { display: inline-flex; align-items: center; gap: 0.6rem; }
+
+.composer-shortcut {
+  font-size: var(--drona-text-caption);
+  color: #6b7280;
+  border: 1px solid #e5e7eb;
+  border-radius: 5px;
+  padding: 0 0.35rem;
+  background: #f9fafb;
+  font-family: var(--drona-font-mono);
+}
+
+/* Generate as a split button: the big part generates, ▾ opens a menu with Generate & run */
+.composer-split { display: inline-flex; align-items: stretch; }
+.composer-split.has-menu > .composer-generate-button {
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+.composer-split-menu-root { position: relative; display: inline-flex; }
+.composer-split-caret {
+  padding: 0.5rem 0.65rem;
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.35);
+}
+.composer-split-caret:hover, .composer-split-caret:focus { border-left-color: rgba(255, 255, 255, 0.35); }
+.composer-split-menu {
+  position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 20;
+  width: max-content; min-width: 300px; padding: 0.3rem;
+  background: #fff; border: 1px solid #dee2e6; border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+.composer-split-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  width: 100%; padding: 0.45rem 0.7rem; border: none; border-radius: 6px;
+  background: transparent; color: #212529; text-align: left;
+  font-size: var(--drona-text-ui); cursor: pointer; white-space: nowrap;
+}
+/* One highlighted item: the focused one (hovering moves the focus, see GenerateMenu) */
+.composer-split-item:focus { background: #f3e8e8; color: #500000; outline: none; }
+
+/* The keyboard shortcut overview ("?" or the app bar's Shortcuts link) */
+.drona-shortcuts-overlay {
+  position: fixed; inset: 0; z-index: 1100;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex; align-items: center; justify-content: center;
+}
+.drona-shortcuts-dialog {
+  background: #fff; border-radius: 0.5rem; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+  width: min(560px, 92vw); max-height: 85vh; overflow-y: auto;
+}
+.drona-shortcuts-header {
+  display: flex; align-items: center; justify-content: space-between;
+  background: #500000; color: #fff; padding: 0.75rem 1.25rem;
+}
+.drona-shortcuts-header h5 { margin: 0; font-size: var(--drona-text-heading); font-weight: var(--drona-weight-strong); color: #fff; }
+.drona-shortcuts-close { background: none; border: none; color: #fff; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.drona-shortcuts-body { padding: 0.75rem 1.25rem 1.25rem; }
+.drona-shortcuts-scope {
+  margin: 0.75rem 0 0.35rem; font-size: var(--drona-text-caption); font-weight: var(--drona-weight-strong);
+  color: #6b7280; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.drona-shortcuts-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0.35rem 0; border-bottom: 1px solid #f0f0f0; font-size: var(--drona-text-data);
+}
+.drona-shortcuts-row .composer-shortcut { flex-shrink: 0; }
+.drona-shortcuts-foot { margin-top: 0.9rem; font-size: var(--drona-text-caption); color: #6b7280; }
+
 /* Generate: the form's main action, so the only filled button in the form (the others use
    the outlined .maroon-button). */
 .composer-generate-button {
@@ -547,7 +722,13 @@ const styles = `
 
 .ide-run-button:hover {
   background: #fff;
+  color: #500000;
 }
+
+/* "Open in Manage" takes Run's place after a run (SplitScreenModal OpenInManageButton); it is a
+   link, so it needs the button's look without the link underline */
+a.ide-run-button, a.composer-run-button { text-decoration: none; }
+a.ide-run-button .composer-generate-arrow { margin-left: 0.35rem; }
 
 .ide-run-button:disabled,
 .ide-run-button:disabled:hover {
@@ -599,6 +780,117 @@ html {
 .footer-divider {
   color: #cbd5e1;
 }
+
+/* Environment switcher + About button: kept together when the bar wraps */
+.drona-appbar-env {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+/* About button and card (name, version, description, credits) */
+.env-about { position: relative; }
+
+.env-about-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: #6b7280;
+  cursor: pointer;
+}
+
+.env-about-button:hover,
+.env-about-button.open { color: #500000; background: #fff1f1; }
+
+.env-about-card {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 1030; /* same layer as the switcher menu */
+  width: 480px;
+  max-width: calc(100vw - 2rem);
+  max-height: 70vh;
+  overflow-y: auto;
+  white-space: normal;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-top: 3px solid #500000;
+  border-radius: 10px;
+  box-shadow: 0 18px 40px -16px rgba(30, 20, 10, 0.45);
+  font-size: var(--drona-text-ui);
+  color: #1f2937;
+}
+
+.env-about-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  background: linear-gradient(180deg, #fbf8f3 0%, #fff 100%);
+  border-bottom: 1px solid #eee7da;
+}
+
+.env-about-icon {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.env-about-title { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.env-about-name { font-weight: var(--drona-weight-strong); font-size: var(--drona-text-heading); color: #111827; }
+.env-about-meta { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+
+.env-about-version {
+  font-size: var(--drona-text-caption);
+  font-weight: var(--drona-weight-strong);
+  color: #500000;
+  background: #fff1f1;
+  border: 1px solid #f0d5d5;
+  border-radius: 999px;
+  padding: 0 0.45rem;
+}
+
+.env-about-tag {
+  font-size: var(--drona-text-caption);
+  font-weight: var(--drona-weight-strong);
+  color: #337ab7;
+  border: 1px solid #bfd3ea;
+  border-radius: 999px;
+  padding: 0 0.45rem;
+  cursor: help;
+}
+
+.env-about-credits { padding: 0.7rem 0.9rem 0.8rem; }
+
+.env-about-section {
+  font-size: var(--drona-text-caption);
+  font-weight: var(--drona-weight-strong);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #500000;
+  margin-bottom: 0.35rem;
+}
+
+.env-about-credits p { margin: 0 0 0.4rem; }
+.env-about-credits p:last-child { margin-bottom: 0; }
+.env-about-credits ul, .env-about-credits ol { margin: 0 0 0.4rem; padding-left: 1.2rem; }
+.env-about-credits h1, .env-about-credits h2, .env-about-credits h3,
+.env-about-credits h4, .env-about-credits h5, .env-about-credits h6 {
+  font-size: var(--drona-text-ui);
+  font-weight: var(--drona-weight-strong);
+  margin: 0.5rem 0 0.25rem;
+}
+.env-about-credits code { font-family: var(--drona-font-mono); font-size: var(--drona-text-caption); }
+.env-about-credits pre { white-space: pre-wrap; font-size: var(--drona-text-caption); margin: 0 0 0.4rem; }
+.env-about-credits a { color: #500000; }
+
 `;
 
 console.log("JobComposerEnvSplitStyles loaded");

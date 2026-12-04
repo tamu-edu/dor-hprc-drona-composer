@@ -10,7 +10,7 @@ Once the job is submitted, the user wants to know how it's doing and what it fou
 
 ![The WordCount Manage page](/img/tutorial/wc-monitor.png)
 
-Users also reach this page by clicking a run under **Recent Workflows** on the environments page.
+Users also reach this page by clicking a run under **Recent workflows** on the environments page.
 
 From top to bottom, the cards in the screenshot come from:
 

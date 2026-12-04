@@ -93,3 +93,20 @@ describe('Hidden failureNotice', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });
+
+describe('Hidden retriever value', () => {
+  it('drops trailing whitespace from retriever output but keeps inner newlines', async () => {
+    global.fetch = jest.fn().mockResolvedValue(okResponse('h100\n'));
+    const { input, updateValue } = renderHidden({ name: 'gpu_type' });
+    await poll(500);
+    expect(input().value).toBe('h100');
+    expect(updateValue).toHaveBeenLastCalledWith('gpu_type', 'h100');
+  });
+
+  it('keeps multi-line output apart from the trailing newline', async () => {
+    global.fetch = jest.fn().mockResolvedValue(okResponse('a\nb \n\n'));
+    const { updateValue } = renderHidden({ name: 'lines' });
+    await poll(500);
+    expect(updateValue).toHaveBeenLastCalledWith('lines', 'a\nb');
+  });
+});

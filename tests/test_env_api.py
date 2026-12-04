@@ -106,15 +106,46 @@ class EnvSummaryTest(ReadEnvRequirementTest):
     def test_present_and_whitespace_folded(self):
         self.write_manifest('description: "Runs  LAMMPS\n jobs"\ncategory: Scientific\n')
         self.assertEqual(env_api.env_summary(self.dir),
-                         {"description": "Runs LAMMPS jobs", "category": "Scientific"})
+                         {"description": "Runs LAMMPS jobs", "category": "Scientific",
+                          "version": "", "credits": "", "author": ""})
 
     def test_missing_or_bad_manifest(self):
-        empty = {"description": "", "category": ""}
+        empty = {"description": "", "category": "", "version": "", "credits": "", "author": ""}
         self.assertEqual(env_api.env_summary(self.dir), empty)
         self.write_manifest("name: [unclosed\n")
         self.assertEqual(env_api.env_summary(self.dir), empty)
         self.write_manifest("category: 3\n")
-        self.assertEqual(env_api.env_summary(self.dir), {"description": "", "category": "3"})
+        self.assertEqual(env_api.env_summary(self.dir), dict(empty, category="3"))
+
+
+class ReadEnvCreditsTest(ReadEnvRequirementTest):
+    """CREDITS.md for the About card; the manifest's author: only as a fallback."""
+
+    def write_credits(self, text):
+        with open(os.path.join(self.dir, "CREDITS.md"), "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def test_credits_file_wins_over_author(self):
+        self.write_manifest('author: "Old Name"\nversion: 2.0.0\n')
+        self.write_credits("\nCreated by **A. Person**.\n")
+        self.assertEqual(env_api.read_env_credits(self.dir),
+                         {"credits": "Created by **A. Person**.", "author": ""})
+        self.assertEqual(env_api.env_summary(self.dir)["version"], "2.0.0")
+
+    def test_legacy_author_without_credits_file(self):
+        self.write_manifest('author: "Old  Name"\n')
+        self.assertEqual(env_api.read_env_credits(self.dir), {"credits": "", "author": "Old Name"})
+        self.write_credits("   \n")
+        self.assertEqual(env_api.read_env_credits(self.dir), {"credits": "", "author": "Old Name"})
+
+    def test_neither(self):
+        self.assertEqual(env_api.read_env_credits(self.dir), {"credits": "", "author": ""})
+
+    def test_long_file_is_cut(self):
+        self.write_credits("x" * (env_api.CREDITS_MAX_CHARS + 500))
+        credits = env_api.read_env_credits(self.dir)["credits"]
+        self.assertTrue(credits.endswith("…"))
+        self.assertLessEqual(len(credits), env_api.CREDITS_MAX_CHARS + 3)
 
 
 if __name__ == "__main__":

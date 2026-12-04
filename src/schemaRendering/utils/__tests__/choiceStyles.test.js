@@ -21,7 +21,7 @@ describe('resolveLayout', () => {
     const r = resolveLayout(undefined);
     expect(r).toEqual({
       frame: null, box: null, inner: null, stacked: false, title: null, dot: false, accent: false,
-      badge: null, summary: null, compact: false, bar: false, collapsible: false, collapsed: false,
+      badge: null, summary: null, compact: false, bar: false, collapsible: false, collapsed: false, danger: false,
     });
   });
   test('card collapsible/collapsed params', () => {
@@ -46,6 +46,20 @@ describe('resolveLayout', () => {
     const untinted = resolveLayout({ preset: 'card', accent: true, tint: false });
     expect(untinted.frame.borderLeft).toBe('4px solid #500000');
     expect(untinted.frame.background).toBe('#ffffff');
+  });
+  test('card tone danger adds the red edge; an unknown tone is ignored with a warning', () => {
+    expect(resolveLayout({ preset: 'card' }).danger).toBe(false);
+    const danger = resolveLayout({ preset: 'card', title: 'REMOVE', collapsed: true, tone: 'danger' });
+    expect(danger.danger).toBe(true);
+    expect(danger.frame.borderLeft).toBe('4px solid #b91c1c');
+    expect(danger).toMatchObject({ collapsible: true, collapsed: true, title: 'REMOVE' });
+
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const other = resolveLayout({ preset: 'card', tone: 'loud' });
+    expect(other.danger).toBe(false);
+    expect(other.frame.borderLeft).toBeUndefined();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Unknown card tone "loud"'));
+    warn.mockRestore();
   });
   test('inline is a no-op', () => {
     expect(resolveLayout('inline').stacked).toBe(false);

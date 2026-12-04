@@ -152,7 +152,7 @@ const EnvironmentModal = ({ envModalRef, onAddEnvironment, setError, installedEn
       <div className="modal-dialog modal-lg" role="document">
         <div className="modal-content">
           <div className="modal-header" style={{ position: "sticky", top: "0", zIndex: "3", alignItems: "center" }}>
-            <h5 className="modal-title" id="env-add-modal-label">Import Environments</h5>
+            <h5 className="modal-title" id="env-add-modal-label">Import environments</h5>
             <div style={M.headerBtnRow}>
               <button type="button" style={M.cancelBtn} data-dismiss="modal">
                 Close

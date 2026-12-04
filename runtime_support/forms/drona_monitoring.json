@@ -3,27 +3,39 @@
     "type": "collapsibleRowContainer",
     "title": "MONITORING",
     "default_state": "collapsed",
-    "layout": { "preset": "card", "title": "MONITORING" },
+    "layout": { "preset": "card", "title": "MONITORING", "dot": false, "summary": "CPU $drona_cpu_monitor s · GPU $drona_gpu_monitor s" },
     "elements": {
       "drona_monitoringRow": {
         "type": "rowContainer",
         "elements": {
           "drona_cpuMonitorEnable": {
-            "type": "checkbox",
+            "type": "select",
             "name": "drona_cpu_monitor",
-            "label": "Monitor CPU",
-            "help": "Collect CPU utilization and memory usage in the background (via ps) while the job runs, viewable as a live chart under Manage.",
-            "style": "button",
-            "value": "yes"
+            "label": "CPU monitor",
+            "help": "Record the job's CPU and memory use while it runs (from the job's cgroup, so every process of the job counts), shown as a chart under RESOURCES on the Manage page. Pick how often it takes a sample: shorter shows more detail for short jobs, longer keeps the data small for jobs that run for days (every 10 s for 2 days is about 17,000 samples per node).",
+            "options": [
+              { "value": "", "label": "Off" },
+              { "value": "5", "label": "Every 5 s" },
+              { "value": "10", "label": "Every 10 s" },
+              { "value": "30", "label": "Every 30 s" },
+              { "value": "60", "label": "Every 60 s" }
+            ],
+            "value": { "value": "", "label": "Off" }
           },
           "drona_gpuMonitorEnable": {
-            "type": "checkbox",
+            "type": "select",
             "name": "drona_gpu_monitor",
-            "label": "Monitor GPU",
-            "help": "Collect GPU utilization/memory usage in the background (via nvidia-smi) while the job runs, viewable as a live chart under Manage.",
-            "style": "button",
+            "label": "GPU monitor",
+            "help": "Record GPU utilization and GPU memory use while the job runs (read through the NVIDIA driver library, NVML), shown as a chart under RESOURCES on the Manage page. Pick how often it takes a sample.",
             "condition": " !drona_gpu.none && !drona_gpu. ",
-            "value": "yes"
+            "options": [
+              { "value": "", "label": "Off" },
+              { "value": "5", "label": "Every 5 s" },
+              { "value": "10", "label": "Every 10 s" },
+              { "value": "30", "label": "Every 30 s" },
+              { "value": "60", "label": "Every 60 s" }
+            ],
+            "value": { "value": "", "label": "Off" }
           }
         }
       }

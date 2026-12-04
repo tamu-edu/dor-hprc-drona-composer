@@ -16,9 +16,14 @@
 # component) instead of a hardcoded path, so it doesn't depend on Slurm's
 # cgroup.conf naming or mount layout.
 #   cpu        - % of the CPUs allocated to the job on this node (100 = all
-#                busy), clamped to 100
+#                busy). Not capped: above 100 means the job uses more cores than
+#                it was allocated (no core confinement) or ncpu is wrong; the
+#                Manage page shows a note for that (drona_cpu_chart_over.sh)
 #   cores_used - average number of CPUs busy over the interval (raw CPU-seconds
 #                per wall-second, so 2.5 = 250% in `top` terms)
+#   ncpu       - the CPU count cpu is relative to (the job's CPUs on this node)
+#   job        - the Slurm job ID, so a run directory with several jobs can tell
+#                their samples apart (drona_slurm_efficiency.sh compares them with sacct)
 #   memory - job RSS as % of the job's memory limit (--mem), not node RAM
 # Covers every node of the job: the script launches itself once per node via srun
 # (inside the job's allocation) and each copy writes its own
@@ -27,12 +32,13 @@
 # Killed by the job script via `kill "$DRONA_CPU_MONITOR_PID"` once the
 # user's commands finish.
 
-# Launcher: one worker per node. --overlap shares the allocation with the user's own steps and
+# Launcher: one worker per node. --overlap shares the allocation with the user's own steps,
+# --cpus-per-task=1 keeps the job's SLURM_CPUS_PER_TASK from sizing this step, and
 # --gpus-per-task=0 keeps this step from taking GPUs they need.
 if [ "$1" != "--worker" ]; then
     mkdir -p drona_monitoring || exit 0
     srun --jobid="$SLURM_JOB_ID" --overlap \
-         --ntasks="$SLURM_NNODES" --ntasks-per-node=1 --gpus-per-task=0 \
+         --ntasks="$SLURM_NNODES" --ntasks-per-node=1 --cpus-per-task=1 --gpus-per-task=0 \
          bash "$(readlink -f "$0")" --worker "${1:-10}" &
     SRUN_PID=$!
     # When the job script kills this script, take the srun (and its steps) with it.
@@ -43,6 +49,12 @@ fi
 
 # Worker (runs on each node)
 INTERVAL="${2:-10}"
+# Seconds between samples (the form's "Sample every"): a whole number, at least 5
+if [[ "$INTERVAL" =~ ^[0-9]+$ ]]; then
+    [ "$INTERVAL" -lt 5 ] && INTERVAL=5
+else
+    INTERVAL=10
+fi
 LOG_DIR="drona_monitoring"
 LOG="$LOG_DIR/cpu_util_node_${SLURMD_NODENAME:-$(hostname -s)}.jsonl"
 mkdir -p "$LOG_DIR" || exit 0
@@ -68,8 +80,25 @@ else
     [ -r "$CPU_CG/cpuacct.usage" ] || exit 0
 fi
 
-# CPUs allocated to the job on this node: Slurm's own count, else the affinity mask
-NCPU="${SLURM_CPUS_ON_NODE:-$(nproc 2>/dev/null)}"
+# CPUs allocated to the JOB on this node. Not SLURM_CPUS_ON_NODE: this worker runs in its own
+# srun step (one task per node), where that variable is the step's count. The step inherits the
+# job's --cpus-per-task, so a job with --ntasks-per-node=4 --cpus-per-task=4 gave 4 instead of 16.
+# SLURM_JOB_CPUS_PER_NODE is the job's count per node, compressed ("16(x2),8"), in the order of
+# the job's nodes; SLURM_NODEID is this node's index in that order (the step spans all nodes).
+job_cpus_this_node() {
+    awk -v id="${SLURM_NODEID:-0}" -v list="$SLURM_JOB_CPUS_PER_NODE" 'BEGIN {
+        n = split(list, part, ",")
+        seen = 0
+        for (i = 1; i <= n; i++) {
+            c = part[i]; r = 1
+            if (match(c, /\(x[0-9]+\)/)) { r = substr(c, RSTART + 2, RLENGTH - 3) + 0; c = substr(c, 1, RSTART - 1) }
+            seen += r
+            if (id + 0 < seen) { print c + 0; exit }
+        }
+    }'
+}
+NCPU=$(job_cpus_this_node)
+[ "${NCPU:-0}" -ge 1 ] 2>/dev/null || NCPU="${SLURM_CPUS_ON_NODE:-$(nproc 2>/dev/null)}"
 [ "${NCPU:-0}" -ge 1 ] 2>/dev/null || NCPU=1
 
 # Cumulative job CPU time in ns
@@ -104,12 +133,11 @@ while true; do
     read -r rss limit <<< "$(read_mem)"
 
     awk -v ts="$((now / 1000000000))" -v dc="$((cpu_ns - prev_cpu))" -v dt="$((now - prev_t))" \
-        -v rss="${rss:-0}" -v lim="${limit:-0}" -v ncpu="$NCPU" 'BEGIN {
+        -v rss="${rss:-0}" -v lim="${limit:-0}" -v ncpu="$NCPU" -v job="${SLURM_JOB_ID:-}" 'BEGIN {
             cores = (dt > 0 ? dc / dt : 0)
             pct = 100 * cores / ncpu
-            if (pct > 100) pct = 100
-            printf "{\"timestamp\":%d,\"cpu\":%.1f,\"cores_used\":%.2f,\"memory\":%.1f}\n",
-                ts, pct, cores, (lim > 0 ? 100 * rss / lim : 0)
+            printf "{\"timestamp\":%d,\"cpu\":%.1f,\"cores_used\":%.2f,\"ncpu\":%d,\"memory\":%.1f,\"job\":\"%s\"}\n",
+                ts, pct, cores, ncpu, (lim > 0 ? 100 * rss / lim : 0), job
         }' >> "$LOG"
 
     prev_cpu=$cpu_ns

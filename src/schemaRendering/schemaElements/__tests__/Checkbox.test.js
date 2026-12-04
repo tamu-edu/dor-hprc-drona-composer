@@ -117,3 +117,21 @@ describe('Checkbox Component', () => {
     expect(onChange).toHaveBeenCalledWith(0, '');
   });
 });
+
+describe('Checkbox ticked value', () => {
+  test('sends the schema value when ticked, also when it starts unticked', () => {
+    const onChange = jest.fn();
+    render(<Checkbox name="c" label="C" value="" checkedValue="yes" index={3} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(onChange).toHaveBeenLastCalledWith(3, 'yes');
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(onChange).toHaveBeenLastCalledWith(3, '');
+  });
+
+  test('sends "Yes" when the schema gives no value', () => {
+    const onChange = jest.fn();
+    render(<Checkbox name="c" label="C" value="" index={0} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(onChange).toHaveBeenLastCalledWith(0, 'Yes');
+  });
+});
