@@ -92,6 +92,11 @@ if app.config.get('cluster_name'):
 # output, scheduler-specific retrievers). Default slurm; an existing DRONA_SCHEDULER wins.
 os.environ.setdefault('DRONA_SCHEDULER', str(app.config.get('scheduler') or 'slurm').lower())
 
+# login_host: node where environments may run small tasks over ssh instead of a job (e.g. a
+# download). Not set means there is none; an existing DRONA_LOGIN_HOST wins.
+if app.config.get('login_host'):
+    os.environ.setdefault('DRONA_LOGIN_HOST', str(app.config['login_host']))
+
 
 @app.context_processor
 def inject_user_config():

@@ -15,6 +15,8 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
 
 ### Added
 - Ctrl+Enter in the preview opens the workflow in Manage after a successful run.
+- `login_host` in `config.yml` (optional): a login node where environments may run small tasks over ssh instead of a
+  job, passed on as `DRONA_LOGIN_HOST`. `setup.sh` takes it from the Open OnDemand cluster config, or asks.
 
 ## [2.2.0] - 2026-12-03
 
