@@ -22,6 +22,11 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
 - Recreate opens the page that was saved with the run when an environment has its own pages in
   `drona_create_manage_mode` (e.g. "inference"); Create/Manage environments open Create as before.
 
+### Fixed
+- Forms with several pages: a page without the job name/location field always gets the automatic name and a new
+  directory in the runs folder, also when a name or location was entered on another page. That page keeps what was
+  entered; a picked location was lost when its page was left.
+
 ## [2.2.0] - 2026-12-03
 
 A friendlier Create and Manage page: Generate & run in one step, keyboard shortcuts, a Manage page that opens

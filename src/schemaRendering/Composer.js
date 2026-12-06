@@ -143,6 +143,7 @@ const Composer = forwardRef((props, ref) => {
     console.log("Change " + fieldName + ": values: " + value);
     if (fieldName === "location" && !silent) {
       props.setLocationPickedByUser?.(true);
+      props.onLocationPicked?.(value);
     }
     if (!silent && isUserEvent()) {
       changedSinceRunRef.current.add(fieldName);

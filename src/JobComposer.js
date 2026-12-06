@@ -244,7 +244,7 @@ function JobComposer({
       console.log("HERE IS THE Location: ", location);
 
       if (location == null) {
-        if (props.runLocation) formData.set("location", props.runLocation);
+        if (props.previewLocation) formData.set("location", props.previewLocation);
         console.log("HERE IS THE NEW Location: ", formData.get("location"));
 
       }
@@ -489,6 +489,7 @@ function JobComposer({
                           setRunLocation={props.setRunLocation}
                           customRunLocation={props.customRunLocation}
                           setLocationPickedByUser={props.setLocationPickedByUser}
+                          onLocationPicked={props.onLocationPicked}
                           locationPickedByUser={props.locationPickedByUser}
                           handleRerun={props.handleRerun}
                           handleForm={props.handleForm}
@@ -538,7 +539,7 @@ function JobComposer({
         submitLabel={buttonLabels.submit}
         title={buttonLabels.title}
         manageLink={manageLink}
-        runLocation={props.runLocation}
+        runLocation={props.previewLocation}
         statusNote={previewNote}
       />
 
