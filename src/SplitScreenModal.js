@@ -66,7 +66,8 @@ export const OpenInManageButton = ({ manageLink, className, style }) => (
     href={manageLink.href}
     className={className}
     style={{ textDecoration: 'none', ...style }}
-    title={`Show this workflow's jobs, status and output in Manage mode. ${AGAIN_HINT}`}
+    title={`${withShortcut("Open in Manage", "openManage")}: show this workflow's jobs, status and output. ${AGAIN_HINT}`}
+    aria-keyshortcuts={ariaKeys("openManage")}
     onClick={(e) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
@@ -130,8 +131,11 @@ const ResizeHandle = ({ isResizing, onMouseDown, styles }) => (
 export const ModalFooter = ({ onClose, styles, run, manageLink = null }) => (
   <div style={styles.footer}>
     {manageLink
-      ? <OpenInManageButton manageLink={manageLink} className="btn composer-generate-button composer-run-button"
+      ? <>
+        <span className="composer-shortcut" aria-hidden="true" style={{ marginRight: '0.6rem' }}>{shortcutLabel("openManage")}</span>
+        <OpenInManageButton manageLink={manageLink} className="btn composer-generate-button composer-run-button"
           style={{ marginRight: '0.5rem' }} />
+      </>
       : <>
         {!run.disabled && <span className="composer-shortcut" aria-hidden="true" style={{ marginRight: '0.6rem' }}>{shortcutLabel("run")}</span>}
         <button type="submit" form="slurm-config-form" className="btn composer-generate-button composer-run-button"
@@ -229,7 +233,7 @@ const SplitScreenModal = ({
   }, [forceMinimized]);
 
   // The preview's keys, while it is shown and no dialog is open above it:
-  // Ctrl+Enter runs, Ctrl+` shows/folds the output, Esc leaves fullscreen and otherwise minimizes
+  // Ctrl+Enter does what the main button does (Run, then Open in Manage), Ctrl+` shows/folds the output, Esc leaves fullscreen and otherwise minimizes
   useDocumentKeydown((e) => {
     // Ctrl+S: never the browser's "Save page" dialog here; say why there's nothing to save
     if (matchesShortcut(e, 'save')) {
@@ -242,9 +246,12 @@ const SplitScreenModal = ({
       return;
     }
     if (dialogOpen()) return;
+    // 'run' and 'openManage' are the same keys
     if (matchesShortcut(e, 'run')) {
       e.preventDefault();
-      if (!run.disabled && !manageLink && onSubmit) onSubmit({ preventDefault: () => {} });
+      if (e.repeat) return; // held down: one press is one step
+      if (manageLink) manageLink.onOpen();
+      else if (!run.disabled && onSubmit) onSubmit({ preventDefault: () => {} });
     } else if (matchesShortcut(e, 'output')) {
       e.preventDefault();
       setOutputOpen(open => !open);

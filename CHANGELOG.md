@@ -13,6 +13,9 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
 
 ## [Unreleased]
 
+### Added
+- Ctrl+Enter in the preview opens the workflow in Manage after a successful run.
+
 ## [2.2.0] - 2026-12-03
 
 A friendlier Create and Manage page: Generate & run in one step, keyboard shortcuts, a Manage page that opens

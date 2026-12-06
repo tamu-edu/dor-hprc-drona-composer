@@ -283,6 +283,7 @@ function JobComposer({
     if (previewShown || dialogOpen() || !formRef.current) return;
     if (isTypingTarget(e.target) && !formRef.current.contains(e.target)) return;
     e.preventDefault();
+    if (e.repeat) return; // held down, e.g. still from Open in Manage: one press is one step
     handlePreview(generateRun ? { autoRun: true } : undefined);
   }, !!(props.environment && props.environment.env));
 

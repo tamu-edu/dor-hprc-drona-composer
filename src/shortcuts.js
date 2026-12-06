@@ -13,6 +13,7 @@ export const SHORTCUTS = [
   { id: "nextMissing", keys: "F8", scope: "Form", label: "Go to the next missing required field" },
   { id: "prevMissing", keys: "Shift+F8", scope: "Form", label: "Go to the previous missing required field" },
   { id: "run", keys: "Mod+Enter", scope: "Preview", label: "Run the job" },
+  { id: "openManage", keys: "Mod+Enter", scope: "Preview", label: "After a successful run: open the workflow in Manage" },
   { id: "output", keys: "Mod+`", scope: "Preview", label: "Show or fold the output" },
   { id: "back", keys: "Esc", scope: "Preview", label: "Leave fullscreen; in the normal view, minimize the preview" },
   { id: "save", keys: "Mod+S", scope: "Preview", label: "No save needed: edits are kept, and Run writes the files" },
