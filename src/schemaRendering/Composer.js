@@ -333,7 +333,7 @@ const Composer = forwardRef((props, ref) => {
   const buttonLabels = resolveButtonLabels(fields);
   useEffect(() => {
     onButtonLabelsChange?.(buttonLabels);
-  }, [buttonLabels.preview, buttonLabels.submit, buttonLabels.title, onButtonLabelsChange]);
+  }, [buttonLabels.preview, buttonLabels.submit, buttonLabels.title, buttonLabels.manage, onButtonLabelsChange]);
 
   // Report the values of the fields named in props.watchFields whenever one changes ({} until the
   // form has them). Option objects are reported as their value. Used to keep the URL in step

@@ -17,6 +17,8 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
 - Ctrl+Enter in the preview opens the workflow in Manage after a successful run.
 - `login_host` in `config.yml` (optional): a login node where environments may run small tasks over ssh instead of a
   job, passed on as `DRONA_LOGIN_HOST`. `setup.sh` takes it from the Open OnDemand cluster config, or asks.
+- Environments can rename the **Open in Manage** button per page, or leave it out (`manage` in `buttonLabels`,
+  environment API 2.2).
 
 ### Changed
 - Recreate opens the page that was saved with the run when an environment has its own pages in

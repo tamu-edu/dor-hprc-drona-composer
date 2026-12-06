@@ -130,12 +130,13 @@ A dynamic search-based dropdown component that fetches options as you type. Uses
 
 ## ButtonLabels
 
-Sets the text of the two workflow buttons and the title of the window that shows the generated scripts. Renders nothing. It applies only while it is visible: a `buttonLabels` element inside a mode's container (for example in `manage.schema.json`) changes the labels only in that mode. When several are visible, the most deeply nested one wins; at equal depth the later one wins. Keys left out, and the whole element when there is none, fall back to the defaults: **Generate** / **Run** / **Generated Scripts**.
+Sets the text of the two workflow buttons, the title of the window that shows the generated scripts, and the button that opens the workflow in Manage after a successful run. Renders nothing. It applies only while it is visible: a `buttonLabels` element inside a mode's container (for example in `manage.schema.json`) changes the labels only in that mode. When several are visible, the most deeply nested one wins; at equal depth the later one wins. Keys left out, and the whole element when there is none, fall back to the defaults: **Generate** / **Run** / **Generated Scripts** / **Open in Manage**.
 
 ### Properties
 - `preview` (string, optional) - Text of the form button that generates the scripts. Default `Generate`
 - `submit` (string, optional) - Text of the button in the generated-scripts window that runs them. Default `Run`
 - `title` (string, optional) - Title of the generated-scripts window. Default `Generated Scripts`
+- `manage` (string|boolean, optional) - Text of the button that takes the place of Run after a successful run and opens the workflow in Manage; `false` leaves it out. Only for environments with the shared Create/Manage mode field. Default `Open in Manage`
 - `condition` (string, optional) - Same as other elements; the labels apply only while it is true
 
 ### Examples
@@ -156,6 +157,16 @@ Sets the text of the two workflow buttons and the title of the window that shows
 {
 "type": "buttonLabels",
 "submit": "Submit to Slurm"
+}
+```
+
+#### Example 3
+```json
+// On a page whose result shows on the page itself: no "Open in Manage" after the run
+{
+"type": "buttonLabels",
+"submit": "Send",
+"manage": false
 }
 ```
 

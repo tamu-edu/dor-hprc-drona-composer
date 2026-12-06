@@ -20,6 +20,13 @@ Without `requires_drona` an environment is treated as compatible. Drona refuses 
 requirement doesn't match, shows it disabled in the Import dialog, and shows a warning when an already
 installed environment is opened.
 
+## 2.2
+
+Added:
+
+- `manage` in `buttonLabels`: text of the button that opens the workflow in Manage after a successful run, or
+  `false` for no button. Left out: "Open in Manage". An older Drona ignores it.
+
 ## 2.1
 
 Added:

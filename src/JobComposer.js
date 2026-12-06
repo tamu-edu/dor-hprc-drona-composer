@@ -404,13 +404,14 @@ function JobComposer({
   };
 
   // "Open in Manage" after a successful Run, for environments with the shared create/manage
-  // form (others have no Manage mode to open)
+  // form (others have no Manage mode to open), unless the page turns it off (buttonLabels "manage": false)
   const hasManageMode = () => {
     const fields = props.composerRef?.current?.getFields?.();
     return !!fields && getAllFields(fields).some((field) => field.name === MODE_FIELD);
   };
-  const manageLink = status === "completed" && submittedWorkflow && props.environment?.env && hasManageMode()
+  const manageLink = buttonLabels.manage && status === "completed" && submittedWorkflow && props.environment?.env && hasManageMode()
     ? {
+        label: buttonLabels.manage,
         href: manageHref(props.environment.env, submittedWorkflow.id),
         onOpen: () => {
           const values = manageValues(submittedWorkflow.id, submittedWorkflow.name);

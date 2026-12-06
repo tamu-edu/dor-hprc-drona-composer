@@ -116,7 +116,7 @@ describe('opening a link', () => {
 describe('Open in Manage after Run: takes the Run button\'s place', () => {
   const styles = { footer: {}, button: { secondary: {} } };
   const run = { label: 'Done ✓', title: '', disabled: true };
-  const manageLink = (onOpen) => ({ href: '/app?environment=Lammps&mode=manage&workflow=42', onOpen });
+  const manageLink = (onOpen, label = 'Open in Manage') => ({ label, href: '/app?environment=Lammps&mode=manage&workflow=42', onOpen });
 
   test('footer: a plain click opens in this window; the href can be copied or opened in a new tab', () => {
     const onOpen = jest.fn();
@@ -136,6 +136,12 @@ describe('Open in Manage after Run: takes the Run button\'s place', () => {
       run={run} manageLink={manageLink(jest.fn())} />);
     expect(screen.getByRole('link', { name: /Open in Manage/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Done/ })).toBeNull();
+  });
+
+  test('the page can give the link another text', () => {
+    render(<ModalFooter onClose={() => {}} styles={styles} run={run} manageLink={manageLink(jest.fn(), 'Open in My runs')} />);
+    expect(screen.getByRole('link', { name: /Open in My runs/ }).title).toMatch(/^Open in My runs/);
+    expect(screen.queryByText(/Open in Manage/)).toBeNull();
   });
 
   test('without a manageLink (no Manage mode, or the run failed) the disabled Run stays', () => {

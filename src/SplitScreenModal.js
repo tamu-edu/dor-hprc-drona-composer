@@ -66,7 +66,7 @@ export const OpenInManageButton = ({ manageLink, className, style }) => (
     href={manageLink.href}
     className={className}
     style={{ textDecoration: 'none', ...style }}
-    title={`${withShortcut("Open in Manage", "openManage")}: show this workflow's jobs, status and output. ${AGAIN_HINT}`}
+    title={`${withShortcut(manageLink.label, "openManage")}: show this workflow's jobs, status and output. ${AGAIN_HINT}`}
     aria-keyshortcuts={ariaKeys("openManage")}
     onClick={(e) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -74,7 +74,7 @@ export const OpenInManageButton = ({ manageLink, className, style }) => (
       manageLink.onOpen();
     }}
   >
-    Open in Manage
+    {manageLink.label}
     <span className="composer-generate-arrow" aria-hidden="true">&rarr;</span>
   </a>
 );

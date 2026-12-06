@@ -1,8 +1,11 @@
 import { Containers } from "../schemaElements/index";
 
 // Labels used when no visible buttonLabels element sets them: "preview" is the form button that
-// generates the scripts, "submit" runs them (job or action), "title" heads the window showing them.
-export const DEFAULT_BUTTON_LABELS = { preview: "Generate", submit: "Run", title: "Generated Scripts" };
+// generates the scripts, "submit" runs them (job or action), "title" heads the window showing them,
+// "manage" opens the workflow in Manage after a successful run (false: no such button).
+export const DEFAULT_BUTTON_LABELS = {
+  preview: "Generate", submit: "Run", title: "Generated Scripts", manage: "Open in Manage",
+};
 
 /**
  * Pick the button labels from the visible buttonLabels elements in a normalized field list.
@@ -33,5 +36,10 @@ export function resolveButtonLabels(fields) {
       ? best[key]
       : DEFAULT_BUTTON_LABELS[key];
 
-  return { preview: pick("preview"), submit: pick("submit"), title: pick("title") };
+  const noManage = best && (best.manage === false || best.manage === "false");
+
+  return {
+    preview: pick("preview"), submit: pick("submit"), title: pick("title"),
+    manage: noManage ? false : pick("manage"),
+  };
 }
