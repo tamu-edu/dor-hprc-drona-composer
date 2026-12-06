@@ -4,7 +4,7 @@ import AppShell from '../AppShell';
 import { ModalFooter, IDEHeader } from '../SplitScreenModal';
 import { EnvironmentProvider, useEnvironment } from '../environment/EnvironmentContext';
 import {
-  manageHref, manageParamsFromValues, manageValues, readUrlParams, writeUrlParams,
+  createModeOf, manageHref, manageParamsFromValues, manageValues, readUrlParams, writeUrlParams,
 } from '../environment/manageUrl';
 
 // Links to a workflow in Manage: ?environment=<env>&mode=manage&workflow=<id>
@@ -143,4 +143,11 @@ describe('Open in Manage after Run: takes the Run button\'s place', () => {
     expect(screen.queryByRole('link', { name: /Open in Manage/ })).toBeNull();
     expect(screen.getByRole('button', { name: /Done/ })).toBeDisabled();
   });
+});
+
+test('Recreate opens the saved page, and Create when the saved mode is Manage or missing', () => {
+  expect(createModeOf({ drona_create_manage_mode: 'inference' })).toBe('inference');
+  expect(createModeOf({ drona_create_manage_mode: 'create' })).toBe('create');
+  expect(createModeOf({ drona_create_manage_mode: 'manage' })).toBe('create');
+  expect(createModeOf({})).toBe('create');
 });

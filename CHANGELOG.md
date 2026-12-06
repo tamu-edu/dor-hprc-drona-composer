@@ -18,6 +18,10 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
 - `login_host` in `config.yml` (optional): a login node where environments may run small tasks over ssh instead of a
   job, passed on as `DRONA_LOGIN_HOST`. `setup.sh` takes it from the Open OnDemand cluster config, or asks.
 
+### Changed
+- Recreate opens the page that was saved with the run when an environment has its own pages in
+  `drona_create_manage_mode` (e.g. "inference"); Create/Manage environments open Create as before.
+
 ## [2.2.0] - 2026-12-03
 
 A friendlier Create and Manage page: Generate & run in one step, keyboard shortcuts, a Manage page that opens

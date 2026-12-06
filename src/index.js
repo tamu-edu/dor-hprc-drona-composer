@@ -5,7 +5,7 @@ import JobComposer from "./JobComposer";
 import RerunPromptModal from "./RerunPromptModal";
 import AppShell from "./AppShell";
 import { EnvironmentProvider, useEnvironment } from "./environment/EnvironmentContext";
-import { MODE_FIELD, WORKFLOW_FIELD, manageParamsFromValues, writeUrlParams } from "./environment/manageUrl";
+import { MODE_FIELD, WORKFLOW_FIELD, createModeOf, manageParamsFromValues, writeUrlParams } from "./environment/manageUrl";
 import { GlobalFilesContext } from './GlobalFilesContext';
 
 import { DRIVER_PANE_ORDER } from "./previewPaneOrder";
@@ -330,9 +330,10 @@ export function WorkflowPane() {
 
         // Force the Create form to open after clicking Recreate from Manage.
         // `mode` is the field name in older schemas; the shared create/manage components use
-        // drona_create_manage_mode, and the saved form data holds "manage" under it.
+        // drona_create_manage_mode. An environment with its own pages instead of Create saves the
+        // page there (e.g. "inference"), and Recreate opens that page again.
         mode: "create",
-        drona_create_manage_mode: "create",
+        drona_create_manage_mode: createModeOf(savedForm),
 
         // Generic uses this composite schema element for job name/location.
         runDestinationFinal: {
