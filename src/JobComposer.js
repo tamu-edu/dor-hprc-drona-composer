@@ -195,6 +195,7 @@ function JobComposer({
       appendIfPresent("env_dir", envDir);
       appendIfPresent("job_id", data.job_id);
       appendIfPresent("drona_job_id", data.drona_job_id || data.job_id);
+      appendIfPresent("original_job_id", data.original_job_id);
       appendIfPresent("driver", data.driver);
       appendIfPresent("run_command", data.run_command || data.script);
 
