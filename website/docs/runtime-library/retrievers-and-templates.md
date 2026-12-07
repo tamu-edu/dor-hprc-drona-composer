@@ -30,10 +30,10 @@ The **Returns** column says what kind of element can use it: a *value* for a `hi
 | `drona_info_jobdir.sh` | value | The workflow directory, from the database. The shared part uses `builtin:db_lookup` instead |
 | `drona_info_jobs.sh` | value | The workflow's job IDs, from the database. The shared part uses `builtin:db_lookup` instead |
 | `drona_cpu_chart_active.sh` | value | `ACTIVE` once the CPU monitor has written data |
-| `drona_cpu_chart_over.sh` | value | `OVER` when a CPU sample is above 105 % of the job's CPUs on that node (`JOB_DIR`, `NODE`), else `OK` |
+| `drona_cpu_chart_over.sh` | value | `OVER` when a CPU sample is above 105 % of the job's CPUs on that node (`JOB_DIR`, `RUN_ID`, `NODE`), else `OK` |
 | `drona_cpu_chart_data.sh` | JSON | CPU and memory samples per node, for the CPU chart |
 | `drona_gpu_chart_active.sh` | value | `ACTIVE` once the GPU monitor has written data |
-| `drona_gpu_chart_data.sh` | JSON | GPU use and memory samples per node, for the GPU chart |
+| `drona_gpu_chart_data.sh` | JSON | GPU use and memory samples per node, for the GPU chart. Which file these five read: [monitoring files](../environments/live-charts#monitoring-files) |
 | `drona_module_versions.sh` | options | A module's versions for a version dropdown, newest first, with the modules each needs loaded first. Reads `module_versions/<cluster>.json` in the environment, written by an admin with [`generate_module_versions.py`](#admin-scripts). Without that file the dropdown says "Not configured on this cluster" |
 
 ### Slurm

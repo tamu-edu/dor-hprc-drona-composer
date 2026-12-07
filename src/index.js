@@ -5,10 +5,11 @@ import JobComposer from "./JobComposer";
 import RerunPromptModal from "./RerunPromptModal";
 import AppShell from "./AppShell";
 import { EnvironmentProvider, useEnvironment } from "./environment/EnvironmentContext";
-import { MODE_FIELD, WORKFLOW_FIELD, manageParamsFromValues, writeUrlParams } from "./environment/manageUrl";
+import { MODE_FIELD, WORKFLOW_FIELD, createModeOf, manageParamsFromValues, writeUrlParams } from "./environment/manageUrl";
 import { GlobalFilesContext } from './GlobalFilesContext';
 
 import { DRIVER_PANE_ORDER } from "./previewPaneOrder";
+import { getAllFields } from "./schemaRendering/utils/fieldUtils";
 
 // Fields whose values go into the URL (?mode=manage&workflow=<id>), see manageUrl.js
 const URL_FIELDS = [MODE_FIELD, WORKFLOW_FIELD];
@@ -55,6 +56,9 @@ export function WorkflowPane() {
   );
   const [baseRunLocation, setBaseRunLocation] = useState(defaultRunLocation)
   const [locationPickedByUser, setLocationPickedByUser] = useState(false);
+  // Directory of the current preview when the shown page has no name/location field; null when it has one
+  // (then runLocation is used). Kept apart, so a name or location entered on another page stays there.
+  const [previewLocation, setPreviewLocation] = useState(null);
   const [dronaJobId, setDronaJobId] = useState(null);
 
   const [pendingNewPreview, setPendingNewPreview] = useState(false);
@@ -330,9 +334,10 @@ export function WorkflowPane() {
 
         // Force the Create form to open after clicking Recreate from Manage.
         // `mode` is the field name in older schemas; the shared create/manage components use
-        // drona_create_manage_mode, and the saved form data holds "manage" under it.
+        // drona_create_manage_mode. An environment with its own pages instead of Create saves the
+        // page there (e.g. "inference"), and Recreate opens that page again.
         mode: "create",
-        drona_create_manage_mode: "create",
+        drona_create_manage_mode: createModeOf(savedForm),
 
         // Generic uses this composite schema element for job name/location.
         runDestinationFinal: {
@@ -498,8 +503,13 @@ export function WorkflowPane() {
     setJobStatus("new");
     const formData = new FormData(formRef.current);
 
+    // A page without the name/location field gets the defaults, also when a name or location was
+    // entered on another page of the form. The element counts too: it can hide its location input.
+    const usesDefaultLocation = formData.get("location") == null
+      && !getAllFields(composerRef.current?.getFields?.() || []).some((f) => f.type === "jobNameLocation");
+
     //Append to form flag if location was picked by user 
-    formData.append("user_picked_location", locationPickedByUser ? "1" : "0");
+    formData.append("user_picked_location", locationPickedByUser && !usesDefaultLocation ? "1" : "0");
 
 
     // If we already have a drona_job_id from a previous preview,
@@ -509,14 +519,18 @@ export function WorkflowPane() {
 
     }
 
-    //Handle the case where name and location does not exist in the form meaning jobNameLocation is omitted
-    const location = formData.get("location");
-    // console.log("HERE IS THE Location: ", location);
-
-    if (location == null) {
-      if (runLocation) formData.set("location", runLocation);
-      // console.log("HERE IS THE NEW Location: ", formData.get("location"));
+    if (usesDefaultLocation) {
+      formData.set("location", defaultRunLocation);
+      // This preview gets its own id. An automatic location of another page that ends in the previous
+      // id must lose it now, or that page's next directory would go inside the old one.
+      const previousId = (dronaJobId || "").replace(/\*$/, "");
+      if (previousId && !locationPickedByUser && runLocation.endsWith("/" + previousId)) {
+        setRunLocation(runLocation.slice(0, -previousId.length - 1));
+      }
+    } else if (formData.get("location") == null && runLocation) {
+      formData.set("location", runLocation);
     }
+    setPreviewLocation(usesDefaultLocation ? defaultRunLocation : null);
 
 
     if (!formData.has("runtime")) {
@@ -555,7 +569,7 @@ export function WorkflowPane() {
         // Sync run location to the effective location used in preview,
         // so submit sees the same directory (including drona_job_id)
         if (jobScript["location"]) {
-          setRunLocation(jobScript["location"]);
+          (usesDefaultLocation ? setPreviewLocation : setRunLocation)(jobScript["location"]);
         }
 
         setJobScript(jobScript["script"]);
@@ -645,6 +659,7 @@ export function WorkflowPane() {
           onWatchedValuesChange={handleUrlFieldsChange}
           fields={fields}
           runLocation={runLocation}
+          previewLocation={previewLocation ?? runLocation}
           messages={messages}
           panes={panes}
           setPanes={setPanes}
@@ -666,6 +681,7 @@ export function WorkflowPane() {
           dronaJobId={dronaJobId}
           setDronaJobId={setDronaJobId}
           setLocationPickedByUser={setLocationPickedByUser}
+          onLocationPicked={setRunLocation}
           locationPickedByUser={locationPickedByUser}
           pendingNewPreview={pendingNewPreview}
           setPendingNewPreview={setPendingNewPreview}

@@ -195,6 +195,7 @@ function JobComposer({
       appendIfPresent("env_dir", envDir);
       appendIfPresent("job_id", data.job_id);
       appendIfPresent("drona_job_id", data.drona_job_id || data.job_id);
+      appendIfPresent("original_job_id", data.original_job_id);
       appendIfPresent("driver", data.driver);
       appendIfPresent("run_command", data.run_command || data.script);
 
@@ -244,7 +245,7 @@ function JobComposer({
       console.log("HERE IS THE Location: ", location);
 
       if (location == null) {
-        if (props.runLocation) formData.set("location", props.runLocation);
+        if (props.previewLocation) formData.set("location", props.previewLocation);
         console.log("HERE IS THE NEW Location: ", formData.get("location"));
 
       }
@@ -283,6 +284,7 @@ function JobComposer({
     if (previewShown || dialogOpen() || !formRef.current) return;
     if (isTypingTarget(e.target) && !formRef.current.contains(e.target)) return;
     e.preventDefault();
+    if (e.repeat) return; // held down, e.g. still from Open in Manage: one press is one step
     handlePreview(generateRun ? { autoRun: true } : undefined);
   }, !!(props.environment && props.environment.env));
 
@@ -403,13 +405,14 @@ function JobComposer({
   };
 
   // "Open in Manage" after a successful Run, for environments with the shared create/manage
-  // form (others have no Manage mode to open)
+  // form (others have no Manage mode to open), unless the page turns it off (buttonLabels "manage": false)
   const hasManageMode = () => {
     const fields = props.composerRef?.current?.getFields?.();
     return !!fields && getAllFields(fields).some((field) => field.name === MODE_FIELD);
   };
-  const manageLink = status === "completed" && submittedWorkflow && props.environment?.env && hasManageMode()
+  const manageLink = buttonLabels.manage && status === "completed" && submittedWorkflow && props.environment?.env && hasManageMode()
     ? {
+        label: buttonLabels.manage,
         href: manageHref(props.environment.env, submittedWorkflow.id),
         onOpen: () => {
           const values = manageValues(submittedWorkflow.id, submittedWorkflow.name);
@@ -488,6 +491,7 @@ function JobComposer({
                           setRunLocation={props.setRunLocation}
                           customRunLocation={props.customRunLocation}
                           setLocationPickedByUser={props.setLocationPickedByUser}
+                          onLocationPicked={props.onLocationPicked}
                           locationPickedByUser={props.locationPickedByUser}
                           handleRerun={props.handleRerun}
                           handleForm={props.handleForm}
@@ -537,7 +541,7 @@ function JobComposer({
         submitLabel={buttonLabels.submit}
         title={buttonLabels.title}
         manageLink={manageLink}
-        runLocation={props.runLocation}
+        runLocation={props.previewLocation}
         statusNote={previewNote}
       />
 

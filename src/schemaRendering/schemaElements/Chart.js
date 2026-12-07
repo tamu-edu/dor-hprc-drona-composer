@@ -226,7 +226,8 @@ export function formatAutoLabel(key) {
     .replace(/(\D)(\d)/g, "$1 $2")
     .replace(/[_-]+/g, " ")
     .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .replace(/\b(cpu|gpu|pvc|ipu)(s?)\b/gi, (_, name, plural) => name.toUpperCase() + plural.toLowerCase());
 }
 
 const TIME_FORMATTERS = {

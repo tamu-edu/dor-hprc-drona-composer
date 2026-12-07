@@ -9,7 +9,7 @@ reaching for the mouse. On a Mac, use <kbd>⌘</kbd> wherever this page says <kb
 
 :::tip See them in Drona
 Press <kbd>?</kbd> anywhere outside a text field, or click **Shortcuts** in the bar at the top, to see the
-list of shortcuts. Buttons also show their keys: next to **Generate** and **Run**, and in the tooltips.
+list of shortcuts. Buttons also show their keys: next to **Generate**, **Run** and **Open in Manage**, and in the tooltips.
 :::
 
 ## In the Form
@@ -27,7 +27,8 @@ A plain <kbd>Enter</kbd> never submits the form. In a text box it starts a new l
 
 | Keys | What it does |
 |---|---|
-| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | **Run** the job. It's the same key as Generate, so <kbd>Ctrl</kbd>+<kbd>Enter</kbd>, a look at the scripts, and <kbd>Ctrl</kbd>+<kbd>Enter</kbd> again takes you from the form to a running job. A preview runs once, so pressing it again after Run does nothing. |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | **Run** the job. It's the same key as Generate, so <kbd>Ctrl</kbd>+<kbd>Enter</kbd>, a look at the scripts, and <kbd>Ctrl</kbd>+<kbd>Enter</kbd> again takes you from the form to a running job. A preview runs once: while the run is in progress, or after it failed, the key does nothing. |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> after a successful run | **Open in Manage**: show the new workflow in Manage mode, for environments that have one. |
 | <kbd>Ctrl</kbd>+<kbd>`</kbd> | Show or fold the **output** panel. |
 | <kbd>Esc</kbd> | Step back: from fullscreen to the normal window, and from the normal window to **minimized**. Minimizing keeps your edits. Click **Preview** in the bottom right corner to bring the window back. If the editor's search is open, <kbd>Esc</kbd> closes only the search. |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Nothing needs saving: your edits stay in the preview, and **Run** writes the files to the job directory. Drona shows a short message instead of the browser's "Save page" dialog. |

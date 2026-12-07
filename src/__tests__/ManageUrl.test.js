@@ -4,7 +4,7 @@ import AppShell from '../AppShell';
 import { ModalFooter, IDEHeader } from '../SplitScreenModal';
 import { EnvironmentProvider, useEnvironment } from '../environment/EnvironmentContext';
 import {
-  manageHref, manageParamsFromValues, manageValues, readUrlParams, writeUrlParams,
+  createModeOf, manageHref, manageParamsFromValues, manageValues, readUrlParams, writeUrlParams,
 } from '../environment/manageUrl';
 
 // Links to a workflow in Manage: ?environment=<env>&mode=manage&workflow=<id>
@@ -116,7 +116,7 @@ describe('opening a link', () => {
 describe('Open in Manage after Run: takes the Run button\'s place', () => {
   const styles = { footer: {}, button: { secondary: {} } };
   const run = { label: 'Done ✓', title: '', disabled: true };
-  const manageLink = (onOpen) => ({ href: '/app?environment=Lammps&mode=manage&workflow=42', onOpen });
+  const manageLink = (onOpen, label = 'Open in Manage') => ({ label, href: '/app?environment=Lammps&mode=manage&workflow=42', onOpen });
 
   test('footer: a plain click opens in this window; the href can be copied or opened in a new tab', () => {
     const onOpen = jest.fn();
@@ -138,9 +138,22 @@ describe('Open in Manage after Run: takes the Run button\'s place', () => {
     expect(screen.queryByRole('button', { name: /Done/ })).toBeNull();
   });
 
+  test('the page can give the link another text', () => {
+    render(<ModalFooter onClose={() => {}} styles={styles} run={run} manageLink={manageLink(jest.fn(), 'Open in My runs')} />);
+    expect(screen.getByRole('link', { name: /Open in My runs/ }).title).toMatch(/^Open in My runs/);
+    expect(screen.queryByText(/Open in Manage/)).toBeNull();
+  });
+
   test('without a manageLink (no Manage mode, or the run failed) the disabled Run stays', () => {
     render(<ModalFooter onClose={() => {}} styles={styles} run={run} />);
     expect(screen.queryByRole('link', { name: /Open in Manage/ })).toBeNull();
     expect(screen.getByRole('button', { name: /Done/ })).toBeDisabled();
   });
+});
+
+test('Recreate opens the saved page, and Create when the saved mode is Manage or missing', () => {
+  expect(createModeOf({ drona_create_manage_mode: 'inference' })).toBe('inference');
+  expect(createModeOf({ drona_create_manage_mode: 'create' })).toBe('create');
+  expect(createModeOf({ drona_create_manage_mode: 'manage' })).toBe('create');
+  expect(createModeOf({})).toBe('create');
 });

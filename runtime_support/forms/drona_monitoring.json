@@ -27,7 +27,7 @@
             "name": "drona_gpu_monitor",
             "label": "GPU monitor",
             "help": "Record GPU utilization and GPU memory use while the job runs (read through the NVIDIA driver library, NVML), shown as a chart under RESOURCES on the Manage page. Pick how often it takes a sample.",
-            "condition": " !drona_gpu.none && !drona_gpu. ",
+            "condition": " !drona_gpu.none && !drona_gpu. && !drona_gpu.pvc ",
             "options": [
               { "value": "", "label": "Off" },
               { "value": "5", "label": "Every 5 s" },

@@ -183,6 +183,11 @@ class JobHistoryManager:
             job_id = str(job_id)
 
         form_data = self.transform_form_data(dict(job_data), job_data.get('location'))
+        # A rerun sends the saved files, not the form: keep the form values of the run it came from,
+        # so lists of runs can show them and Recreate can fill in the form.
+        if job_data.get('original_job_id'):
+            original = self.get_job(job_data['original_job_id']) or {}
+            form_data = {**(original.get('form_data') or {}), **form_data}
         
         job_record = {
             'job_id': job_id,

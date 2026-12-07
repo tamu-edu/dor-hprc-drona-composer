@@ -136,6 +136,18 @@ describe('preview keys', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  test('Ctrl+Enter after a successful run opens the workflow in Manage, once per press', () => {
+    const onSubmit = jest.fn();
+    const onOpen = jest.fn();
+    renderModal({ onSubmit, isSubmitDisabled: true, status: 'completed', manageLink: { href: '/app?mode=manage', onOpen } });
+    expect(screen.getByText('Ctrl+Enter')).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: 'Enter', ctrlKey: true, repeat: true });
+    expect(onOpen).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { key: 'Enter', ctrlKey: true });
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   test('Ctrl+` opens and folds the output', () => {
     renderModal();
     const line = screen.getByRole('button', { name: /the output/ });

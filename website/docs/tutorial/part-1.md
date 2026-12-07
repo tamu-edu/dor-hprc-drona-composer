@@ -30,7 +30,7 @@ So the questions for a new run live in `schemas/create.schema.json`. The rest of
 
 <Snippet file="schemas/create.schema.json" json="destination" />
 
-Every environment needs a name for the run and a directory to run it in, so this element comes from the runtime library too. It's a `jobNameLocation` element: a name field and a directory picker. The user can leave both empty; Drona then uses the run's ID as the name and a new directory under the default location.
+Every run has a name and a directory to run in, so this element comes from the runtime library too. It's a `jobNameLocation` element: a name field and a directory picker. The user can leave both empty; Drona then uses the run's ID as the name and a new directory under the default location.
 
 The values reach the rest of the environment as `$name` and `$location`.
 

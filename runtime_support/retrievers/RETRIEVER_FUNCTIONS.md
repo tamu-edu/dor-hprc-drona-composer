@@ -38,10 +38,11 @@ Reach for a builtin when a retriever is *only* a fixed-shape `job_history` looku
 | drona_info_jobdir.sh (+ .py) | value | Working directory of a workflow from the database (`drona_job_dir`). |
 | drona_info_jobdir_html.sh | HTML | Working-directory bar/strip with a Files link; `WORKDIR_STYLE=inline` for a bar frame. Template `templates/workdir(-inline)-template.html`. |
 | drona_info_jobs.sh | value | Job IDs of a workflow from the database. Superseded by `builtin:db_lookup` in `drona_info_jobs.json`; kept for environments that call it directly. |
+| drona_monitor_files.sh | paths | Not a retriever: the name of the monitoring file, for the five scripts below. |
 | drona_cpu_chart_active.sh | value | `ACTIVE` once the CPU monitor has written a sample (shows the CPU chart). |
 | drona_cpu_chart_over.sh | value | `OVER` when a CPU sample of `NODE` is above 105 % of the job's CPUs (job uses more cores than allocated, or the CPU count is wrong), else `OK`. Params `JOB_DIR`, `NODE`. |
-| drona_cpu_chart_data.sh | JSON | CPU/memory samples for the `chart` element, per node (`drona_monitoring/cpu_util_node_<NODE>.jsonl`). |
-| drona_gpu_chart_active.sh | value | `ACTIVE` once the NVML GPU monitor has written a sample. |
+| drona_cpu_chart_data.sh | JSON | CPU/memory samples for the `chart` element, per node (`drona_monitoring/cpu_<RUN_ID>_<NODE>.jsonl`). |
+| drona_gpu_chart_active.sh | value | `ACTIVE` once the GPU or PVC monitor has written a sample. |
 | drona_gpu_chart_data.sh | JSON | GPU utilization/memory samples for the `chart` element, per node. |
 | drona_module_versions.sh | JSON options | A module's versions for a `dynamicSelect` (newest first): reads `$DRONA_ENV_DIR/module_versions/<cluster>.json`, built by `configuration/generate_module_versions.py`. "Not configured on this cluster" without that file. |
 

@@ -20,6 +20,12 @@ export function manageValues(workflowId, label) {
   };
 }
 
+// The mode Recreate opens for saved form values: the saved one, or "create" when it is Manage or not saved
+export function createModeOf(savedForm) {
+  const mode = savedForm?.[MODE_FIELD];
+  return typeof mode === "string" && mode && mode !== "manage" ? mode : "create";
+}
+
 // The mode/workflow a set of form values asks for, as URL parameters: {mode, workflow}
 // (both "" for Create, or when the values don't set the mode)
 export function manageParamsFromValues(values) {

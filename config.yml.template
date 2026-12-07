@@ -1,6 +1,7 @@
 development: &common_settings
   cluster_name: "[cluster-name]"  # display name; lowercased it also selects runtime_support/schedulers/slurm/clusters/<name>.py
   scheduler: "slurm"  # selects runtime_support/schedulers/<name>/ (job states, cancel, scheduler retrievers)
+  login_host: ""  # login node for small tasks without a job, over ssh without password (DRONA_LOGIN_HOST); empty: none
   dashboard_url: "/pun/dev/[app-name]"
   file_app_url: "/pun/sys/files/fs"
   file_editor_url: "/pun/sys/file-editor/edit"

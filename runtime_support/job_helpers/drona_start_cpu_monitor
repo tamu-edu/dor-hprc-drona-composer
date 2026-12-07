@@ -1,7 +1,7 @@
 #!/bin/bash
 # Started in the background from jobscripts/generic-job.slurm when the create
 # form's "Monitor CPU utilization" checkbox is enabled. Appends one JSON-lines
-# sample per interval per node to drona_monitoring/cpu_util_node_<hostname>.jsonl in the job's
+# sample per interval per node to drona_monitoring/cpu_<run ID>_<node>.jsonl in the job's
 # working directory,
 # matching the `chart` schema element's tail-based retriever contract (see
 # website/docs/environments/live-charts.md).
@@ -22,12 +22,11 @@
 #   cores_used - average number of CPUs busy over the interval (raw CPU-seconds
 #                per wall-second, so 2.5 = 250% in `top` terms)
 #   ncpu       - the CPU count cpu is relative to (the job's CPUs on this node)
-#   job        - the Slurm job ID, so a run directory with several jobs can tell
-#                their samples apart (drona_slurm_efficiency.sh compares them with sacct)
+#   job        - the run ID (drona_slurm_efficiency.sh compares the job's samples with sacct)
 #   memory - job RSS as % of the job's memory limit (--mem), not node RAM
 # Covers every node of the job: the script launches itself once per node via srun
 # (inside the job's allocation) and each copy writes its own
-# drona_monitoring/cpu_util_node_<hostname>.jsonl.
+# drona_monitoring/cpu_<run ID>_<node>.jsonl.
 #
 # Killed by the job script via `kill "$DRONA_CPU_MONITOR_PID"` once the
 # user's commands finish.
@@ -56,7 +55,12 @@ else
     INTERVAL=10
 fi
 LOG_DIR="drona_monitoring"
-LOG="$LOG_DIR/cpu_util_node_${SLURMD_NODENAME:-$(hostname -s)}.jsonl"
+# Run ID and node in the name, so runs in the same directory never share a file. The chart
+# retrievers build the same name (retrievers/drona_monitor_files.sh). The run ID is the Slurm job
+# ID (<array job>_<task> in a job array), or the Drona workflow ID without a job.
+RUN_ID="${SLURM_ARRAY_JOB_ID:+${SLURM_ARRAY_JOB_ID}_$SLURM_ARRAY_TASK_ID}"
+RUN_ID="${RUN_ID:-${SLURM_JOB_ID:-$DRONA_WF_ID}}"
+LOG="$LOG_DIR/cpu_${RUN_ID}_${SLURMD_NODENAME:-$(hostname -s)}.jsonl"
 mkdir -p "$LOG_DIR" || exit 0
 
 # Print the cgroup dir of the first /proc/self/cgroup line matching $1
@@ -133,7 +137,7 @@ while true; do
     read -r rss limit <<< "$(read_mem)"
 
     awk -v ts="$((now / 1000000000))" -v dc="$((cpu_ns - prev_cpu))" -v dt="$((now - prev_t))" \
-        -v rss="${rss:-0}" -v lim="${limit:-0}" -v ncpu="$NCPU" -v job="${SLURM_JOB_ID:-}" 'BEGIN {
+        -v rss="${rss:-0}" -v lim="${limit:-0}" -v ncpu="$NCPU" -v job="$RUN_ID" 'BEGIN {
             cores = (dt > 0 ? dc / dt : 0)
             pct = 100 * cores / ncpu
             printf "{\"timestamp\":%d,\"cpu\":%.1f,\"cores_used\":%.2f,\"ncpu\":%d,\"memory\":%.1f,\"job\":\"%s\"}\n",

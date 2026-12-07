@@ -47,6 +47,39 @@ while true; do
 done
 sed -i -e "s/^\(  env_import_enabled: \)[a-z]*/\1$ENV_IMPORT_ENABLED/" config.yml
 
+# Login node where environments may run small tasks over ssh instead of a job (login_host in
+# config.yml): taken from Open OnDemand's cluster config (v2: login: host:), else asked. Enter = none.
+ood_login_host() {
+  local dir="${OOD_CLUSTERS_DIR:-/etc/ood/config/clusters.d}" name="${CLUSTERNAME,,}" file files
+  shopt -s nullglob
+  files=("$dir/$name.yml" "$dir/$name.yaml")
+  for file in "${files[@]}"; do [ -r "$file" ] && break; file=""; done
+  if [ -z "$file" ]; then
+    files=("$dir"/*.yml "$dir"/*.yaml)
+    [ "${#files[@]}" -eq 1 ] && [ -r "${files[0]}" ] || return 0  # none, or no way to tell which cluster
+    file="${files[0]}"
+  fi
+  awk '/^[ \t]*(#|$)/ { next }
+       { indent = match($0, /[^ ]/) }
+       inside && indent <= inside { inside = 0 }
+       /^ *login: *(#.*)?$/ { inside = indent; next }
+       inside && /^ *host:/ { sub(/^ *host: */, ""); sub(/ *(#.*)?$/, ""); gsub(/["\047]/, ""); print; exit }' "$file"
+}
+HOST_PATTERN='^[A-Za-z0-9][A-Za-z0-9.-]*$'
+LOGIN_HOST="$(ood_login_host)"
+if [[ "$LOGIN_HOST" =~ $HOST_PATTERN ]]; then
+  echo "Login node: $LOGIN_HOST (from the Open OnDemand cluster config; login_host in config.yml)"
+else
+  while true; do
+    read -p "Login node for small tasks without a job, e.g. downloads (Enter for none): " LOGIN_HOST
+    if [[ -z "$LOGIN_HOST" || "$LOGIN_HOST" =~ $HOST_PATTERN ]]; then
+      break
+    fi
+    echo "That is not a host name."
+  done
+fi
+sed -i -e "s/^\(  login_host: \)\"[^\"]*\"/\1\"$LOGIN_HOST\"/" config.yml
+
 # Ask which environment this app should run as (matches the sections in config.yml).
 # The menu shows friendlier labels, but the value written to .env/config.yml
 # must stay exactly "production"/"development"/"local" to match those section names.
