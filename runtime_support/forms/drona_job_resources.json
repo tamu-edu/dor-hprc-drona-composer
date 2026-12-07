@@ -73,6 +73,7 @@
         "retriever": "drona_cpu_chart_over.sh",
         "retrieverParams": {
           "JOB_DIR": "$drona_job_dir",
+          "RUN_ID": "$drona_job_scope",
           "NODE": "$drona_node_scope"
         },
         "refreshInterval": "30",

@@ -161,6 +161,34 @@ single object has no history to return: the zoom fetch appends one more sample a
 covers only what the browser accumulated (up to `maxDataPoints`). Don't set
 `zoomRetrieverParams` for those.
 
+## Monitoring files
+
+The built-in monitors and charts find each other through a fixed file name in the run
+directory, one file per run and node:
+
+```
+drona_monitoring/cpu_<run ID>_<node>.jsonl
+drona_monitoring/accelerator_<run ID>_<node>.csv
+```
+
+| Part | Monitor | Chart (`retrieverParams`) |
+|---|---|---|
+| Run directory | the directory the job runs in | `JOB_DIR`: `$drona_job_dir` |
+| Run ID | the job ID, or `DRONA_WF_ID` when there is no job | `RUN_ID`: `$drona_job_scope`, the selected job |
+| Node | the node's name | `NODE`: `$drona_node_scope`, the selected node |
+
+GPUs and PVCs use the same file name; each line names its card:
+
+```
+2026/12/07 00:08:40, pvc0, 55.00, 20000, 49136
+```
+
+The columns are time, card, utilization (%), memory used and memory total (MiB). To chart
+something that runs without a job, let your own monitor write a file with this name and
+these columns, with `$DRONA_WF_ID` as the run ID, and set `RUN_ID` to
+`$drona_create_manage_allworkflows` (the selected workflow) and `NODE` to the node's name
+in the chart.
+
 ## Dynamic series (`series: "auto"`)
 
 Set `series: "auto"` (the default — you can omit `series` entirely) when the set of

@@ -8,7 +8,7 @@
 #            absolute numbers (core-time, memory used of requested), and for a
 #            successful job a "Next run" line when much less was used than requested
 #   JOB_DIR - optional, compact view only: the run directory. When the job wrote CPU monitoring
-#            samples (drona_monitoring/cpu_util_node_*.jsonl, with its job ID in each sample),
+#            samples (drona_monitoring/cpu_<job ID>_<node>.jsonl, before 2026-12 cpu_util_node_<node>.jsonl),
 #            their average is compared with the CPU efficiency below; a gap of more than
 #            10 points (or a CPU count that differs from the job's) adds a note that the
 #            chart may be wrong. Samples without a job ID (written before 2026-12) are skipped.
@@ -166,8 +166,9 @@ def monitor_check(jid, e):
     if not job_dir or e["cpu_eff"] is None or e["elapsed"] <= 0:
         return ""
     values, counted, spans = [], {}, []
-    for path in sorted(glob.glob(os.path.join(job_dir, "drona_monitoring", "cpu_util_node_*.jsonl"))):
-        node = os.path.basename(path)[len("cpu_util_node_"):-len(".jsonl")]
+    folder = os.path.join(glob.escape(job_dir), "drona_monitoring")
+    for path in sorted(glob.glob(os.path.join(folder, f"cpu_{jid}_*.jsonl")) or glob.glob(os.path.join(folder, "cpu_util_node_*.jsonl"))):
+        node = os.path.basename(path)[:-len(".jsonl")].rsplit("_", 1)[1]
         stamps = []
         try:
             with open(path) as f:
