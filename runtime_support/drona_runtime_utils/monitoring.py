@@ -70,6 +70,34 @@ def retrieve_gpu_monitor_stop(gpu, monitor):
     return "kill \"$DRONA_GPU_MONITOR_PID\" 2>/dev/null  # Stop GPU utilization monitor. DO NOT REMOVE."
 
 
+def _pvc_monitor_seconds(gpu, monitor):
+    """Seconds between samples (at least 10: the limit of the PVC monitor), or None: off, or not a PVC job."""
+    seconds = _monitor_seconds(monitor)
+    if seconds is None or str(gpu or "").strip().lower() != "pvc":
+        return None
+    return max(seconds, 10)
+
+
+def retrieve_pvc_monitor_start(gpu, monitor):
+    seconds = _pvc_monitor_seconds(gpu, monitor)
+    if seconds is None:
+        return ""
+
+    _add_helper("drona_start_pvc_monitor", "PVC Monitor Script")
+
+    return (
+        f"bash {_HELPER_DIR}/drona_start_pvc_monitor {seconds} & DRONA_PVC_MONITOR_PID=$!  "
+        "# PVC utilization monitor. DO NOT REMOVE."
+    )
+
+
+def retrieve_pvc_monitor_stop(gpu, monitor):
+    if _pvc_monitor_seconds(gpu, monitor) is None:
+        return ""
+
+    return "kill \"$DRONA_PVC_MONITOR_PID\" 2>/dev/null  # Stop PVC utilization monitor. DO NOT REMOVE."
+
+
 def retrieve_cpu_monitor_start(monitor, interval=None):
     seconds = _monitor_seconds(monitor, interval)
     if seconds is None:

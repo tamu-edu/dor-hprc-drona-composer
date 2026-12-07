@@ -23,6 +23,7 @@ that scheduler's equivalent.
 |---|---|---|---|---|---|
 | CPU monitoring | `drona_monitoring.json` → `drona_monitoringCollapse` (field `drona_cpu_monitor`) | `drona_cpu_monitor` → `CPU_MONITOR_START`, `CPU_MONITOR_STOP` | `retrieve_cpu_monitor_start/stop` (`monitoring.py`) | `drona_start_cpu_monitor` → `drona_monitoring/cpu_util_node_<node>.jsonl` | CPU chart (below) |
 | GPU monitoring (NVIDIA) | same card (field `drona_gpu_monitor`, GPU from `drona_gpu`) | `drona_gpu_monitor_nvml` → `GPU_MONITOR_START`, `GPU_MONITOR_STOP` | `retrieve_gpu_monitor_start_nvml`, `retrieve_gpu_monitor_stop` | `drona_start_gpu_monitor_nvml` + `drona_gpu_nvml_sampler.py` → `drona_monitoring/gpu_util_node_<node>.csv` | GPU chart (below) |
+| PVC monitoring (Intel) | `drona_monitoring_pvc.json` → `drona_monitoringCollapse`: the card above plus field `drona_pvc_monitor`, shown for `drona_gpu` = `pvc`; use it instead of that card | none: call the functions with `$drona_gpu, $drona_pvc_monitor` | `retrieve_pvc_monitor_start/stop` (at least 10 s between samples) | `drona_start_pvc_monitor` (`xpumcli`) → `drona_monitoring/pvc_util_node_<node>.csv` | GPU chart (below), lines named `pvc0`, ... |
 
 Helpers are attached to the job as hidden additional files under `.drona/` by the map functions.
 

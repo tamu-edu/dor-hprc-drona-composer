@@ -11,7 +11,8 @@
 
 DIR="${JOB_DIR%"${JOB_DIR##*[![:space:]]}"}"
 
-for f in "$DIR"/drona_monitoring/gpu_util_node_*.csv; do
+# gpu_util_*: NVIDIA monitor, pvc_util_*: drona_start_pvc_monitor
+for f in "$DIR"/drona_monitoring/{gpu,pvc}_util_node_*.csv; do
     if [ -s "$f" ]; then
         echo "ACTIVE"
         exit 0
