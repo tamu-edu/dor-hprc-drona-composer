@@ -183,7 +183,7 @@ its color across the component's lifetime even if it temporarily stops reporting
 a GPU idles and drops out of the log, then comes back). A 9th+ series wraps back to
 the start of the color sequence but gets a distinct dash pattern so it doesn't become
 visually identical to an earlier one. Auto-derived labels title-case the key and split
-trailing digits (`gpu0` → `Gpu 0`); override with `seriesLabelMap: { "gpu0": "GPU 0" }`
+trailing digits, with CPU, GPU, PVC and IPU in capitals (`gpu0` → `GPU 0`); override with `seriesLabelMap: { "gpu0": "First GPU" }`
 if you want exact casing.
 
 Use an explicit `series` array instead when metric names are fixed and known ahead of

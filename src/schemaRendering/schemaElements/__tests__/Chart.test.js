@@ -62,7 +62,8 @@ afterEach(() => {
 
 describe('formatAutoLabel', () => {
   test('splits trailing digits and title-cases', () => {
-    expect(formatAutoLabel('gpu0')).toBe('Gpu 0');
+    expect(formatAutoLabel('gpu0')).toBe('GPU 0');
+    expect(formatAutoLabel('pvc0_mem')).toBe('PVC 0 Mem');
     expect(formatAutoLabel('node_util')).toBe('Node Util');
     expect(formatAutoLabel('diskReadMbps')).toBe('Disk Read Mbps');
   });
@@ -95,7 +96,7 @@ describe('deriveSeries', () => {
       colors,
       seenOrderRef,
     });
-    expect(first).toEqual([{ key: 'gpu0', label: 'Gpu 0', color: '#a', dash: undefined }]);
+    expect(first).toEqual([{ key: 'gpu0', label: 'GPU 0', color: '#a', dash: undefined }]);
 
     // A new key appears later — gets the next color, gpu0 keeps its color.
     const second = deriveSeries({
@@ -106,8 +107,8 @@ describe('deriveSeries', () => {
       seenOrderRef,
     });
     expect(second).toEqual([
-      { key: 'gpu0', label: 'Gpu 0', color: '#a', dash: undefined },
-      { key: 'gpu1', label: 'Gpu 1', color: '#b', dash: undefined },
+      { key: 'gpu0', label: 'GPU 0', color: '#a', dash: undefined },
+      { key: 'gpu1', label: 'GPU 1', color: '#b', dash: undefined },
     ]);
   });
 
@@ -328,8 +329,8 @@ describe('Chart component — seriesPerPanel (auto)', () => {
     renderChart(<Chart {...defaultProps} xAxis={{ key: 'timestamp' }} seriesPerPanel={2} />);
 
     await waitFor(() => expect(document.querySelectorAll('.recharts-wrapper').length).toBe(2));
-    expect(screen.getByText('Gpu 0 / Gpu 1')).toBeInTheDocument();
-    expect(screen.getByText('Gpu 2 / CPU')).toBeInTheDocument();
+    expect(screen.getByText('GPU 0 / GPU 1')).toBeInTheDocument();
+    expect(screen.getByText('GPU 2 / CPU')).toBeInTheDocument();
   });
 
   test('respects an explicit top-level series array, not just "auto"', async () => {
@@ -391,8 +392,8 @@ describe('Chart component — seriesPerPanel (auto)', () => {
     await act(async () => { toggle.click(); });
 
     const table = screen.getByRole('table');
-    expect(within(table).getByText('Gpu 0')).toBeInTheDocument();
-    expect(within(table).getByText('Gpu 3')).toBeInTheDocument();
+    expect(within(table).getByText('GPU 0')).toBeInTheDocument();
+    expect(within(table).getByText('GPU 3')).toBeInTheDocument();
   });
 });
 
