@@ -19,15 +19,24 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
   job, passed on as `DRONA_LOGIN_HOST`. `setup.sh` takes it from the Open OnDemand cluster config, or asks.
 - Environments can rename the **Open in Manage** button per page, or leave it out (`manage` in `buttonLabels`,
   environment API 2.2).
+- Intel PVC monitoring: the form card `drona_monitoring_pvc.json` records utilization and memory of the job's PVCs,
+  shown in the GPU chart.
 
 ### Changed
 - Recreate opens the page that was saved with the run when an environment has its own pages in
   `drona_create_manage_mode` (e.g. "inference"); Create/Manage environments open Create as before.
+- Monitoring files have the run ID in their name, one file per run and node: `cpu_<run ID>_<node>.jsonl` and
+  `accelerator_<run ID>_<node>.csv` (GPUs and PVCs) in `drona_monitoring/`. Runs with the old names keep their charts;
+  scripts of your own that read these files need the new names.
+- Charts: CPU, GPU, PVC and IPU are in capitals in automatic labels.
 
 ### Fixed
 - Forms with several pages: a page without the job name/location field always gets the automatic name and a new
   directory in the runs folder, also when a name or location was entered on another page. That page keeps what was
   entered; a picked location was lost when its page was left.
+- Rerun keeps the form values of the original run. Lists of runs showed empty columns for a rerun, and Recreate opened
+  a mostly empty form.
+- Monitoring charts no longer mix runs that used the same directory.
 
 ## [2.2.0] - 2026-12-03
 
