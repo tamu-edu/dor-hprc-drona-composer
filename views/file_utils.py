@@ -275,6 +275,38 @@ def get_subdirectories_route():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
+def create_directory(parent, name):
+    """Create one directory called name in the existing directory parent.
+
+    Returns (response dict, HTTP status)."""
+    if not isinstance(parent, str) or not os.path.isabs(parent) or "\0" in parent:
+        return {'error': 'No valid parent directory provided'}, 400
+    if not isinstance(name, str) or not name.strip():
+        return {'error': 'Enter a folder name'}, 400
+    name = name.strip()
+    if name in (".", "..") or "/" in name or "\0" in name:
+        return {'error': 'A folder name cannot be "." or "..", or contain "/"'}, 400
+    if not os.path.isdir(parent):
+        return {'error': f'Directory does not exist: {parent}'}, 404
+    path = os.path.join(parent, name)
+    try:
+        os.mkdir(path)
+    except FileExistsError:
+        return {'error': f'"{name}" already exists'}, 409
+    except PermissionError:
+        return {'error': f'No permission to create a folder in {parent}'}, 403
+    except OSError as e:
+        return {'error': f'Could not create "{name}": {e.strerror or e}'}, 500
+    return {'path': path}, 201
+
+def create_directory_route():
+    """Create a directory (the picker's New folder button)"""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({'error': 'Request must be JSON'}), 400
+    body, status = create_directory(data.get('parent'), data.get('name'))
+    return jsonify(body), status
+
 def read_file_content_route():
     """Read a text file and return its content"""
     path = request.args.get('path')
@@ -299,4 +331,5 @@ def register_file_routes(blueprint):
     blueprint.route('/modules', methods=['GET'])(get_modules_route)
     blueprint.route('/modules/toolchains', methods=['GET'])(get_module_toolchains_route)
     blueprint.route('/subdirectories', methods=['GET'])(get_subdirectories_route)
+    blueprint.route('/create_directory', methods=['POST'])(create_directory_route)
     blueprint.route('/file_content', methods=['GET'])(read_file_content_route)

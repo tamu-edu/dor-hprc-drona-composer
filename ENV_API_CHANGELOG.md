@@ -29,6 +29,8 @@ Added:
 
 - Intel PVC monitoring: form card `drona_monitoring_pvc.json`, map reference `drona_pvc_monitor`, functions
   `retrieve_pvc_monitor_start/stop`. An environment that uses them needs `requires_drona: ">=2.2"`.
+- `allowCreateDir` (`picker`): `"true"` adds a **New folder** button to the browser. Off by default. An older Drona
+  ignores it.
 
 ## 2.1
 
