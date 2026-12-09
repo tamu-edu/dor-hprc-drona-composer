@@ -30,6 +30,9 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
   `accelerator_<run ID>_<node>.csv` (GPUs and PVCs) in `drona_monitoring/`. Runs with the old names keep their charts;
   scripts of your own that read these files need the new names.
 - Charts: CPU, GPU, PVC and IPU are in capitals in automatic labels.
+- Account field of the shared Slurm resources card: the list comes from plain Slurm (`sacctmgr`, new retriever
+  `drona_list_accounts.sh`), with the default account first, so environments no longer need their own
+  `list_accounts`. The SU balance that HPRC's `list_accounts` showed next to each account is gone.
 
 ### Fixed
 - Forms with several pages: a page without the job name/location field always gets the automatic name and a new

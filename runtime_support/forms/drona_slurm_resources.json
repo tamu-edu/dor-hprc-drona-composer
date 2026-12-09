@@ -87,7 +87,7 @@
             "label": "Account",
             "help": "The project account to charge. Empty: your default account.",
             "name": "drona_account",
-            "retriever": "list_accounts"
+            "retriever": "drona_list_accounts.sh"
           },
 
           "drona_extraText": {

@@ -50,6 +50,7 @@ The **Returns** column says what kind of element can use it: a *value* for a `hi
 | `drona_slurm_sstat.sh` | HTML | Live usage of a running job |
 | `drona_slurm_efficiency.sh` | HTML | CPU and memory efficiency of finished jobs, from one `sacct` call (`VIEW=compact` adds a "Next run" hint; with `JOB_DIR` it also warns when the CPU chart disagrees with the efficiency). The old name `drona_slurm_seff.sh` still works but is deprecated |
 | `drona_slurm_processes.sh` | HTML | The user's processes on one node of the job |
+| `drona_list_accounts.sh` | options | The Slurm accounts the user can charge on this cluster, from `sacctmgr`, default account first. Used by the Account field of the shared Slurm resources card |
 | `drona_reservations.sh` | options | Reservations the user can use, active ones first |
 | `drona_reservation_gpus.sh` | options | GPUs and partitions on a reservation's nodes |
 | `drona_reservation_summary.sh` | HTML | A one-line summary of the reservation choices, with warnings |
