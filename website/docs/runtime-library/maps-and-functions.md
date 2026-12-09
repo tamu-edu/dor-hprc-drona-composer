@@ -24,6 +24,7 @@ Its entries then work as if they were written in the environment's own `map.json
 | `drona_cancel_jobs` | `CANCEL`: the commands that cancel the chosen jobs | `drona_create_manage_mode`, `drona_cancel_jobs`, `drona_info_jobs` | the jobs cards with cancel, and the job IDs lookup |
 | `drona_cpu_monitor` | `CPU_MONITOR_START`, `CPU_MONITOR_STOP`: lines for the job script | `drona_cpu_monitor`: empty = off, else the sample interval in seconds (an old "yes" means 10 s) | the resource monitoring part, and the CPU chart on the Manage page |
 | `drona_gpu_monitor_nvml` | `GPU_MONITOR_START`, `GPU_MONITOR_STOP`: lines for the job script (NVIDIA GPUs) | `drona_gpu`, `drona_gpu_monitor`: empty = off, else the sample interval in seconds | the resource monitoring part, and the GPU chart |
+| `drona_pvc_monitor` | `PVC_MONITOR_START`, `PVC_MONITOR_STOP`: lines for the job script (Intel PVC) | `drona_gpu`, `drona_pvc_monitor`: empty = off, else the sample interval in seconds (at least 10) | the resource monitoring part with PVC, and the GPU chart |
 
 Put the keys in your job script or driver as placeholders, for example `[MEM]` or `[CPU_MONITOR_START]`. The rules for merging, key clashes and placeholders inside values are in [Map Files](../environments/map#shared-mappings-with-include).
 

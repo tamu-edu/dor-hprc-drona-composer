@@ -1,0 +1,4 @@
+{
+  "PVC_MONITOR_START": "!retrieve_pvc_monitor_start($drona_gpu, $drona_pvc_monitor)",
+  "PVC_MONITOR_STOP": "!retrieve_pvc_monitor_stop($drona_gpu, $drona_pvc_monitor)"
+}

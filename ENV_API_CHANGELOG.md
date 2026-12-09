@@ -27,6 +27,9 @@ Added:
 - `manage` in `buttonLabels`: text of the button that opens the workflow in Manage after a successful run, or
   `false` for no button. Left out: "Open in Manage". An older Drona ignores it.
 
+- Intel PVC monitoring: form card `drona_monitoring_pvc.json`, map reference `drona_pvc_monitor`, functions
+  `retrieve_pvc_monitor_start/stop`. An environment that uses them needs `requires_drona: ">=2.2"`.
+
 ## 2.1
 
 Added:

@@ -19,8 +19,8 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
   job, passed on as `DRONA_LOGIN_HOST`. `setup.sh` takes it from the Open OnDemand cluster config, or asks.
 - Environments can rename the **Open in Manage** button per page, or leave it out (`manage` in `buttonLabels`,
   environment API 2.2).
-- Intel PVC monitoring: the form card `drona_monitoring_pvc.json` records utilization and memory of the job's PVCs,
-  shown in the GPU chart.
+- Intel PVC monitoring: the form card `drona_monitoring_pvc.json` and the map reference `drona_pvc_monitor` record
+  utilization and memory of the job's PVCs, shown in the GPU chart.
 
 ### Changed
 - Recreate opens the page that was saved with the run when an environment has its own pages in
