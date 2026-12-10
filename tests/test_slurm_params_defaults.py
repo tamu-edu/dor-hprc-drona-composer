@@ -51,6 +51,48 @@ class DefaultsNoteTest(unittest.TestCase):
         self.assertEqual(mappings["MEM"], "50G")          # --mem is per node: 100 GB total over 2 nodes
 
 
+class FallbackGpuTypesTest(unittest.TestCase):
+    """clusters/default.py takes --partition and --constraint from <site_dir>/<cluster>/slurm_gpu_types.json."""
+    TYPES = [{"value": "h100", "vendor": "nvidia", "partitions": ["gpu", "gpu_debug"]},
+             {"value": "a30", "vendor": "nvidia", "partitions": ["gpu"]},
+             {"value": "pvc", "vendor": "intel", "partitions": ["pvc"], "constraints": {"4": "xelink4"}}]
+
+    def partition_line(self, gpu, numgpu="1", types=TYPES):
+        import json, tempfile
+        mappings = {}
+        with tempfile.TemporaryDirectory() as site:
+            if types is not None:
+                os.makedirs(os.path.join(site, "testcluster"))
+                with open(os.path.join(site, "testcluster", "slurm_gpu_types.json"), "w") as f:
+                    json.dump(types, f)
+            with mock.patch.dict(os.environ, {"DRONA_SITE_DIR": site, "DRONA_CLUSTER": "TestCluster"}), \
+                 mock.patch.object(params, "drona_add_mapping", side_effect=lambda k, v: mappings.__setitem__(k, v)), \
+                 mock.patch.object(params, "drona_add_message"), \
+                 mock.patch.object(params, "_retrieve_cluster_info", return_value=("default", params._load_cluster("default"))):
+                params.retrieve_slurm_params("", "1", "1", "", gpu, numgpu, "", "", "")
+                gpu_types = params.drona_slurm_gpu_types()
+        return mappings["PARTITION"], gpu_types
+
+    def test_typed_gpu_gets_its_partition(self):
+        line, gpu_types = self.partition_line("a30", "2")
+        self.assertEqual(line, "#SBATCH --partition=gpu --gres=gpu:a30:2")
+        self.assertEqual([t["value"] for t in gpu_types], ["h100", "a30", "pvc"])
+
+    def test_constraint_for_gpu_count(self):
+        self.assertEqual(self.partition_line("pvc", "4")[0], "#SBATCH --partition=pvc --gres=gpu:pvc:4 --constraint=xelink4")
+        self.assertEqual(self.partition_line("pvc", "1")[0], "#SBATCH --partition=pvc --gres=gpu:pvc:1")
+
+    def test_any_gpu_uses_partition_shared_by_nvidia_types(self):
+        self.assertEqual(self.partition_line("any")[0], "#SBATCH --partition=gpu --gres=gpu:1")
+
+    def test_no_site_file_only_gres(self):
+        line, gpu_types = self.partition_line("h100", types=None)
+        self.assertEqual(line, "#SBATCH --gres=gpu:h100:1")
+        self.assertEqual(gpu_types, [])
+
+    def test_no_gpu_no_line(self):
+        self.assertEqual(self.partition_line("none")[0], "")
+
 
 if __name__ == "__main__":
     unittest.main()

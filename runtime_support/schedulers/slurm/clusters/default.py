@@ -1,5 +1,10 @@
 import math
 
+import drona_scheduler
+
+# GPU types from the site file (<site_dir>/<cluster>/slurm_gpu_types.json, see ../gpu_types.py):
+# gives the partition (and for some GPUs the --constraint) of each type. Without it only --gres.
+_gpu_types = drona_scheduler.load("gpu_types", "slurm")
 
 # Memory per core when the form leaves memory empty. This profile knows nothing about the
 # cluster's nodes, so it can't compute a share of the node; --mem=0 would ask Slurm for all
@@ -25,12 +30,25 @@ def cluster_slurm_checks(nodenum,tasknum,cpunum,totalmemnum,gpu,numgpunum,timest
    if gpu != "" and gpu != "none":
        # "any": untyped GPU request
        partition="--gres=gpu:"+("" if gpu == "any" else gpu+":")+str(numgpunum)
+       try:
+          types = _gpu_types.read()
+       except (OSError, ValueError, TypeError) as e:
+          drona_add_message("Cannot read the GPU types of this cluster ("+str(e)+"); no partition set.","warning")
+          types = []
+       entry = None if gpu == "any" else _gpu_types.find(gpu, types)
+       part = _gpu_types.any_gpu_partition(types) if gpu == "any" else _gpu_types.partition(entry)
+       if part:
+          partition = "--partition="+part+" "+partition
+       constraint = ((entry or {}).get("constraints") or {}).get(str(numgpunum))
+       if constraint:
+          partition += " --constraint="+constraint
    drona_add_mapping("TASKS",str(tasknum))
    drona_add_mapping("NODES",str(nodenum))
    drona_add_mapping("CPUS",str(cpunum))
    drona_add_mapping("MEM",str(memnum)+"G")
    drona_add_mapping("TIME",f""+timestring+":00")
-   drona_add_mapping("PARTITION",f""+partition)
+   # one "#SBATCH ..." line in the job script ([PARTITION]), as the other profiles write it
+   drona_add_mapping("PARTITION","#SBATCH "+partition if partition else "")
 
    # combine the extra parameters with partition info and account
    if account != "":

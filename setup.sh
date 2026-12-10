@@ -80,6 +80,52 @@ else
 fi
 sed -i -e "s/^\(  login_host: \)\"[^\"]*\"/\1\"$LOGIN_HOST\"/" config.yml
 
+# Site files: facts about this cluster, such as its GPU types, that the scripts in scripts/site/
+# write into <site_dir>/<cluster>/ (site_dir in config.yml). The default, site/ in this folder, is
+# ignored by git, so a git pull keeps it. "none" = no site files (the GPU dropdown then offers no GPUs).
+DEFAULT_SITE_DIR="$PWD/site"
+read -p "Folder for site files (cluster facts such as GPU types) [$DEFAULT_SITE_DIR]: " SITE_DIR
+SITE_DIR="${SITE_DIR:-$DEFAULT_SITE_DIR}"
+[ "$SITE_DIR" = "none" ] && SITE_DIR=""
+SITE_DIR="${SITE_DIR/#\~/$HOME}"
+SITE_DIR_SED="$(printf '%s' "$SITE_DIR" | sed -e 's/[\\|&]/\\&/g')"
+sed -i -e "s|^\(  site_dir: \)\"[^\"]*\"|\1\"$SITE_DIR_SED\"|" config.yml
+
+# The scheduler (config.yml, default slurm) selects scripts/site/<scheduler>/.
+SCHEDULER="$(sed -n 's/^  scheduler: *"\([^"]*\)".*/\1/p' config.yml | head -n 1)"
+SCHEDULER="${SCHEDULER:-slurm}"
+
+RUN_SITE_SCRIPTS=false
+if [ -n "$SITE_DIR" ]; then
+  while true; do
+    read -p "Generate the site files for $CLUSTERNAME now (asks $SCHEDULER; run as an account that sees the user partitions)? [Y/n]: " ANSWER
+    case "${ANSWER:-y}" in
+      [Yy]*) RUN_SITE_SCRIPTS=true;  break ;;
+      [Nn]*) RUN_SITE_SCRIPTS=false; break ;;
+      *) echo "Please answer y or n." ;;
+    esac
+  done
+fi
+
+# Runs the executables directly in scripts/site/ (any scheduler), then those in
+# scripts/site/<scheduler>/ (scheduler in config.yml), each with --site-dir and --cluster. A failure
+# only warns: the script can be run again by hand later (e.g. as another account, or when the
+# scheduler answers).
+run_site_scripts() {
+  local script ran=false
+  for script in scripts/site/* "scripts/site/$SCHEDULER"/*; do
+    [ -f "$script" ] && [ -x "$script" ] || continue
+    ran=true
+    echo "Site setup: $script"
+    if ! "$script" --site-dir "$SITE_DIR" --cluster "$CLUSTERNAME"; then
+      echo "warning: $script failed; run it again later:" >&2
+      echo "  $script --site-dir \"$SITE_DIR\" --cluster \"$CLUSTERNAME\"" >&2
+    fi
+  done
+  [ -d "scripts/site/$SCHEDULER" ] || echo "No site scripts for scheduler \"$SCHEDULER\" (scripts/site/$SCHEDULER/)."
+  [ "$ran" = true ] || echo "No site files generated."
+}
+
 # Ask which environment this app should run as (matches the sections in config.yml).
 # The menu shows friendlier labels, but the value written to .env/config.yml
 # must stay exactly "production"/"development"/"local" to match those section names.
@@ -123,6 +169,13 @@ if [ ! -d .git ] && [ -f static/dist/main.bundle.js ]; then
 else
   npm ci --no-audit --no-fund
   npm run build:prod:compress
+fi
+
+if [ "$RUN_SITE_SCRIPTS" = true ]; then
+  run_site_scripts
+elif [ -n "$SITE_DIR" ]; then
+  echo "Site files not generated. Later, run each script in scripts/site/ and scripts/site/$SCHEDULER/ with:"
+  echo "  --site-dir \"$SITE_DIR\" --cluster \"$CLUSTERNAME\"   (see scripts/site/README.md)"
 fi
 
 # Open OnDemand derives the app URL from the directory name.

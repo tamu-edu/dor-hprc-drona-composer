@@ -97,6 +97,13 @@ os.environ.setdefault('DRONA_SCHEDULER', str(app.config.get('scheduler') or 'slu
 if app.config.get('login_host'):
     os.environ.setdefault('DRONA_LOGIN_HOST', str(app.config['login_host']))
 
+# site_dir: folder with this installation's site files, one subfolder per cluster
+# (<site_dir>/<cluster>/slurm_gpu_types.json, ...), written by scripts/site/ at setup.
+# The setup.sh default, site/ in the installation, is ignored by git, so a git pull keeps
+# it. Not set means none; an existing DRONA_SITE_DIR wins.
+if app.config.get('site_dir'):
+    os.environ.setdefault('DRONA_SITE_DIR', os.path.expanduser(os.path.expandvars(str(app.config['site_dir']))))
+
 
 @app.context_processor
 def inject_user_config():

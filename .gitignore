@@ -9,6 +9,8 @@ tmp/
 static/dist/
 logs/
 config.yml
+# site files (site_dir default from setup.sh): cluster facts written by scripts/site/
+/site/
 environments-repo/
 /docs/
 API.md
