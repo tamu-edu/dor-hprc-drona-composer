@@ -18,7 +18,7 @@ The files listed in `runtime_support/SHARED_RUNTIME`, in the same layout as `run
 |---|---|
 | `schedulers/slurm/drona_wf_driver_sbatch` | The submit wrapper that drivers call. It submits the job files and records the job ids with the workflow. |
 | `db_access/` (without `builtin_retrievers.py`) | Workflow database access, used by the submit wrapper. |
-| `job_helpers/` | CPU, GPU and PVC monitors, the NVML sampler, `drona_start_server`. |
+| `job_helpers/` | CPU, GPU and PVC monitors, the NVML sampler. |
 | `configuration/` | Admin and environment-author scripts, such as `generate_module_versions.py`. |
 | `drona_runtime_paths.py` | A small path helper. |
 
