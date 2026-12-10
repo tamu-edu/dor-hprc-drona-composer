@@ -22,6 +22,12 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
 - Intel PVC monitoring: the form card `drona_monitoring_pvc.json` and the map reference `drona_pvc_monitor` record
   utilization and memory of the job's PVCs, shown in the GPU chart.
 - File picker: **New folder** button in the browser, for pickers with `allowCreateDir: "true"` (environment API 2.2).
+- Workflow result: `drona_workflow_result` says how a finished workflow ended (`COMPLETED`, `FAILED`, `CANCELLED`),
+  read once from `sacct` when the workflow status turns `DONE` (new retriever `drona_info_workflow_result.sh`, part of
+  the JOBS panel). The workflow status itself still ends at `DONE`.
+- `db_access/drona_workflow.py`: a workflow's jobs, directory or record for environment scripts, so they no longer
+  parse the database record themselves.
+- Environment API 2.3: the workflow result and helper above, and the shared account and GPU lists.
 
 ### Changed
 - Recreate opens the page that was saved with the run when an environment has its own pages in

@@ -9,6 +9,9 @@
       "drona_workflow_status_check": {
         "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_status.json#/drona_hidden_workflow_status_check"
       },
+      "drona_workflow_result_check": {
+        "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_status.json#/drona_hidden_workflow_result_check"
+      },
       "drona_slurm_summary": {
         "type": "staticText",
         "useLabel": false,

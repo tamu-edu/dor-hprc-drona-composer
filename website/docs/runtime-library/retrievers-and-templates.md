@@ -41,7 +41,8 @@ The **Returns** column says what kind of element can use it: a *value* for a `hi
 | Retriever | Returns | Purpose |
 |---|---|---|
 | `drona_info_slurmstatus.sh` | value | Status of the selected job: `PENDING`, `RUNNING` or `DONE` |
-| `drona_info_workflow_status.sh` | value | Status of the whole workflow, over all its jobs |
+| `drona_info_workflow_status.sh` | value | Status of the whole workflow, over all its jobs: `PENDING`, `RUNNING` or `DONE` |
+| `drona_info_workflow_result.sh` | value | How a finished workflow ended, from one `sacct` call: `FAILED` (a job failed, timed out, ran out of memory or lost its node), else `CANCELLED`, else `COMPLETED`; `UNKNOWN` without accounting records |
 | `drona_cancelable_jobs.sh` | options | The workflow's jobs that can still be cancelled |
 | `drona_select_nodes.sh` | options | The nodes of a job |
 | `drona_slurm_jobs.sh` | HTML | Job cards with ID, name, run time progress and state; `VIEW=lines` shows every job as one compact row |
