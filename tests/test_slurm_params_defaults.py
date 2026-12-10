@@ -37,10 +37,19 @@ class DefaultsNoteTest(unittest.TestCase):
         _, notes = self.run_params("aces", mem="16G", walltime="01:30")
         self.assertEqual(notes, [])
 
-    def test_fallback_profile_says_the_whole_node(self):
+    def test_fallback_profile_memory_per_core_not_whole_node(self):
         mappings, notes = self.run_params("default")
-        self.assertEqual(mappings["MEM"], "0G")
-        self.assertIn("all the memory of each node", notes[0])
+        self.assertEqual(mappings["MEM"], "16G")          # 8 cores x 2 GB, not --mem=0 (whole node)
+        self.assertIn("Memory not set: the job gets 16G per node", notes[0])
+
+    def test_fallback_profile_total_memory_split_over_nodes(self):
+        mappings, messages = {}, []
+        with mock.patch.object(params, "drona_add_mapping", side_effect=lambda k, v: mappings.__setitem__(k, v)), \
+             mock.patch.object(params, "drona_add_message", side_effect=lambda t, kind: messages.append((kind, t))), \
+             mock.patch.object(params, "_retrieve_cluster_info", return_value=("default", params._load_cluster("default"))):
+            params.retrieve_slurm_params("2", "4", "1", "100G", "none", "", "", "", "")
+        self.assertEqual(mappings["MEM"], "50G")          # --mem is per node: 100 GB total over 2 nodes
+
 
 
 if __name__ == "__main__":
