@@ -963,7 +963,7 @@ A file and directory picker component that allows users to browse and select fil
 - `allowCreateDir=false` (string|boolean, optional) - Whether the browser has a "New folder" button that creates a folder in the directory being browsed ("true" or "false"). The folder is created immediately, not when the workflow runs.
 - `multiple=false` (string|boolean, optional) - When true, each browse adds one more file/directory to a list instead of replacing a single value. The submitted value becomes a colon-joined string of the chosen full paths (e.g. "/scratch/a:/scratch/b"), matching shell $PATH-style lists. Single-select behavior (a plain path string) is unchanged when this is left unset.
 - `defaultLocation` (string, optional) - Default path to show in the input field
-- `defaultPaths` (Object, optional) - Custom paths to show as quick access buttons (key:label, value:path)
+- `defaultPaths` (Object, optional) - Custom paths to show as quick access buttons (key:label, value:path); a path that is not an existing directory on this cluster gets no button
 - `useHPCDefaultPaths=true` (boolean, optional) - Whether to use system default paths
 - `help` (string, optional) - Help text displayed below the input
 

@@ -33,6 +33,8 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
 - Account field of the shared Slurm resources card: the list comes from plain Slurm (`sacctmgr`, new retriever
   `drona_list_accounts.sh`), with the default account first, so environments no longer need their own
   `list_accounts`. The SU balance that HPRC's `list_accounts` showed next to each account is gone.
+- File picker: a `defaultPaths` shortcut whose folder does not exist on this cluster is no longer shown, so
+  environments can list site-specific folders (e.g. example inputs) without a broken button elsewhere.
 
 ### Fixed
 - Forms with several pages: a page without the job name/location field always gets the automatic name and a new

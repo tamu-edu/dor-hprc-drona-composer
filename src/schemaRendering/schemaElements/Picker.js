@@ -32,7 +32,7 @@
  * @property {string|boolean} [allowCreateDir=false] - Whether the browser has a "New folder" button that creates a folder in the directory being browsed ("true" or "false"). The folder is created immediately, not when the workflow runs.
  * @property {string|boolean} [multiple=false] - When true, each browse adds one more file/directory to a list instead of replacing a single value. The submitted value becomes a colon-joined string of the chosen full paths (e.g. "/scratch/a:/scratch/b"), matching shell $PATH-style lists. Single-select behavior (a plain path string) is unchanged when this is left unset.
  * @property {string} [defaultLocation] - Default path to show in the input field
- * @property {Object} [defaultPaths] - Custom paths to show as quick access buttons (key:label, value:path)
+ * @property {Object} [defaultPaths] - Custom paths to show as quick access buttons (key:label, value:path); a path that is not an existing directory on this cluster gets no button
  * @property {boolean} [useHPCDefaultPaths=true] - Whether to use system default paths
  * @property {string} [help] - Help text displayed below the input
  */
