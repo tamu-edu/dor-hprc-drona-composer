@@ -13,51 +13,18 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
 
 ## [Unreleased]
 
-### Added
-- Ctrl+Enter in the preview opens the workflow in Manage after a successful run.
-- `login_host` in `config.yml` (optional): a login node where environments may run small tasks over ssh instead of a
-  job, passed on as `DRONA_LOGIN_HOST`. `setup.sh` takes it from the Open OnDemand cluster config, or asks.
-- Environments can rename the **Open in Manage** button per page, or leave it out (`manage` in `buttonLabels`,
-  environment API 2.2).
-- Intel PVC monitoring: the form card `drona_monitoring_pvc.json` and the map reference `drona_pvc_monitor` record
-  utilization and memory of the job's PVCs, shown in the GPU chart.
-- File picker: **New folder** button in the browser, for pickers with `allowCreateDir: "true"` (environment API 2.2).
-- Workflow result: `drona_workflow_result` says how a finished workflow ended (`COMPLETED`, `FAILED`, `CANCELLED`),
-  read once from `sacct` when the workflow status turns `DONE` (new retriever `drona_info_workflow_result.sh`, part of
-  the JOBS panel). The workflow status itself still ends at `DONE`.
-- `db_access/drona_workflow.py`: a workflow's jobs, directory or record for environment scripts, so they no longer
-  parse the database record themselves.
-- Environment API 2.3: the workflow result and helper above, and the shared account and GPU lists.
-
-### Changed
-- Recreate opens the page that was saved with the run when an environment has its own pages in
-  `drona_create_manage_mode` (e.g. "inference"); Create/Manage environments open Create as before.
-- Monitoring files have the run ID in their name, one file per run and node: `cpu_<run ID>_<node>.jsonl` and
-  `accelerator_<run ID>_<node>.csv` (GPUs and PVCs) in `drona_monitoring/`. Runs with the old names keep their charts;
-  scripts of your own that read these files need the new names.
-- Charts: CPU, GPU, PVC and IPU are in capitals in automatic labels.
-- Account field of the shared Slurm resources card: the list comes from plain Slurm (`sacctmgr`, new retriever
-  `drona_list_accounts.sh`), with the default account first, so environments no longer need their own
-  `list_accounts`. The SU balance that HPRC's `list_accounts` showed next to each account is gone.
-- File picker: a `defaultPaths` shortcut whose folder does not exist on this cluster is no longer shown, so
-  environments can list site-specific folders (e.g. example inputs) without a broken button elsewhere.
-
-### Fixed
-- Forms with several pages: a page without the job name/location field always gets the automatic name and a new
-  directory in the runs folder, also when a name or location was entered on another page. That page keeps what was
-  entered; a picked location was lost when its page was left.
-- Rerun keeps the form values of the original run. Lists of runs showed empty columns for a rerun, and Recreate opened
-  a mostly empty form.
-- Monitoring charts no longer mix runs that used the same directory.
-
-## [2.2.0] - 2026-12-03
+## [2.2.0] - 2026-12-12
 
 A friendlier Create and Manage page: Generate & run in one step, keyboard shortcuts, a Manage page that opens
 on the job that is running and explains pending and failed jobs, and per-monitor sampling for CPU and GPU
-monitoring. Environments get environment API 2.1 (new form elements and shared job cards); the pre-2.0 path
-aliases are gone, so environments must use the 2.0 paths (all `drona-v2` environments do).
-No configuration changes are needed. A git clone needs `npm ci` once for the new `markdown-it` dependency
-(`setup.sh` does this).
+monitoring, now also for Intel PVCs. Environments get environment API 2.3 (new form elements, shared job cards,
+account and GPU lists, the workflow result); the pre-2.0 path aliases are gone, so environments must use the 2.0
+paths (all `drona-v2` environments do).
+
+**Upgrading:** GPU dropdowns now come from a site file. Run `setup.sh`, or set `site_dir` in `config.yml` and run
+`scripts/site/slurm/generate_slurm_gpu_types.py` (docs: Installation, "Site files"); without it the shared
+**Accelerator** field lists no GPUs. `login_host` is optional. A git clone needs `npm ci` once for the new
+`markdown-it` dependency (`setup.sh` does this).
 
 ### Added
 - Generate & run: the Generate button has a ▾ menu with "Generate" and "<label> & run"; the big part always
@@ -86,6 +53,23 @@ No configuration changes are needed. A git clone needs `npm ci` once for the new
 - Shared retrievers `drona_module_versions.sh` and `drona_gpu_availability.sh` (plain Slurm), and admin scripts
   in `runtime_support/configuration/` (`generate_module_versions.py`).
 - Docs: guidelines for environment authors, "The Manage Page", "Admin Scripts".
+- Ctrl+Enter in the preview opens the workflow in Manage after a successful run.
+- `login_host` in `config.yml` (optional): a login node where environments may run small tasks over ssh instead of a
+  job, passed on as `DRONA_LOGIN_HOST`. `setup.sh` takes it from the Open OnDemand cluster config, or asks.
+- Environments can rename the **Open in Manage** button per page, or leave it out (`manage` in `buttonLabels`,
+  environment API 2.2).
+- Intel PVC monitoring: the form card `drona_monitoring_pvc.json` and the map reference `drona_pvc_monitor` record
+  utilization and memory of the job's PVCs, shown in the GPU chart.
+- File picker: **New folder** button in the browser, for pickers with `allowCreateDir: "true"` (environment API 2.2).
+- Workflow result: `drona_workflow_result` says how a finished workflow ended (`COMPLETED`, `FAILED`, `CANCELLED`),
+  read once from `sacct` when the workflow status turns `DONE` (new retriever `drona_info_workflow_result.sh`, part of
+  the JOBS panel). The workflow status itself still ends at `DONE`.
+- `db_access/drona_workflow.py`: a workflow's jobs, directory or record for environment scripts, so they no longer
+  parse the database record themselves.
+- Environment API 2.3: the workflow result and helper above, and the shared account and GPU lists.
+- GPU dropdowns from a site file: `setup.sh` asks Slurm (`sinfo`) which GPU types exist and writes
+  `<site_dir>/<cluster>/slurm_gpu_types.json` (new optional `site_dir` in `config.yml`). The shared resources card and
+  environments use it (`drona_slurm_gpu_types.sh`), so environments no longer need their own `retrieve_gpus`.
 
 ### Changed
 - Preview: the output is a panel under the files with a one-line status (Ready, where Run writes the files)
@@ -105,6 +89,17 @@ No configuration changes are needed. A git clone needs `npm ci` once for the new
   Conditions on a checkbox should test empty / non-empty: `!name.` (ticked), `name.` (not ticked).
 - Report cards keep the sections a user opened or closed when they refresh.
 - Hidden fields filled by a retriever drop trailing whitespace.
+- Recreate opens the page that was saved with the run when an environment has its own pages in
+  `drona_create_manage_mode` (e.g. "inference"); Create/Manage environments open Create as before.
+- Monitoring files have the run ID in their name, one file per run and node: `cpu_<run ID>_<node>.jsonl` and
+  `accelerator_<run ID>_<node>.csv` (GPUs and PVCs) in `drona_monitoring/`. Runs with the old names keep their charts;
+  scripts of your own that read these files need the new names.
+- Charts: CPU, GPU, PVC and IPU are in capitals in automatic labels.
+- Account field of the shared Slurm resources card: the list comes from plain Slurm (`sacctmgr`, new retriever
+  `drona_list_accounts.sh`), with the default account first, so environments no longer need their own
+  `list_accounts`. The SU balance that HPRC's `list_accounts` showed next to each account is gone.
+- File picker: a `defaultPaths` shortcut whose folder does not exist on this cluster is no longer shown, so
+  environments can list site-specific folders (e.g. example inputs) without a broken button elsewhere.
 
 ### Removed
 - Pre-2.0 path aliases (`runtime_support/aliases.json`, the `driver_scripts/drona_wf_driver_sbatch` symlink) and
@@ -120,6 +115,14 @@ No configuration changes are needed. A git clone needs `npm ci` once for the new
   1-core jobs.
 - CPU monitor: the percentage is relative to the job's CPUs on the node (was the monitor step's CPUs, which
   could show 100 % for a job using 42 %); the monitor steps use one CPU each.
+- Forms with several pages: a page without the job name/location field always gets the automatic name and a new
+  directory in the runs folder, also when a name or location was entered on another page. That page keeps what was
+  entered; a picked location was lost when its page was left.
+- Rerun keeps the form values of the original run. Lists of runs showed empty columns for a rerun, and Recreate opened
+  a mostly empty form.
+- Monitoring charts no longer mix runs that used the same directory.
+- Clusters without their own profile: a job with memory left empty asks for 2 GB per core instead of all the memory of
+  each node, and a given memory is split over the nodes.
 
 ### Development
 - CI runs the Python tests (Python 3.8 and 3.13); Dependabot opens monthly update PRs against `hprc-dev`;
@@ -567,7 +570,8 @@ The state of `master` as of PR #276. Highlights from 2025-11 to 2026-08:
   integration and resubmit.
 - Cluster auto-detection, Lustre quota, a quota request flow with validation, and cluster stats charts.
 
-[Unreleased]: https://github.com/tamu-edu/dor-hprc-drona-composer/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/tamu-edu/dor-hprc-drona-composer/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/tamu-edu/dor-hprc-drona-composer/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/tamu-edu/dor-hprc-drona-composer/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/tamu-edu/dor-hprc-drona-composer/compare/7115269...v2.0.0
 [1.0.0]: https://github.com/tamu-edu/dor-hprc-drona-composer/tree/7115269

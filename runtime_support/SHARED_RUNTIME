@@ -16,5 +16,6 @@ configuration
 job_helpers
 db_access/__init__.py
 db_access/drona_db_retriever.py
+db_access/drona_workflow.py
 db_access/migrate_history.py
 schedulers/slurm/drona_wf_driver_sbatch
