@@ -52,6 +52,7 @@ Reach for a builtin when a retriever is *only* a fixed-shape `job_history` looku
 |---|---|---|
 | drona_info_slurmstatus.sh | value | Status of the selected job: PENDING, RUNNING or DONE (`drona_status`). |
 | drona_info_workflow_status.sh | value | Status of the whole workflow over all its jobs (`drona_workflow_status`). |
+| drona_info_workflow_result.sh | value | How a finished workflow ended (`drona_workflow_result`): COMPLETED, FAILED, CANCELLED or UNKNOWN. |
 | drona_cancelable_jobs.sh | options | The workflow's jobs that can still be cancelled (cancel checkbox group). |
 | drona_select_nodes.sh | options | Nodes of a job (squeue, sacct for finished jobs; scontrol expands the list) for the node picker. |
 | drona_slurm_jobs.sh | HTML | Job cards: ID, name, walltime progress, state. Template `slurm-jobs-template.html`. `VIEW=lines`: every job as one compact, aligned row (an overall line first with 2+ jobs); `SINGLE_LINE=yes`: the same, only with exactly one job. A running job above 90 % of its time limit is shown in amber. |
@@ -63,6 +64,7 @@ Reach for a builtin when a retriever is *only* a fixed-shape `job_history` looku
 | drona_slurm_pending.sh | HTML | Why a pending job waits: reason in plain language + hint, estimated start (backfill), queue position among competing jobs in the partition, priority factors (sprio), requested resources, overlapping MAINT reservations. Params `JOBID` (or first of `JOBS`). Empty output when the job is not pending. |
 | drona_slurm_outcome.sh | HTML | How a finished job ended: outcome + hint, exit code explained, failed steps, first error line from its own log (first 64 KB + last 1 MB), queue/run time, workflow jobs blocked by it. Params `JOBID` (or first of `JOBS`), `JOBS`. Fetch once. |
 | drona_slurm_processes.sh | HTML | The user's processes on one node (srun --overlap inside the job, else ssh). Template `slurm-processes-template.html`. |
+| drona_list_accounts.sh | options | Slurm accounts the user can charge on this cluster (`sacctmgr` associations, limited to Slurm's ClusterName), default account first and labelled "(default)". Prints `[]` without Slurm accounting. Used by the Account field of `drona_slurm_resources.json`. |
 | drona_reservations.sh | options | Reservations the user can use, active first, then upcoming. |
 | drona_gpu_availability.sh | JSON | GPUs free now per GRES type, from `sinfo`: `{"types": [{"type", "nodes", "gpus_per_node", "free": {GPUs free per node: node count}, "stranded"}]}`. Counts usable nodes only (idle/mix, not planned, reserved, drained; with free CPUs and memory) in the user's partitions. Environments render it themselves (LAMMPS `gputable.py`). |
 | drona_reservation_gpus.sh | options | Accelerators (incl. MIG slices) and partitions on a reservation's nodes. |

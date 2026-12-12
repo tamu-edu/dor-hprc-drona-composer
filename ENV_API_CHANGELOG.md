@@ -20,12 +20,36 @@ Without `requires_drona` an environment is treated as compatible. Drona refuses 
 requirement doesn't match, shows it disabled in the Import dialog, and shows a warning when an already
 installed environment is opened.
 
+## 2.3
+
+Added:
+
+- Workflow result: hidden form part `drona_hidden_workflow_result_check` (`drona_info_status.json`) with retriever
+  `drona_info_workflow_result.sh` sets `drona_workflow_result` to `COMPLETED`, `FAILED`, `CANCELLED` or `UNKNOWN` once
+  `drona_workflow_status` is `DONE`. The JOBS panel (`drona_slurmPanel`) includes it. `drona_workflow_status` keeps
+  its values, so existing conditions on `DONE` still work.
+- `db_access/drona_workflow.py`: a workflow's jobs, directory or record, from the shell (`jobs`, `jobs-json`,
+  `location`, `record`) or Python (`workflow_jobs`, `workflow_job_ids`, `workflow_location`, `workflow_record`).
+- Account field of the shared Slurm resources card from plain Slurm (`drona_list_accounts.sh`): environments no
+  longer ship their own `list_accounts`.
+- GPU dropdowns from the site's GPU list (`drona_slurm_gpu_types.sh`, filtered per environment with
+  `retrieverParams`): environments no longer ship their own `retrieve_gpus`.
+- `defaultPaths` (`picker`): a shortcut whose folder does not exist on this cluster is left out, so environments
+  can list site-specific folders.
+
+An environment that relies on any of these needs `requires_drona: ">=2.3"`.
+
 ## 2.2
 
 Added:
 
 - `manage` in `buttonLabels`: text of the button that opens the workflow in Manage after a successful run, or
   `false` for no button. Left out: "Open in Manage". An older Drona ignores it.
+
+- Intel PVC monitoring: form card `drona_monitoring_pvc.json`, map reference `drona_pvc_monitor`, functions
+  `retrieve_pvc_monitor_start/stop`. An environment that uses them needs `requires_drona: ">=2.2"`.
+- `allowCreateDir` (`picker`): `"true"` adds a **New folder** button to the browser. Off by default. An older Drona
+  ignores it.
 
 ## 2.1
 

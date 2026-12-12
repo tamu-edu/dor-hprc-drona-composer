@@ -19,8 +19,15 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
   job, passed on as `DRONA_LOGIN_HOST`. `setup.sh` takes it from the Open OnDemand cluster config, or asks.
 - Environments can rename the **Open in Manage** button per page, or leave it out (`manage` in `buttonLabels`,
   environment API 2.2).
-- Intel PVC monitoring: the form card `drona_monitoring_pvc.json` records utilization and memory of the job's PVCs,
-  shown in the GPU chart.
+- Intel PVC monitoring: the form card `drona_monitoring_pvc.json` and the map reference `drona_pvc_monitor` record
+  utilization and memory of the job's PVCs, shown in the GPU chart.
+- File picker: **New folder** button in the browser, for pickers with `allowCreateDir: "true"` (environment API 2.2).
+- Workflow result: `drona_workflow_result` says how a finished workflow ended (`COMPLETED`, `FAILED`, `CANCELLED`),
+  read once from `sacct` when the workflow status turns `DONE` (new retriever `drona_info_workflow_result.sh`, part of
+  the JOBS panel). The workflow status itself still ends at `DONE`.
+- `db_access/drona_workflow.py`: a workflow's jobs, directory or record for environment scripts, so they no longer
+  parse the database record themselves.
+- Environment API 2.3: the workflow result and helper above, and the shared account and GPU lists.
 
 ### Changed
 - Recreate opens the page that was saved with the run when an environment has its own pages in
@@ -29,6 +36,11 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
   `accelerator_<run ID>_<node>.csv` (GPUs and PVCs) in `drona_monitoring/`. Runs with the old names keep their charts;
   scripts of your own that read these files need the new names.
 - Charts: CPU, GPU, PVC and IPU are in capitals in automatic labels.
+- Account field of the shared Slurm resources card: the list comes from plain Slurm (`sacctmgr`, new retriever
+  `drona_list_accounts.sh`), with the default account first, so environments no longer need their own
+  `list_accounts`. The SU balance that HPRC's `list_accounts` showed next to each account is gone.
+- File picker: a `defaultPaths` shortcut whose folder does not exist on this cluster is no longer shown, so
+  environments can list site-specific folders (e.g. example inputs) without a broken button elsewhere.
 
 ### Fixed
 - Forms with several pages: a page without the job name/location field always gets the automatic name and a new

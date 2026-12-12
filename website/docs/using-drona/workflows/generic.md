@@ -55,13 +55,12 @@ When you check the "Advanced task options" box, additional fields become availab
 ### GPU Configuration
 
 - **Accelerator** and **Number of accelerators** — Select the GPU (or other accelerator) type if your job uses one, and how many. You must configure the appropriate environment in your job script to use it.
-- **Number of GPUs** — Specify how many GPU accelerators you need (only relevant if you selected a specific accelerator type).
 
 ### Resource Allocation
 
 - **Memory (total)** — Optionally specify the total memory your job needs in GB. Be conservative and request more rather than less. If your job exceeds the requested memory, it will be killed immediately. If not specified, the cluster sets it from the number of cores; Generate then shows the value in a note.
 - **Run time** — Optionally specify your estimated job duration. The composer defaults to 2 hours if not provided (Generate shows a note). Jobs exceeding the requested wall time are killed immediately with loss of intermediate results.
-- **Account** — Optionally select a different project account than your default. This is useful if you have multiple accounts and want to charge the job to a specific one.
+- **Account** — Optionally select a different project account than your default. This is useful if you have multiple accounts and want to charge the job to a specific one. Your default account is listed first and marked (default); leaving the field empty also charges it.
 - **Extra Slurm options** — Advanced field for specifying additional SLURM flags (e.g., `--exclusive`, `--reservation=NAME`). Only use this if you're familiar with SLURM options.
 
 
@@ -115,7 +114,7 @@ When you check the "Advanced task options" box, additional fields become availab
 **GPU-Accelerated Job:**
 - Tasks: 1
 - CPUs per task: 4
-- GPU accelerator: Select appropriate type (e.g., NVIDIA A100)
-- Number of GPUs: 1 or more
+- Accelerator: Select appropriate type (e.g., NVIDIA A100)
+- Number of accelerators: 1 or more
 - Memory: 32 GB
 - Job script: Your GPU code with environment setup for the selected accelerator

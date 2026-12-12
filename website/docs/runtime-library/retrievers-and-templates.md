@@ -41,7 +41,8 @@ The **Returns** column says what kind of element can use it: a *value* for a `hi
 | Retriever | Returns | Purpose |
 |---|---|---|
 | `drona_info_slurmstatus.sh` | value | Status of the selected job: `PENDING`, `RUNNING` or `DONE` |
-| `drona_info_workflow_status.sh` | value | Status of the whole workflow, over all its jobs |
+| `drona_info_workflow_status.sh` | value | Status of the whole workflow, over all its jobs: `PENDING`, `RUNNING` or `DONE` |
+| `drona_info_workflow_result.sh` | value | How a finished workflow ended, from one `sacct` call: `FAILED` (a job failed, timed out, ran out of memory or lost its node), else `CANCELLED`, else `COMPLETED`; `UNKNOWN` without accounting records |
 | `drona_cancelable_jobs.sh` | options | The workflow's jobs that can still be cancelled |
 | `drona_select_nodes.sh` | options | The nodes of a job |
 | `drona_slurm_jobs.sh` | HTML | Job cards with ID, name, run time progress and state; `VIEW=lines` shows every job as one compact row |
@@ -50,6 +51,7 @@ The **Returns** column says what kind of element can use it: a *value* for a `hi
 | `drona_slurm_sstat.sh` | HTML | Live usage of a running job |
 | `drona_slurm_efficiency.sh` | HTML | CPU and memory efficiency of finished jobs, from one `sacct` call (`VIEW=compact` adds a "Next run" hint; with `JOB_DIR` it also warns when the CPU chart disagrees with the efficiency). The old name `drona_slurm_seff.sh` still works but is deprecated |
 | `drona_slurm_processes.sh` | HTML | The user's processes on one node of the job |
+| `drona_list_accounts.sh` | options | The Slurm accounts the user can charge on this cluster, from `sacctmgr`, default account first. Used by the Account field of the shared Slurm resources card |
 | `drona_reservations.sh` | options | Reservations the user can use, active ones first |
 | `drona_reservation_gpus.sh` | options | GPUs and partitions on a reservation's nodes |
 | `drona_reservation_summary.sh` | HTML | A one-line summary of the reservation choices, with warnings |

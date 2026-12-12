@@ -1,5 +1,5 @@
 {
-  "_comment": "The MONITORING card of drona_monitoring.json plus the PVC monitor, for environments whose jobs can run on Intel PVC. Use it instead of that card; map.json calls retrieve_pvc_monitor_start/stop($drona_gpu, $drona_pvc_monitor).",
+  "_comment": "The MONITORING card of drona_monitoring.json plus the PVC monitor, for environments whose jobs can run on Intel PVC. Use it instead of that card; map.json includes drona_pvc_monitor.",
   "drona_monitoringCollapse": {
     "type": "collapsibleRowContainer",
     "title": "MONITORING",

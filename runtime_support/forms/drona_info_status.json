@@ -27,5 +27,19 @@
       "JOBS": "$drona_info_jobs"
     },
     "retriever": "drona_info_workflow_status.sh"
+  },
+  "drona_hidden_workflow_result_check": {
+    "type": "hidden",
+    "name": "drona_workflow_result",
+    "label": "Workflow result",
+    "failureNotice": "Workflow result cannot be read right now",
+    "isDynamic": true,
+    "condition": "!drona_info_jobs. && drona_workflow_status.DONE",
+    "refreshInterval": "60",
+    "refreshWhile": "drona_workflow_result.UNKNOWN",
+    "retrieverParams": {
+      "JOBS": "$drona_info_jobs"
+    },
+    "retriever": "drona_info_workflow_result.sh"
   }
 }

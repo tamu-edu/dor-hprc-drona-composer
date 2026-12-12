@@ -29,9 +29,10 @@
  * @property {string|boolean} [showFiles="false"] - Whether to show files in directory listings ("true" or "false")
  * @property {string} [allowedFileTypes] - Comma-separated list of file extensions to allow (e.g. "csv,txt,json"); non-matching files are hidden from the browser. Leading dots are optional, matching is case-insensitive, and directories are always shown regardless of this filter.
  * @property {string|boolean} [showHidden=true] - Whether to include dot-prefixed hidden files and directories (e.g. ".git", ".config") in the browser listing ("true" or "false")
+ * @property {string|boolean} [allowCreateDir=false] - Whether the browser has a "New folder" button that creates a folder in the directory being browsed ("true" or "false"). The folder is created immediately, not when the workflow runs.
  * @property {string|boolean} [multiple=false] - When true, each browse adds one more file/directory to a list instead of replacing a single value. The submitted value becomes a colon-joined string of the chosen full paths (e.g. "/scratch/a:/scratch/b"), matching shell $PATH-style lists. Single-select behavior (a plain path string) is unchanged when this is left unset.
  * @property {string} [defaultLocation] - Default path to show in the input field
- * @property {Object} [defaultPaths] - Custom paths to show as quick access buttons (key:label, value:path)
+ * @property {Object} [defaultPaths] - Custom paths to show as quick access buttons (key:label, value:path); a path that is not an existing directory on this cluster gets no button
  * @property {boolean} [useHPCDefaultPaths=true] - Whether to use system default paths
  * @property {string} [help] - Help text displayed below the input
  */
@@ -52,6 +53,12 @@ const S = {
   quickAccessBtn: M.pillBtn(false),
   breadcrumb: M.bar,
   crumbBtn: M.crumbBtn,
+  newFolderBtn: (disabled) => ({
+    ...M.pillBtn(false), marginLeft: "auto",
+    ...(disabled && { color: COLORS.muted, borderColor: COLORS.disabled, cursor: "default" }),
+  }),
+  newFolderRow: { display: "flex", alignItems: "center", gap: "8px", marginBottom: "10px" },
+  newFolderInput: { ...M.textInput, flex: 1, width: "auto", minWidth: 0 },
   fileList: M.list,
   entry: M.row,
   entryIcon: (isDir) => ({
@@ -145,11 +152,18 @@ function Picker(props) {
   const [browseError, setBrowseError] = useState(null);
   const [truncated, setTruncated] = useState(false);
   const [multiValues, setMultiValues] = useState([]);
+  // Name being typed for a new folder; null = the name box is closed
+  const [newFolderName, setNewFolderName] = useState(null);
+  const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState(null);
 
   const remoteInput = useRef(null);
   const inputRef = useRef(null);
   const abortControllerRef = useRef(null);
   const dirCacheRef = useRef(new Map());
+  const newFolderInputRef = useRef(null);
+  // Counts navigations, so a slow "create folder" doesn't pull the user back
+  const navigationRef = useRef(0);
 
   useEffect(() => {
     let currentFile = remoteInput.current.files[0];
@@ -206,6 +220,8 @@ function Picker(props) {
   // before starting a new one, so a fast double-click can't let a stale
   // response overwrite a newer one.
   function navigateTo(path) {
+    navigationRef.current += 1;
+    closeNewFolder();
     setCurrentPath(path);
     setSelectedFilePath(null);
     setBrowseError(null);
@@ -268,6 +284,62 @@ function Picker(props) {
         }
       });
   }
+
+  function closeNewFolder() {
+    setNewFolderName(null);
+    setCreateError(null);
+  }
+
+  function createFolder() {
+    const name = (newFolderName || "").trim();
+    if (!name || isCreating) return;
+    // With a file selected, currentPath is the file: use its directory
+    const parent = selectedFilePath
+      ? selectedFilePath.slice(0, selectedFilePath.lastIndexOf("/")) || "/"
+      : currentPath;
+    const navigation = navigationRef.current;
+
+    setIsCreating(true);
+    setCreateError(null);
+    fetch(document.dashboard_url + "/jobs/composer/create_directory", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ parent, name }),
+    })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.path) {
+          throw new Error(data.error || `Failed to create the folder (${response.status})`);
+        }
+        // The cached listings don't have the new folder
+        dirCacheRef.current.clear();
+        if (navigationRef.current === navigation) navigateTo(data.path);
+      })
+      .catch((err) => {
+        if (navigationRef.current === navigation) {
+          setCreateError(err.message || "Failed to create the folder");
+        }
+      })
+      .finally(() => setIsCreating(false));
+  }
+
+  // Esc closes the name box only. Bootstrap closes the whole modal on Esc with a
+  // listener on the modal element, which runs before React's own handlers, so
+  // this has to be a native listener on the input.
+  const isNamingFolder = newFolderName !== null;
+  useEffect(() => {
+    const input = newFolderInputRef.current;
+    if (!isNamingFolder || !input) return undefined;
+    input.focus();
+    function onKeyDown(event) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeNewFolder();
+    }
+    input.addEventListener("keydown", onKeyDown);
+    return () => input.removeEventListener("keydown", onKeyDown);
+  }, [isNamingFolder]);
 
   function handleMainClick(event) {
     navigateTo(event.target.value);
@@ -365,6 +437,7 @@ function Picker(props) {
   // explicitly set to "false".
   const isShowHidden = props.showHidden === undefined || props.showHidden === null
     || props.showHidden.toString().toLowerCase() !== "false";
+  const isAllowCreateDir = Boolean(props.allowCreateDir) && props.allowCreateDir.toString().toLowerCase() === "true";
   const isMultiple = Boolean(props.multiple) && props.multiple.toString().toLowerCase() === "true";
   const showRemoteLabel = props.remoteLabel ? true : false;
 
@@ -401,6 +474,7 @@ function Picker(props) {
   function handleMainButtonClick() {
     if (props.disableChange) return;
     if (pickerMode === "local") {
+      closeNewFolder();
       const modalEl = document.getElementById("local-file-picker-modal-" + props.name);
       if (modalEl && window.$) window.$(modalEl).modal("show");
     } else {
@@ -628,6 +702,55 @@ function Picker(props) {
                         </button>
                       </React.Fragment>
                     ))}
+                    {isAllowCreateDir && (
+                      <button
+                        type="button"
+                        style={S.newFolderBtn(isLoading || isNamingFolder || !!browseError)}
+                        disabled={isLoading || isNamingFolder || !!browseError}
+                        onClick={() => setNewFolderName("")}
+                      >
+                        New folder
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {isNamingFolder && (
+                  <div style={S.newFolderRow}>
+                    <i className="fas fa-folder" style={S.entryIcon(true)} aria-hidden="true"></i>
+                    {/* No name attribute: this is not a form field */}
+                    <input
+                      type="text"
+                      ref={newFolderInputRef}
+                      aria-label="New folder name"
+                      placeholder="Folder name"
+                      autoComplete="off"
+                      style={S.newFolderInput}
+                      value={newFolderName}
+                      readOnly={isCreating}
+                      onChange={(e) => setNewFolderName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key !== "Enter") return;
+                        e.preventDefault(); // don't submit the form
+                        createFolder();
+                      }}
+                    />
+                    <button type="button" style={S.cancelBtn} onClick={closeNewFolder} disabled={isCreating}>
+                      Discard
+                    </button>
+                    <button
+                      type="button"
+                      style={S.selectBtn(isCreating || !newFolderName.trim())}
+                      disabled={isCreating || !newFolderName.trim()}
+                      onClick={createFolder}
+                    >
+                      {isCreating ? "Creating\u2026" : "Create"}
+                    </button>
+                  </div>
+                )}
+                {createError && (
+                  <div className="alert alert-danger py-1 px-2" role="alert" style={M.inlineAlert}>
+                    {createError}
                   </div>
                 )}
 

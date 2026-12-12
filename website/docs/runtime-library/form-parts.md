@@ -42,6 +42,7 @@ These are [`hidden`](../frontend/form-components#hidden) elements: they don't sh
 | Workflow directory | `drona_info_jobdir.json` → `drona_hidden_jobdir_path` | The workflow's directory, in `drona_job_dir` |
 | Job status (**Slurm**) | `drona_info_status.json` → `drona_hidden_selected_job_status_check` | `PENDING`, `RUNNING` or `DONE`, in `drona_status` |
 | Workflow status (**Slurm**) | `drona_info_status.json` → `drona_hidden_workflow_status_check` | Status over all the workflow's jobs, in `drona_workflow_status` |
+| Workflow result (**Slurm**) | `drona_info_status.json` → `drona_hidden_workflow_result_check` | How a finished workflow ended, in `drona_workflow_result`: `COMPLETED`, `FAILED`, `CANCELLED` or `UNKNOWN`. Read once `drona_workflow_status` is `DONE`, which it stays. Already part of the JOBS panel (`drona_slurmPanel`) |
 
 ### Showing and Acting on the Workflow
 

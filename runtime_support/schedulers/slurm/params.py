@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Slurm resource parameters for map.json: form fields -> TASKS/NODES/CPUS/MEM/TIME/PARTITION/EXTRA
 mappings, checked against the cluster profile in clusters/<cluster>.py. Re-exported by
-drona_runtime_utils (retrieve_slurm_params, drona_cluster_name, cluster_max_cores, ...)."""
+drona_runtime_utils (retrieve_slurm_params, drona_cluster_name, cluster_max_cores, drona_slurm_gpu_types, ...)."""
 
 import functools
 import importlib.util
@@ -52,6 +52,15 @@ def cluster_max_cores():
     """Cores per node of the current cluster (maxcpunode in its clusters/ module), or None if unknown."""
     _, cluster_module = _retrieve_cluster_info()
     return getattr(cluster_module, "maxcpunode", None)
+
+
+def drona_slurm_gpu_types():
+    """GPU types of this cluster from the site file (<site_dir>/<cluster>/slurm_gpu_types.json, see
+    gpu_types.py): a list of dicts with value, label, vendor, partitions, ...; [] without a usable file."""
+    try:
+        return drona_scheduler.load("gpu_types", "slurm").read(drona_cluster_name())
+    except (OSError, ValueError, TypeError):
+        return []
 
 
 def retrieve_slurm_params(nodes, tasks, cpus, mem, gpu, numgpu, walltime, account, extra, mapping_filter=None):

@@ -308,7 +308,9 @@ def get_main_paths_route():
             custom_paths = json.loads(default_paths)
             for key, path in custom_paths.items():
                 expanded_path = os.path.expandvars(path)
-                paths[key] = expanded_path
+                # A site-specific folder that this cluster does not have gets no button
+                if os.path.isdir(expanded_path):
+                    paths[key] = expanded_path
         except Exception as e:
             raise APIError(
                 "Failed to handle paths",

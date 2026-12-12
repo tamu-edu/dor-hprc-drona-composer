@@ -43,9 +43,10 @@
           "drona_gpuDropdown": {
             "type": "dynamicSelect",
             "label": "Accelerator",
-            "help": "A GPU or other accelerator, only if your code uses it. The job script may need extra setup (modules) for it.",
+            "help": "A GPU or other accelerator, only if your code uses it. The job script may need extra setup (modules) for it. \"Any NVIDIA GPU\" starts on whichever NVIDIA type is free first.",
             "name": "drona_gpu",
-            "retriever": "retrieve_gpus",
+            "retriever": "drona_slurm_gpu_types.sh",
+            "retrieverParams": { "ANY_LABEL": "Any NVIDIA GPU", "VENDORS": "nvidia,amd,intel" },
             "hideWhenSingle": true
           },
 
@@ -87,7 +88,7 @@
             "label": "Account",
             "help": "The project account to charge. Empty: your default account.",
             "name": "drona_account",
-            "retriever": "list_accounts"
+            "retriever": "drona_list_accounts.sh"
           },
 
           "drona_extraText": {
