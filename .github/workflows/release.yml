@@ -46,13 +46,14 @@ jobs:
       # git archive takes tracked files only, so config.yml, .env, .venv and node_modules can never
       # end up in the package. Development-only paths are excluded here (not with export-ignore in
       # .gitattributes, which would also strip GitHub's own "Source code" downloads).
+      # scripts/site/ stays in: setup.sh runs it to write the site files (GPU types).
       - name: Package
         run: |
           VERSION="${TAG#v}"
           ASSET="drona-workflow-engine-${VERSION}-prebuilt.tar.gz"
           mkdir -p "pkg/$APP_DIR"
           git archive HEAD -- . \
-            ':!website' ':!tests' ':!.github' ':!scripts' \
+            ':!website' ':!tests' ':!.github' ':!scripts/*.js' ':!scripts/build-shared-runtime.sh' \
             ':!jest.config.js' ':!jest.yamlTransform.js' ':!jsdoc.conf.json' ':!appverse.yml' \
             | tar -x -C "pkg/$APP_DIR"
           cp -r static/dist "pkg/$APP_DIR/static/dist"
