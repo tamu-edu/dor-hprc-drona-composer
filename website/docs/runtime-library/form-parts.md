@@ -21,10 +21,11 @@ Many parts set fixed field names, such as `drona_memory` or `drona_job_dir`, tha
 | Part | File → key | What it adds |
 |---|---|---|
 | Create/Manage switch | `drona_create_manage-table.json` → its three containers (whole file) | The **Create** and **Manage** buttons, and in Manage mode a table of the environment's workflows. Loads `schemas/create.schema.json` or `schemas/manage.schema.json` from the environment. Mode in `drona_create_manage_mode`, selected workflow in `drona_create_manage_allworkflows`. `drona_create_manage.json` is the same with a dropdown instead of a table. |
-| Job name and location | `drona_job_destination.json` → `drona_runDestinationFinal` | A [`jobNameLocation`](../frontend/form-components#jobnamelocation) element: workflow name and directory, with defaults when left empty. |
-| Resources (**Slurm**) | `drona_slurm_resources.json` → `drona_slurmCollapse` | Nodes, tasks, CPUs, GPU type and count, memory, run time, account and extra options, in a collapsible section. Pair it with the [`drona_slurm_params`](./maps-and-functions.md#map-references) map entry, which checks the values against the cluster. `drona_ContainerTraining` adds reservation choices. |
+| Job name and location | `drona_job_destination.json` → `drona_runDestinationFinal` | A [`jobNameLocation`](../frontend/form-components#jobnamelocation) element: workflow name and directory, with defaults when left empty. Leave it out of pages where users need not choose, such as a download: they get the same defaults. |
+| Resources (**Slurm**) | `drona_slurm_resources.json` → `drona_slurmCollapse` | Nodes, tasks, CPUs, GPU type and count, memory, run time, account and extra options, in a collapsible card titled RESOURCES, with a summary line of the current settings when folded. Pair it with the [`drona_slurm_params`](./maps-and-functions.md#map-references) map entry, which checks the values against the cluster. `drona_ContainerTraining` adds reservation choices. |
 | Module picker | `drona_module_picker.json` → `drona_Modules` | Searchable software module selection. Set `module_db_root` next to the `$ref` (see [Module](../frontend/form-components#module)). |
-| Resource monitoring | `drona_monitoring.json` → `drona_monitoringCollapse` | Checkboxes to record CPU and GPU usage while the job runs (`drona_cpu_monitor`, `drona_gpu_monitor`). Pair with the monitoring map entries; the Manage page shows the results as charts. |
+| Resource monitoring | `drona_monitoring.json` → `drona_monitoringCollapse` | Two dropdowns, CPU monitor (`drona_cpu_monitor`) and GPU monitor (`drona_gpu_monitor`), each Off (default, empty value) or a sample interval of 5, 10, 30 or 60 s, in a folded MONITORING card with a summary line. Pair with the monitoring map entries; the Manage page shows the results as charts. |
+| Resource monitoring with PVC | `drona_monitoring_pvc.json` → `drona_monitoringCollapse` | The same card plus PVC monitor (`drona_pvc_monitor`), shown when the accelerator is `pvc`. Use it instead of the one above if your jobs can run on Intel PVC |
 | Import and upload | `drona_import_upload.json` → `drona_ImportUpload` | A picker to import an existing script from the cluster, and an uploader for files from the user's computer. |
 
 ## Manage Page
@@ -41,6 +42,7 @@ These are [`hidden`](../frontend/form-components#hidden) elements: they don't sh
 | Workflow directory | `drona_info_jobdir.json` → `drona_hidden_jobdir_path` | The workflow's directory, in `drona_job_dir` |
 | Job status (**Slurm**) | `drona_info_status.json` → `drona_hidden_selected_job_status_check` | `PENDING`, `RUNNING` or `DONE`, in `drona_status` |
 | Workflow status (**Slurm**) | `drona_info_status.json` → `drona_hidden_workflow_status_check` | Status over all the workflow's jobs, in `drona_workflow_status` |
+| Workflow result (**Slurm**) | `drona_info_status.json` → `drona_hidden_workflow_result_check` | How a finished workflow ended, in `drona_workflow_result`: `COMPLETED`, `FAILED`, `CANCELLED` or `UNKNOWN`. Read once `drona_workflow_status` is `DONE`, which it stays. Already part of the JOBS panel (`drona_slurmPanel`) |
 
 ### Showing and Acting on the Workflow
 

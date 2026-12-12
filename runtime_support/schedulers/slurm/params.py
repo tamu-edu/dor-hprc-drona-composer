@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Slurm resource parameters for map.json: form fields -> TASKS/NODES/CPUS/MEM/TIME/PARTITION/EXTRA
 mappings, checked against the cluster profile in clusters/<cluster>.py. Re-exported by
-drona_runtime_utils (retrieve_slurm_params, drona_cluster_name, cluster_max_cores, ...)."""
+drona_runtime_utils (retrieve_slurm_params, drona_cluster_name, cluster_max_cores, drona_slurm_gpu_types, ...)."""
 
 import functools
 import importlib.util
@@ -54,6 +54,15 @@ def cluster_max_cores():
     return getattr(cluster_module, "maxcpunode", None)
 
 
+def drona_slurm_gpu_types():
+    """GPU types of this cluster from the site file (<site_dir>/<cluster>/slurm_gpu_types.json, see
+    gpu_types.py): a list of dicts with value, label, vendor, partitions, ...; [] without a usable file."""
+    try:
+        return drona_scheduler.load("gpu_types", "slurm").read(drona_cluster_name())
+    except (OSError, ValueError, TypeError):
+        return []
+
+
 def retrieve_slurm_params(nodes, tasks, cpus, mem, gpu, numgpu, walltime, account, extra, mapping_filter=None):
     # mapping_filter(key, value) -> value lets a caller adjust a mapping (e.g. PARTITION) before it is added
 
@@ -75,12 +84,33 @@ def retrieve_slurm_params(nodes, tasks, cpus, mem, gpu, numgpu, walltime, accoun
     add_mapping = drona_add_mapping
     if mapping_filter is not None:
         add_mapping = lambda key, value: drona_add_mapping(key, mapping_filter(key, value))
+    add_mapping = _noting_defaults(add_mapping, mem_unset=(mem == ""), time_unset=(walltime == ""))
     cluster, cluster_module = _retrieve_cluster_info()
     cluster_module.cluster_slurm_checks(nodenum, tasknum, cpunum, totalmemnum, gpu, numgpunum,
                                         timestring, account, extra,
                                         add_mapping, drona_add_message)
 
     return ""
+
+
+def _noting_defaults(add_mapping, mem_unset, time_unset):
+    """add_mapping that also says which memory and run time the job gets when the form left them
+    empty. The cluster profile computes those values (memory from the cores), so the note reads
+    the MEM/TIME mappings it adds rather than guessing them here."""
+    def add(key, value):
+        add_mapping(key, value)
+        text = str(value)
+        if key == "MEM" and mem_unset:
+            if text in ("0G", "0"):
+                drona_add_message("Memory not set: no memory request is sent (--mem=0), and Slurm then gives "
+                                  "the job all the memory of each node.", "note")
+            else:
+                drona_add_message(f"Memory not set: the job gets {text} per node, the cluster's share for the "
+                                  "cores you asked for.", "note")
+        elif key == "TIME" and time_unset:
+            shown = text[:-3] if re.fullmatch(r"\d+:\d\d:\d\d", text) else text
+            drona_add_message(f"Run time not set: the job may run {shown} (hours:minutes), the default.", "note")
+    return add
 
 
 def _form_value(value):

@@ -2,7 +2,9 @@ name: Release package
 
 # On a v* tag: builds the frontend and attaches drona-workflow-engine-<version>-prebuilt.tar.gz
 # (source + prebuilt static/dist/, so no Node is needed to install) and its SHA-256 checksum to the
-# GitHub Release, with the version's CHANGELOG.md section as release notes.
+# GitHub Release, with the version's CHANGELOG.md section as release notes. Also attaches
+# drona-runtime-<version>.tar.gz: the runtime_support files listed in runtime_support/SHARED_RUNTIME,
+# for sites to unpack on shared storage (docs: "Shared Runtime Copy").
 
 on:
   push:
@@ -59,11 +61,17 @@ jobs:
           sha256sum "$ASSET" > "$ASSET.sha256"
           echo "ASSET=$ASSET" >> "$GITHUB_ENV"
 
+      - name: Package shared runtime copy
+        run: |
+          VERSION="${TAG#v}"
+          scripts/build-shared-runtime.sh "$VERSION" .
+          echo "RUNTIME_ASSET=drona-runtime-${VERSION}.tar.gz" >> "$GITHUB_ENV"
+
       - name: Release notes from CHANGELOG.md
         run: |
           VERSION="${TAG#v}"
           {
-            echo "**Install:** download \`$ASSET\`. It includes the built frontend, so no Node is needed:"
+            echo "📦 **Install:** download \`$ASSET\`. It includes the built frontend, so no Node is needed:"
             echo
             echo '```bash'
             echo "tar -xzf $ASSET          # creates $APP_DIR/"
@@ -71,6 +79,9 @@ jobs:
             echo '```'
             echo
             echo "The \"Source code\" downloads are the plain repository; building them needs Node."
+            echo
+            echo "🧰 **Optional:** \`$RUNTIME_ASSET\` holds the runtime files that drivers, job scripts and admin"
+            echo "scripts use outside the portal node. Unpack it on shared storage (see \"Shared Runtime Copy\" in the docs)."
             echo
             # The "## [VERSION]" section of CHANGELOG.md, up to the next "## " heading.
             awk -v v="$VERSION" '
@@ -90,3 +101,5 @@ jobs:
           files: |
             ${{ env.ASSET }}
             ${{ env.ASSET }}.sha256
+            ${{ env.RUNTIME_ASSET }}
+            ${{ env.RUNTIME_ASSET }}.sha256

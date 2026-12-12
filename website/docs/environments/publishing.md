@@ -15,8 +15,8 @@ Drona's default environment repository is [`tamu-edu/dor-hprc-drona-environments
 To contribute an environment:
 
 1. **Fork** the repository on GitHub and create a branch from `drona-v2`.
-2. **Add your environment** as a directory at the root of the repository, named after the environment. It holds the same files as in your own `environments/` directory, with a `manifest.yml` (see [Tutorial Part 5](../tutorial/part-5#the-manifest-manifestyml)) and, if you like, an `icon.png`.
-3. **Add an entry to `metadata.json`** with the same name, description, category, version and `requires_drona` as the manifest, plus `author`, `organization` and `last_updated`. Set `cluster` if the environment only works on particular clusters, or leave it empty. The import window shows it next to the organization so users can tell; it doesn't hide the environment on other clusters.
+2. **Add your environment** as a directory at the root of the repository, named after the environment. It holds the same files as in your own `environments/` directory, with a `manifest.yml` (see [Tutorial Part 5](../tutorial/part-5#the-manifest-manifestyml)), a [`CREDITS.md`](./overview#credits-creditsmd) and, if you like, an `icon.png`.
+3. **Add an entry to `metadata.json`** with the same name, description, category, version and `requires_drona` as the manifest, plus `organization` and `last_updated`. Set `cluster` if the environment only works on particular clusters, or leave it empty. The import window shows it next to the organization so users can tell; it doesn't hide the environment on other clusters.
 4. **Open a pull request** against `drona-v2`. Describe what the workflow does and which clusters you tested it on.
 
 Before you open the pull request, check that the environment works outside your own setup:

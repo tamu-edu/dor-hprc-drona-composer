@@ -84,6 +84,19 @@ describe.each([
     expect(screen.getByText('Click to expand')).toBeInTheDocument();
   });
 
+  test('a summary part with several fields needs all of them', () => {
+    const summary = '$tasks tasks · $numgpu × $gpu';
+    const renderWith = (values) => render(
+      <FormValuesContext.Provider value={{ values, updateValue: () => {} }}>
+        <Component elements={{}} title="Resources" default_state="collapsed" layout={{ preset: 'card', summary }} />
+      </FormValuesContext.Provider>);
+    const { unmount } = renderWith([{ name: 'tasks', value: '4' }, { name: 'numgpu', value: '' }, { name: 'gpu', value: 'none' }]);
+    expect(screen.getByText('4 tasks')).toBeInTheDocument();
+    unmount();
+    renderWith([{ name: 'tasks', value: '4' }, { name: 'numgpu', value: '2' }, { name: 'gpu', value: { value: 'a100', label: 'A100' } }]);
+    expect(screen.getByText('4 tasks · 2 × a100')).toBeInTheDocument();
+  });
+
   test('collapsed card shows a hint and expands when the strip is clicked', () => {
     const { container } = render(
       <Component elements={{}} title="Logs" default_state="collapsed" layout="card" />);

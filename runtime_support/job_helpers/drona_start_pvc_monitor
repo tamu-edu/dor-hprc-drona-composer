@@ -1,0 +1,78 @@
+#!/bin/bash
+# Utilization monitor for PVCs (Intel Data Center GPU Max). Started in the background
+# from the job script when "PVC monitor" is on in the create form. Launches one
+# long-lived `xpumcli dump` per node of the job (via srun, inside the job's
+# allocation) and appends samples to drona_monitoring/accelerator_<run ID>_<node>.csv
+# in the job's working directory, read by drona_gpu_chart_data.sh and
+# drona_gpu_chart_active.sh (same format as the NVIDIA monitor's files):
+#   YYYY/MM/DD HH:MM:SS, card (pvc0, ...), utilization %, memory used MiB, memory total MiB
+#
+# Notes (from probing a PVC node inside a job):
+#  - Only the cards allocated to the job are sampled (SLURM_JOB_GPUS, physical
+#    card indices). `xpumcli dump -d -1` would also report other users' cards
+#    on a shared node.
+#  - Utilization is metric 31 (compute engine group utilization). Metric 0
+#    ("GPU Utilization") read 99.99% on an idle card, and metric 9 (EU array
+#    active) was N/A.
+#  - An idle card reports N/A instead of 0. That is written as 0 only when its memory is
+#    empty too (below 100 MiB); other N/A samples are left out, so a busy card that
+#    cannot be read never shows as 0%.
+#  - Memory comes from metric 18 (MiB used); the total is the card's physical
+#    memory from `xpumcli discovery`.
+#
+# Killed by the job script via `kill "$DRONA_PVC_MONITOR_PID"` once the user's
+# commands finish (that PID is this script, whose srun is its foreground child;
+# see the trap below).
+
+RATE="${1:-10}"
+
+# Per-node worker, run inside the srun step (re-invokes this same file).
+if [ "$1" = "--node" ]; then
+    RATE="${2:-10}"
+    DEVS="${SLURM_JOB_GPUS:-$GPU_DEVICE_ORDINAL}"
+    [ -z "$DEVS" ] && exit 0
+
+    # Run ID and node in the name, so runs in the same directory never share a file. The chart
+    # retrievers build the same name (retrievers/drona_monitor_files.sh). The run ID is the Slurm job
+    # ID (<array job>_<task> in a job array), or the Drona workflow ID without a job.
+    RUN_ID="${SLURM_ARRAY_JOB_ID:+${SLURM_ARRAY_JOB_ID}_$SLURM_ARRAY_TASK_ID}"
+    RUN_ID="${RUN_ID:-${SLURM_JOB_ID:-$DRONA_WF_ID}}"
+    OUT="drona_monitoring/accelerator_${RUN_ID}_${SLURMD_NODENAME}.csv"
+
+    # Total memory per card in MiB, as "index=MiB" pairs for awk.
+    TOTALS=""
+    for d in ${DEVS//,/ }; do
+        bytes=$(xpumcli discovery -d "$d" -j 2>/dev/null | sed -n 's/.*"memory_physical_size_byte": *"\([0-9]*\)".*/\1/p')
+        [ -n "$bytes" ] && TOTALS="$TOTALS $d=$((bytes / 1048576))"
+    done
+
+    xpumcli dump -d "$DEVS" -m 31,18 -i "$RATE" --date 2>/dev/null | awk -F', *' -v totals="$TOTALS" '
+        BEGIN { n = split(totals, t, " "); for (i = 1; i <= n; i++) { split(t[i], kv, "="); total[kv[1]] = kv[2] } }
+        $3 == "N/A" && $4 != "N/A" && $4 + 0 < 100 { $3 = "0.00" }   # idle, see the notes above
+        $1 ~ /^[0-9][0-9][0-9][0-9]-/ && $3 != "N/A" {
+            ts = $1; sub(/\.[0-9]+$/, "", ts); gsub(/-/, "/", ts); sub(/T/, " ", ts)
+            printf "%s, pvc%d, %s, %s, %s\n", ts, $2, $3, $4, ($2 in total ? total[$2] : "N/A")
+            fflush()
+        }' >> "$OUT"
+    exit 0
+fi
+
+mkdir -p drona_monitoring || exit 0
+
+# Regular integer only, minimum 10s, so a bad argument can't hammer the cards.
+if [[ "$RATE" =~ ^[0-9]+$ ]]; then
+    [ "$RATE" -lt 10 ] && RATE=10
+else
+    RATE=10
+fi
+
+# --gpus-per-task=0 so this step does not consume accelerators the user's own
+# steps need; --overlap lets it share the allocation with them.
+srun --jobid="$SLURM_JOB_ID" --overlap \
+     --ntasks="$SLURM_NNODES" --ntasks-per-node=1 --cpus-per-task=1 --gpus-per-task=0 \
+     bash "$0" --node "$RATE" &
+SRUN_PID=$!
+
+# When the job script kills this script, take the srun (and its steps) with it.
+trap 'kill "$SRUN_PID" 2>/dev/null' TERM INT EXIT
+wait "$SRUN_PID"

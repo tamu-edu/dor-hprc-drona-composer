@@ -12,16 +12,16 @@ import { getFieldValue } from "./fieldUtils";
 // (empty when unset). Same `$` convention as retrieverParams.
 const FIELD_REF = /\$([A-Za-z_][\w.]*)/g;
 
-// Card "summary": like substituteFieldRefs, but the text is split into " · " parts and a part whose
-// field references are all empty is left out (e.g. a walltime left at the cluster default, an
-// unchecked checkbox). Returns "" when nothing is left.
+// Card "summary": like substituteFieldRefs, but the text is split into " · " parts and a part with
+// an empty field reference is left out (e.g. a walltime left at the cluster default, an unchecked
+// checkbox, "$numgpu × $gpu" without a GPU). Returns "" when nothing is left.
 export function summarizeFieldRefs(text, formValues) {
   if (!text) return "";
   return text
     .split(" · ")
     .filter((part) => {
       const refs = part.match(FIELD_REF);
-      return !refs || refs.some((ref) => substituteFieldRefs(ref, formValues).trim() !== "");
+      return !refs || refs.every((ref) => substituteFieldRefs(ref, formValues).trim() !== "");
     })
     .map((part) => substituteFieldRefs(part, formValues).trim())
     .join(" · ");
@@ -91,6 +91,16 @@ const ACCENT_TITLE_STYLE = {
   color: "#ffffff",
   background: "#500000",
 };
+
+// Danger cards (tone: "danger"): red title pill and toggle, for destructive actions
+const DANGER = "#b91c1c";
+const DANGER_TITLE_STYLE = { borderColor: DANGER, color: DANGER, background: "#fef2f2" };
+const DANGER_CSS = `
+.choice-card-danger .choice-card-toggle:hover,
+.choice-card-danger.choice-card-collapsed:hover .choice-card-toggle { border-color: ${DANGER}; background-color: #fef2f2; color: ${DANGER}; }
+.choice-card-danger .choice-card-toggle:focus-visible { outline-color: ${DANGER}; }
+.choice-card-danger.choice-card-collapsed:hover { border-color: ${DANGER}; }
+`;
 
 // Accent cards are compact: form groups inside get a smaller bottom margin than the default 1rem.
 const COMPACT_CSS = ".choice-card-compact .form-group { margin-bottom: 0.25rem; } .choice-card-compact .btn-group-toggle, .choice-card-compact .mb-1 { margin-bottom: 0 !important; }";
@@ -192,7 +202,8 @@ function LayoutFrame({ resolved, title: titleProp, collapse, actionRef, children
       <div
         style={frameStyle}
         className={
-          [collapsed && "choice-card-collapsed", resolved.accent && "choice-card-accent", resolved.compact && "choice-card-compact"]
+          [collapsed && "choice-card-collapsed", resolved.accent && "choice-card-accent", resolved.compact && "choice-card-compact",
+           resolved.danger && "choice-card-danger"]
             .filter(Boolean)
             .join(" ") || undefined
         }
@@ -203,14 +214,15 @@ function LayoutFrame({ resolved, title: titleProp, collapse, actionRef, children
         {title && collapse ? (
           <>
             <style>{TOGGLE_CSS}</style>
+            {resolved.danger && <style>{DANGER_CSS}</style>}
             <button
               type="button"
               className="choice-card-toggle"
-              style={TOGGLE_TITLE_STYLE}
+              style={resolved.danger ? { ...TOGGLE_TITLE_STYLE, ...DANGER_TITLE_STYLE } : TOGGLE_TITLE_STYLE}
               onClick={collapse.onToggle}
               aria-expanded={!collapsed}
             >
-              <span style={CHEVRON_STYLE} aria-hidden="true">
+              <span style={resolved.danger ? { ...CHEVRON_STYLE, color: DANGER } : CHEVRON_STYLE} aria-hidden="true">
                 {collapsed ? "\u25B8" : "\u25BE"}
               </span>
               {title}
@@ -223,6 +235,7 @@ function LayoutFrame({ resolved, title: titleProp, collapse, actionRef, children
               <div
                 style={{
                   ...(resolved.accent ? { ...CARD_TITLE_STYLE, ...ACCENT_TITLE_STYLE } : CARD_TITLE_STYLE),
+                  ...(resolved.danger ? DANGER_TITLE_STYLE : {}),
                   ...TITLE_IN_ROW,
                 }}
               >

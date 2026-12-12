@@ -8,7 +8,9 @@ Submitting a workflow is only the beginning. Researchers want to know whether it
 
 ## Manage Mode
 
-Environments that support monitoring offer a **Manage** mode next to **Create**. In Manage mode you pick one of your workflows and the environment shows what it is doing and what it has produced. You can also open a workflow directly from **Recent Workflows** on the environments page.
+Environments that support monitoring offer a **Manage** mode next to **Create**. In Manage mode you pick one of your workflows and the environment shows what it is doing and what it has produced. You can also open a workflow directly from **Recent workflows** on the environments page, or with **Open in Manage**, which takes the place of **Run** after a successful run.
+
+The address bar follows what you pick: for a workflow in Manage mode it ends in `?environment=<environment>&mode=manage&workflow=<id>`. Reload the page, bookmark it or send the link to yourself, and Drona opens the same workflow again. Workflows are personal, so a link only opens a workflow for the person who ran it.
 
 What you see depends on the workflow. The environment's author decides what is useful to show, so it can include:
 
@@ -19,6 +21,26 @@ What you see depends on the workflow. The environment's author decides what is u
 Manage mode can also offer actions on a workflow, for example to cancel it or to run it again.
 
 ![Drona monitoring a workflow](/img/user-guide/monitor.png)
+
+## The Manage Page
+
+Most environments build their Manage page from the same shared parts, so it reads the same way everywhere. From top
+to bottom, it goes from the whole workflow to one job, then to the workflow's files and actions:
+
+| Part | What it shows |
+|---|---|
+| **Run again:** | **Rerun** generates the workflow again with the values it was submitted with, in the same directory (Drona warns about that before it runs). **Recreate** opens Create with those values filled in, in a new directory (`<name>-2`, `<name>-3`, …), so you can change something first. |
+| **JOBS** | Every job of the workflow on one line: its state in colour, how long it has run, its time limit (amber when it gets close) and, once it has ended, how well it used what it asked for. **Cancel** stops a job that is still waiting or running. |
+| Environment cards | What the environment itself shows: progress, plots, results. |
+| **Job:** | Picks the job that the cards below describe. With one job there is nothing to pick. Some environments call it **Stage:**. |
+| **STATUS · JOB** | For a waiting job: why it is waiting, in plain words. For a finished job: how it ended, its exit code, which steps failed and the first error line from its output. |
+| **RESOURCES · JOB** | CPU, memory and GPU use of the job: live while it runs, a summary when it has ended, plus CPU and GPU charts per node if monitoring was turned on when it was created. If it wasn't, a line says so. The CPU chart shows the percentage of the cores the job was given (hover for "N of M cores"). An amber note appears when it goes above 100% (the job uses more cores than it asked for, or the count is wrong), and on a finished job when the chart's average differs from the efficiency figure, which comes from Slurm and is the one to trust. |
+| **LOGS · JOB** | The end of the job's output and error files. Folded until you open it. |
+| **WORKFLOW DIRECTORY** | Where the workflow's files are, with a link to open the directory. |
+| **WORKFLOW ACTIONS** | Folded. Inside, the red **REMOVE** card removes the workflow from your history and, if you tick **Also delete files**, deletes its directory. Deleting files can't be undone. |
+
+Environment authors can leave parts out or add their own, so a page may differ from this list. The shared parts
+are listed in the [runtime library](../runtime-library/form-parts.md).
 
 ## How Monitoring Works Internally
 

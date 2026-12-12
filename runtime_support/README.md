@@ -12,21 +12,26 @@ runtime_support/
 │                        attached to the job as hidden additional files under .drona/
 ├── drona_runtime_utils/ Python functions that map.json / maps/ fragments call (cancel, modules,
 │                        monitoring, server, workflow; slurm.py re-exports schedulers/slurm/params.py)
-├── db_access/           workflow database access + built-in retrievers (builtin:db_lookup, ...)
+├── db_access/           workflow database access + built-in retrievers (builtin:db_lookup, ...); drona_workflow.py reads one workflow's jobs
+├── configuration/       admin scripts that build an environment's per-cluster data files (run by hand)
 ├── schedulers/
 │   └── slurm/           everything that talks to Slurm:
 │       ├── scheduler.py         job states, cancel, submit-output parsing, cluster name (the interface)
 │       ├── params.py            form fields -> Slurm mappings (retrieve_slurm_params)
 │       ├── clusters/            per-cluster profiles (<cluster>.py, default.py)
 │       ├── drona_wf_driver_sbatch  submit tool for environment drivers
-│       ├── retrievers/          Slurm-specific retrievers (jobs table, sstat, seff, logs, ...)
+│       ├── retrievers/          Slurm-specific retrievers (jobs table, sstat, efficiency, logs, ...)
 │       └── templates/           their HTML templates
-├── legacy/              files no drona-v2 environment uses, kept for older environments (removed at 2.1)
-├── drona_runtime_paths.py  where shared files live: retriever search order, old-path aliases
+├── drona_runtime_paths.py  where shared files live: retriever search order, scheduler directory
 ├── drona_scheduler.py      loads schedulers/<name>/ (drona_scheduler.current())
-├── aliases.json         old (pre-2.0) paths -> new paths
-└── CATALOG.md           one row per feature: its form keys, map include, retrievers, functions, helpers
+├── CATALOG.md           one row per feature: its form keys, map include, retrievers, functions, helpers
+└── SHARED_RUNTIME       the files that also run outside Drona (drivers, jobs, by hand); see below
 ```
+
+**Off the portal node:** the files listed in `SHARED_RUNTIME` are released as `drona-runtime-<version>.tar.gz` for sites to
+unpack on shared storage; outside Drona, users set `DRONA_RUNTIME_DIR` to that copy. Everything listed there must use only
+the Python standard library or plain shell, import nothing from runtime_support that isn't listed, and run on Python 3.6.
+Build it with `scripts/build-shared-runtime.sh`; docs page "Shared Runtime Copy" (`website/docs/runtime-library/shared-runtime.md`).
 
 This file explains how the pieces fit together and lists the conventions that aren't obvious from reading a single file in isolation. For a per-feature overview, see `CATALOG.md`; for a per-script reference table, see `retrievers/RETRIEVER_FUNCTIONS.md`; for what a scheduler has to provide, see `schedulers/README.md`. For the app as a whole, see the root `README.md`.
 
@@ -46,9 +51,8 @@ This file explains how the pieces fit together and lists the conventions that ar
 1. relative to the environment's own directory (an env-local override)
 2. `runtime_support/schedulers/<scheduler>/retrievers/<name>` (scheduler-specific, e.g. `drona_slurm_sstat.sh`)
 3. `runtime_support/retrievers/<name>` (scheduler-neutral)
-4. `runtime_support/legacy/retrievers/<name>` (kept for older environments)
 
-Steps 2–4 are `drona_runtime_paths.find_retriever()`. The scheduler is `scheduler` in `config.yml` (environment variable `DRONA_SCHEDULER`, default `slurm`), so a form can name a retriever without saying which scheduler provides it.
+Steps 2–3 are `drona_runtime_paths.find_retriever()`. The scheduler is `scheduler` in `config.yml` (environment variable `DRONA_SCHEDULER`, default `slurm`), so a form can name a retriever without saying which scheduler provides it.
 
 This is why an environment can have its own `drona_slurm_seff.sh` that takes priority over the shared one, without anything needing to know which copy is actually running — but it also means **a shared script's bugs are invisible in any environment that happens to have a local override masking them**, and only show up in environments that don't. Check both when debugging.
 
@@ -72,8 +76,9 @@ A fragment in `maps/` is evaluated like any entry in `map.json` (same `$field` r
 | Fragment (`maps/`) | Keys | Function (`drona_runtime_utils/`) | Form fields it expects |
 |---|---|---|---|
 | `drona_cancel_jobs.json` | `CANCEL` | `retrieve_cancel_jobs` (`cancel.py`) | `drona_create_manage_mode`, `drona_cancel_jobs`, `drona_info_jobs` |
-| `drona_cpu_monitor.json` | `CPU_MONITOR_START`, `CPU_MONITOR_STOP` | `retrieve_cpu_monitor_start/stop` (`monitoring.py`) | `drona_cpu_monitor` |
-| `drona_gpu_monitor_nvml.json` | `GPU_MONITOR_START`, `GPU_MONITOR_STOP` | `retrieve_gpu_monitor_start_nvml`, `retrieve_gpu_monitor_stop` (`monitoring.py`) | `drona_gpu`, `drona_gpu_monitor` |
+| `drona_cpu_monitor.json` | `CPU_MONITOR_START`, `CPU_MONITOR_STOP` | `retrieve_cpu_monitor_start/stop` (`monitoring.py`) | `drona_cpu_monitor` ("" = off, else seconds between samples) |
+| `drona_gpu_monitor_nvml.json` | `GPU_MONITOR_START`, `GPU_MONITOR_STOP` | `retrieve_gpu_monitor_start_nvml`, `retrieve_gpu_monitor_stop` (`monitoring.py`) | `drona_gpu`, `drona_gpu_monitor` ("" = off, else seconds between samples) |
+| `drona_pvc_monitor.json` | `PVC_MONITOR_START`, `PVC_MONITOR_STOP` | `retrieve_pvc_monitor_start/stop` (`monitoring.py`) | `drona_gpu` (only `pvc` starts it), `drona_pvc_monitor` ("" = off, else seconds between samples, at least 10) |
 | `drona_slurm_params.json` | `DUMMY` | `retrieve_slurm_params` (`schedulers/slurm/params.py`) | `drona_nodes`, `drona_tasks`, `drona_cpus`, `drona_memory`, `drona_gpu`, `drona_numgpu`, `drona_walltime`, `drona_account`, `drona_extra_slurm` |
 
 `retrieve_slurm_params` (code in `schedulers/slurm/params.py`, re-exported by `drona_runtime_utils`) runs `cluster_slurm_checks` from `schedulers/slurm/clusters/<cluster>.py` (named after `drona_cluster_name()`: `cluster_name` in config.yml if set, else Slurm's `ClusterName` from `scontrol show config`, lowercased; `default.py` is the fallback). That function adds the Slurm mappings (`TASKS`, `NODES`, `CPUS`, `MEM`, `TIME`, `PARTITION`, `EXTRA`) with `drona_add_mapping`. To support a new cluster, add one file to `clusters/`. There is no per-environment override: the older environments (Generic, GenericChart, Generic-Vision) still use their own `clusters/` with their own local function.
@@ -132,10 +137,4 @@ Environments own their drivers and job scripts, so a site with another scheduler
 
 ## Old paths (before 2.0)
 
-Environments written before this layout use `form_components/`, `map_references/`, `retriever_scripts/`, `html_templates/` and `driver_scripts/`. They keep working:
-
-- `$ref`, `$include` and retriever lookups translate old paths through `aliases.json` (`drona_runtime_paths.resolve()`);
-- `driver_scripts/drona_wf_driver_sbatch` is a symlink to `schedulers/slurm/drona_wf_driver_sbatch`, because environment drivers run it from the shell;
-- files that no current environment uses are in `legacy/` and are still found by both mechanisms.
-
-`tests/test_env_references.py` lists which references of an environment still rely on old paths (`DRONA_TEST_ENVS_DIR=<envs dir>`, add `DRONA_TEST_STRICT=1` to fail on them). The aliases, the symlink and `legacy/` are removed at environment API 2.1.
+Environments written before this layout used `form_components/`, `map_references/`, `retriever_scripts/`, `html_templates/` and `driver_scripts/`. Those paths resolved through aliases up to environment API 2.0 and were removed in 2.1, together with `legacy/` and the `driver_scripts/drona_wf_driver_sbatch` symlink. Use the paths above. `tests/test_env_references.py` (`DRONA_TEST_ENVS_DIR=<envs dir>`) reports any reference that no longer resolves.

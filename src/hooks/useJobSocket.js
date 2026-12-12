@@ -11,6 +11,8 @@ export function useJobSocket() {
   const [htmlOutput, setHtmlOutput] = useState('');
   const [isConnected, setIsConnected] = useState(false);
   const [status, setStatus] = useState(null);
+  // The workflow the last Run started: {id, name, environment}, for the "Open in Manage" link
+  const [submittedWorkflow, setSubmittedWorkflow] = useState(null);
 
   const ansiUp = useRef(new AnsiUp());
   const accumulatedData = useRef('');
@@ -319,6 +321,7 @@ export function useJobSocket() {
     setProcessedLines(['']);
     setHtmlOutput(ansiUp.current.ansi_to_html(''));
     setStatus('submitting');
+    setSubmittedWorkflow(null);
     outputPosition.current = 0;
 
     try {
@@ -340,6 +343,7 @@ export function useJobSocket() {
 
           if (initialRequest.status === 200 && initialRequest.response && initialRequest.response.bash_cmd && initialRequest.response.drona_job_id && initialRequest.response.location) {
             const r = initialRequest.response;
+            setSubmittedWorkflow({ id: String(r.drona_job_id), name: r.name || "", environment: r.env_name || "" });
             // run_id/run_dir are set for a run on an existing workflow (drona_target_wf)
             startHttpJob(r.bash_cmd, r.drona_job_id, r.location, r.env_name, r.env_dir,
               { name: r.name, run_id: r.run_id, run_dir: r.run_dir });
@@ -374,6 +378,7 @@ export function useJobSocket() {
     htmlOutput,
     isConnected,
     status,
+    submittedWorkflow,
     submitJob,
     sendInput,
     reset: () => {
@@ -386,6 +391,7 @@ export function useJobSocket() {
       setProcessedLines(['']);
       setHtmlOutput(ansiUp.current.ansi_to_html(''));
       setStatus(null);
+      setSubmittedWorkflow(null);
       currentJobId.current = null;
       outputPosition.current = 0;
       setIsConnected(false);

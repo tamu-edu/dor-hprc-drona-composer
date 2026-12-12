@@ -56,12 +56,13 @@ function TextArea(props) {
         className="form-control"
         rows={props.rows || 4} // Default to 4 rows if not specified
         onChange={handleValueChange}
-	onKeyDown={(e) => {
-    	// Allow \n through enter in the textarea
-    	if (e.key === 'Enter') {
-      		e.stopPropagation();
-    	}
- 	}}
+        onKeyDown={(e) => {
+          // A plain Enter is a new line here (the form would otherwise swallow it); Ctrl/⌘+Enter
+          // still reaches the form, where it generates
+          if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) {
+            e.stopPropagation();
+          }
+        }}
       />
     </FormElementWrapper>
   );

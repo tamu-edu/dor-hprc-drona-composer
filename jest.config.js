@@ -1,5 +1,7 @@
 module.exports = {
   testEnvironment: 'jsdom',
+  // Jest's default is one worker per core, which exceeds the memory limit on shared login nodes.
+  maxWorkers: 4,
   moduleNameMapper: {
     '\\.(css|less|scss|sass)$': 'identity-obj-proxy'
   },

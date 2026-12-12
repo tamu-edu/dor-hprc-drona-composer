@@ -77,5 +77,27 @@ class JobExistsTest(unittest.TestCase):
         self.assertFalse(self.manager.job_exists("12345"))
 
 
+class RerunFormDataTest(unittest.TestCase):
+    """A rerun submits files, not the form; its record keeps the form values of the original run."""
+    setUp, tearDown = JobExistsTest.setUp, JobExistsTest.tearDown
+
+    def _save(self, job_id, **params):
+        params = {"location": self.tmp, "runtime": "Generic", "env_dir": "", **params}
+        self.assertTrue(self.manager.save_job(params, _NoFiles(), {}, job_id=job_id))
+        return self.manager.get_job(job_id)["form_data"]
+
+    def test_rerun_and_rerun_of_a_rerun(self):
+        self._save("1", name="first", model="m", gpu="pvc", gpu_label="Intel PVC", driver="old")
+        for job_id, original in (("2", "1"), ("3", "2")):
+            form = self._save(job_id, name="again", driver="new", original_job_id=original)
+            self.assertEqual(form["model"], "m")
+            self.assertEqual(form["gpu"], {"value": "pvc", "label": "Intel PVC"})
+            self.assertEqual((form["name"], form["driver"]), ("again", "new"))
+        self.assertEqual(self.manager.get_job("1")["form_data"]["name"], "first")
+
+    def test_original_is_gone(self):
+        self.assertEqual(self._save("2", name="again", original_job_id="1")["name"], "again")
+
+
 if __name__ == "__main__":
     unittest.main()

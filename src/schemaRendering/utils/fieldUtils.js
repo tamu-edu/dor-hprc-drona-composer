@@ -5,7 +5,10 @@ export const normalizeFields = (fields) => {
     name,
     ...field,
     isVisible: field.isVisible || !field.condition,
-    value: field.type === "checkbox" ? (field.checked ? field.value : "") : (field.value || ""),
+    value: field.type === "checkbox" ? (field.checked ? (field.value || "Yes") : "") : (field.value || ""),
+    // A checkbox's schema "value" is what it sends when ticked; keep it apart from the current value,
+    // which is "" while it is unticked
+    ...(field.type === "checkbox" && { checkedValue: field.checkedValue || field.value || "Yes" }),
     // Recursively normalize nested elements in rowContainer
     elements: Containers.includes(field.type) && field.elements
       ? normalizeFields(field.elements)

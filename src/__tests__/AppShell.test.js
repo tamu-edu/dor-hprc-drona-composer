@@ -37,12 +37,12 @@ const renderShell = (envs = ENVS, children = <Pane />) =>
     </EnvironmentProvider>
   );
 
-const switcherButton = () => screen.getByRole('button', { expanded: false, name: /alpha|Beta|Gamma/ });
+const switcherButton = () => screen.getByRole('button', { expanded: false, name: /^(?!About )(?=.*(alpha|Beta|Gamma))/ });
 const openMenu = async () => {
   await act(async () => { fireEvent.click(switcherButton()); });
   return screen.getByRole('listbox', { name: 'Environments' });
 };
-const startPage = () => screen.getByText('Available Environments');
+const startPage = () => screen.getByText('Available environments');
 const openFromStartPage = async (name) => {
   await waitFor(() => expect(startPage()).toBeInTheDocument());
   await act(async () => { fireEvent.click(screen.getByText(name, { selector: '.start-card-name' })); });
@@ -175,5 +175,5 @@ test('nothing but the config gate while the Drona directory is not configured', 
   renderShell();
   await act(async () => {});
   expect(screen.queryByTestId('pane')).toBeNull();
-  expect(screen.queryByText('Available Environments')).toBeNull();
+  expect(screen.queryByText('Available environments')).toBeNull();
 });

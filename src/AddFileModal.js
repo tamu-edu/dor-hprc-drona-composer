@@ -262,7 +262,7 @@ const AddFileModal = ({ isOpen, onClose, onAddFile, defaultPath }) => {
   if (!isOpen) return null;
 
   return (
-    <div style={S.overlay} onClick={onClose}>
+    <div style={S.overlay} onClick={onClose} data-drona-dialog="">
       <div style={S.modal} onClick={(e) => e.stopPropagation()}>
         <div style={S.header}>
           <h5 style={S.headerTitle}>Add File to Job</h5>

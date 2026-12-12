@@ -67,8 +67,25 @@ To get additional information for any of the input fields, hover over the little
 :::
 
 :::note
-Fields you leave empty fall back to sensible defaults. If the environment needs a value before it can generate the scripts, Drona tells you which fields are missing. Once you are finished, click the **Generate** button.
+Fields you leave empty fall back to sensible defaults. If the environment needs a value before it can generate the scripts, Drona tells you which fields are missing. Once you are finished, click the **Generate** button, or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd> on a Mac). <kbd>F8</kbd> jumps to the next required field that is still empty. See [Keyboard Shortcuts](keyboard-shortcuts.md) for all keys.
 :::
+
+### Your Input Is Kept
+
+Drona doesn't throw away what you entered:
+
+- **Fields that hide and show again** keep their value. If you switch from Create to Manage and back, or pick an
+  option that hides some fields, the values are still there when the fields come back. A hidden field isn't
+  sent with the job.
+- **Switching environments**, **All environments** or opening a recent workflow replaces the form. If you
+  changed it, Drona asks first: **Stay** keeps the form, **Discard** switches. It also asks when the preview
+  holds generated scripts you haven't run, or a run is still showing its output (the run itself keeps going).
+  Switching closes the preview, so it can never run one environment's scripts with another's form.
+- **Reloading or closing the tab** while the form has unsaved changes makes the browser ask first. After a
+  successful run your values are saved with the workflow, so it doesn't ask then.
+
+Action choices in Manage, such as Delete, don't count as unsaved changes. After a successful run they go back to
+their defaults (also when their field is hidden at that moment), so an action can't be repeated by accident.
 
 ## Step 2: Preview and Run — The Generated Scripts Window
 
@@ -92,9 +109,9 @@ Above the scripts, Drona shows messages about your input. **Errors** and **warni
 
 ### Output
 
-When you click **Run**, the output streams into a pane next to the scripts, so you can follow the submission as it happens. A status badge shows whether the run is still going, completed, or failed. You can hide the output pane to give the scripts more room and bring it back at any time.
+The output panel sits under the scripts. Before you run, it is a single status line: a **Ready** badge and the directory Run writes the files to. When you click **Run**, the panel opens and the output streams into it, so you can follow the submission as it happens; the badge shows whether the run is starting, running, completed, or failed. Click the status line to fold the panel and give the scripts more room, and drag its top edge to change its height (Drona remembers the height). A folded panel shows the number of output lines and the last one, and opens by itself if the run fails.
 
-A preview runs once. After that, the Run button shows how the run ended; close the window and click Generate again to start a new run.
+Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> in the window to run, the same key that generated it; <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> in the form, or **Generate & run** in the **▾** menu next to Generate, generates and runs in one go. A preview runs once. After that, the Run button shows how the run ended; close the window and click Generate again to start a new run.
 
 ### Arranging the Window
 
@@ -102,4 +119,4 @@ The window adapts to how you want to work:
 
 - **Fullscreen** turns the window into a full editor view. Press <kbd>Esc</kbd> to leave it.
 - **Split editor** shows several files side by side, and you can drag the dividers to resize them.
-- **Minimize** tucks the window away so you can look at the form again, and brings it back with your edits intact.
+- **Minimize** (or <kbd>Esc</kbd>) tucks the window away so you can look at the form again. A **Preview** button in the bottom right corner shows how the run is doing (Ready, Running…, Done ✓, Failed); click it to bring the window back with your edits intact.

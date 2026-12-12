@@ -8,7 +8,10 @@
             --dc-radius-card: 12px;
             --dc-radius-pill: 999px;
             --dc-radius-sm: 8px;
+            /* State colours, the same in the jobs table: grey pending, blue running, green completed,
+               red failed, amber cancelled */
             --dc-success-bg: #d1fae5; --dc-success-text: #065f46;
+            --dc-running-bg: #dbeafe; --dc-running-text: #1e40af;
             --dc-warning-bg: #fef3c7; --dc-warning-text: #92400e;
             --dc-danger-bg: #fee2e2; --dc-danger-text: #991b1b;
             --dc-neutral-bg: #f1f5f9; --dc-neutral-text: #334155;
@@ -39,10 +42,11 @@
 
         /* Status Badges */
         #dc-jobs .badge { padding: 4px 10px; border-radius: var(--dc-radius-sm); font-size: var(--drona-text-caption); font-weight: var(--drona-weight-strong); text-transform: uppercase; white-space: nowrap; }
-        #dc-jobs .status-running { background: var(--dc-success-bg); color: var(--dc-success-text); }
-        #dc-jobs .status-pending { background: var(--dc-warning-bg); color: var(--dc-warning-text); }
+        #dc-jobs .status-running { background: var(--dc-running-bg); color: var(--dc-running-text); }
+        #dc-jobs .status-pending { background: var(--dc-neutral-bg); color: var(--dc-neutral-text); }
         #dc-jobs .status-failed { background: var(--dc-danger-bg); color: var(--dc-danger-text); }
-        #dc-jobs .status-completed { background: var(--dc-neutral-bg); color: var(--dc-neutral-text); }
+        #dc-jobs .status-completed { background: var(--dc-success-bg); color: var(--dc-success-text); }
+        #dc-jobs .status-cancelled { background: var(--dc-warning-bg); color: var(--dc-warning-text); }
     </style>
 
         <table>

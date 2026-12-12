@@ -16,7 +16,7 @@ const fields = {
   manageBox: {
     type: 'container',
     condition: 'mode.manage',
-    elements: { btn: { type: 'buttonLabels', preview: 'Generate action', submit: 'Run action', title: 'Action Preview' } },
+    elements: { btn: { type: 'buttonLabels', preview: 'Generate action', submit: 'Run action', title: 'Action Preview', manage: false } },
   },
 };
 
@@ -25,12 +25,12 @@ describe('Composer button labels', () => {
     const onChange = jest.fn();
     const ref = React.createRef();
     render(<Composer ref={ref} fields={fields} onButtonLabelsChange={onChange} />);
-    expect(onChange).toHaveBeenLastCalledWith({ preview: 'Generate', submit: 'Run', title: 'Generated Scripts' });
+    expect(onChange).toHaveBeenLastCalledWith({ preview: 'Generate', submit: 'Run', title: 'Generated Scripts', manage: 'Open in Manage' });
 
     act(() => { ref.current.setValues({ mode: 'manage' }); });
-    expect(onChange).toHaveBeenLastCalledWith({ preview: 'Generate action', submit: 'Run action', title: 'Action Preview' });
+    expect(onChange).toHaveBeenLastCalledWith({ preview: 'Generate action', submit: 'Run action', title: 'Action Preview', manage: false });
 
     act(() => { ref.current.setValues({ mode: 'create' }); });
-    expect(onChange).toHaveBeenLastCalledWith({ preview: 'Generate', submit: 'Run', title: 'Generated Scripts' });
+    expect(onChange).toHaveBeenLastCalledWith({ preview: 'Generate', submit: 'Run', title: 'Generated Scripts', manage: 'Open in Manage' });
   });
 });

@@ -28,7 +28,7 @@ async function renderModal(props = {}, readyText = 'Generic') {
   // Bootstrap shows the dialog like this; the dialog loads its list on show
   await act(async () => { ref.current.removeAttribute('aria-hidden'); ref.current.classList.add('show'); });
   if (readyText) await screen.findByText(readyText);
-  else await screen.findByText(/environments$/);   // the "Showing N of M environments" line
+  else await screen.findByText(/^Showing .* environments$/);   // the "Showing N of M environments" line
   return { onAdd };
 }
 

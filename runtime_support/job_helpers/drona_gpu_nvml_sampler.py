@@ -2,10 +2,9 @@
 # Per-node GPU sampler used by drona_start_gpu_monitor_nvml (one copy per node,
 # launched via srun). Reads utilization and memory straight from NVML
 # (libnvidia-ml.so.1, loaded with ctypes so no pynvml install is needed) and
-# appends samples to drona_monitoring/gpu_util_node_<hostname>.csv in the CSV
-# format of `nvidia-smi --query-gpu` (what drona_gpu_chart_data.sh /
-# drona_gpu_chart_active.sh read):
-#   YYYY/MM/DD HH:MM:SS.mmm, index, utilization %, memory used MiB, memory total MiB
+# appends samples to drona_monitoring/accelerator_<run ID>_<node>.csv (what
+# drona_gpu_chart_data.sh / drona_gpu_chart_active.sh read):
+#   YYYY/MM/DD HH:MM:SS.mmm, card (gpu0, ...), utilization %, memory used MiB, memory total MiB
 #
 # NVML is initialized once and kept open for the life of the process, for the
 # same reason the nvidia-smi version uses one long-lived `nvidia-smi -l`:
@@ -14,7 +13,7 @@
 #
 # Devices sampled: CUDA_VISIBLE_DEVICES (indices or GPU-<uuid>), as
 # `nvidia-smi -i $CUDA_VISIBLE_DEVICES` does; falls back to SLURM_JOB_GPUS,
-# then to every GPU on the node. Indices written are NVML indices, matching
+# then to every GPU on the node. The numbers written are NVML indices, matching
 # nvidia-smi's `index` field.
 #
 # Kept compatible with the system python3 (3.6).
@@ -124,11 +123,23 @@ def select_devices(nvml):
     return devices
 
 
+def output_path():
+    """Run ID and node in the name, so runs in the same directory never share a file. The chart
+    retrievers build the same name (retrievers/drona_monitor_files.sh). The run ID is the Slurm job
+    ID (<array job>_<task> in a job array), or the Drona workflow ID without a job."""
+    env = os.environ
+    run_id = env.get("SLURM_JOB_ID") or env.get("DRONA_WF_ID") or ""
+    if env.get("SLURM_ARRAY_JOB_ID"):
+        run_id = "%s_%s" % (env["SLURM_ARRAY_JOB_ID"], env.get("SLURM_ARRAY_TASK_ID", ""))
+    host = env.get("SLURMD_NODENAME") or socket.gethostname().split(".")[0]
+    return os.path.join("drona_monitoring", "accelerator_%s_%s.csv" % (run_id, host))
+
+
 def main():
     ap = argparse.ArgumentParser(description="Append NVML GPU samples to drona_monitoring/.")
-    ap.add_argument("interval", nargs="?", type=int, default=10, help="seconds between samples (min 10)")
+    ap.add_argument("interval", nargs="?", type=int, default=10, help="seconds between samples (min 5)")
     ap.add_argument("--count", type=int, default=0, help="stop after N samples (0 = run until killed)")
-    ap.add_argument("--min-interval", type=int, default=10, help=argparse.SUPPRESS)
+    ap.add_argument("--min-interval", type=int, default=5, help=argparse.SUPPRESS)
     args = ap.parse_args()
     interval = max(args.interval, args.min_interval)
 
@@ -147,11 +158,9 @@ def main():
             sys.stderr.write("drona_gpu_nvml_sampler: no GPUs to monitor\n")
             return 0
 
-        host = os.environ.get("SLURMD_NODENAME") or socket.gethostname().split(".")[0]
         os.makedirs("drona_monitoring", exist_ok=True)
-        out_path = os.path.join("drona_monitoring", "gpu_util_node_%s.csv" % host)
 
-        with open(out_path, "a") as out:
+        with open(output_path(), "a") as out:
             n = 0
             next_tick = time.monotonic()
             while True:
@@ -160,10 +169,10 @@ def main():
                     try:
                         util = nvml.utilization(h)
                         used, total = nvml.memory(h)
-                        out.write("%s, %d, %d, %d, %d\n" % (ts, idx, util, used, total))
+                        out.write("%s, gpu%d, %d, %d, %d\n" % (ts, idx, util, used, total))
                     except NvmlError:
                         # Same placeholder nvidia-smi writes; the chart retriever skips it.
-                        out.write("%s, %d, [N/A], [N/A], [N/A]\n" % (ts, idx))
+                        out.write("%s, gpu%d, [N/A], [N/A], [N/A]\n" % (ts, idx))
                 out.flush()
 
                 n += 1

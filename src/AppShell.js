@@ -1,9 +1,12 @@
 import React, { useState } from "react";
 import ConfigGate from "./ConfigGate";
 import EnvironmentSwitcher from "./environment/EnvironmentSwitcher";
+import EnvironmentAbout from "./environment/EnvironmentAbout";
 import StartPage from "./environment/StartPage";
 import EnvironmentModal from "./EnvironmentModal";
 import Footer from "./Footer";
+import ShortcutsHelp from "./ShortcutsHelp";
+import { showShortcuts } from "./shortcuts";
 import { useEnvironment } from "./environment/EnvironmentContext";
 import "./styles/JobComposerEnvSplitStyles.js";
 
@@ -23,7 +26,11 @@ export function AppBar() {
       {environment.env && (
         <>
           <span className="drona-appbar-sep" aria-hidden="true">{"\u203a"}</span>
-          <EnvironmentSwitcher />
+          {/* One unit: when the bar wraps, the About button stays next to the environment */}
+          <span className="drona-appbar-env">
+            <EnvironmentSwitcher />
+            <EnvironmentAbout />
+          </span>
         </>
       )}
       <span className="drona-appbar-spacer" />
@@ -32,9 +39,14 @@ export function AppBar() {
           Import environment
         </button>
       )}
+      <button type="button" className="drona-appbar-link" onClick={showShortcuts}
+        title="Keyboard shortcuts (?)" aria-keyshortcuts="?">
+        Shortcuts
+      </button>
       <a className="drona-appbar-link" href={DOCS_URL} target="_blank" rel="noopener noreferrer">
         Help
       </a>
+      <ShortcutsHelp />
     </nav>
   );
 }

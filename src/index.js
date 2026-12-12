@@ -1,11 +1,18 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import io from "socket.io-client";
 import ReactDOM from "react-dom";
 import JobComposer from "./JobComposer";
 import RerunPromptModal from "./RerunPromptModal";
 import AppShell from "./AppShell";
 import { EnvironmentProvider, useEnvironment } from "./environment/EnvironmentContext";
+import { MODE_FIELD, WORKFLOW_FIELD, createModeOf, manageParamsFromValues, writeUrlParams } from "./environment/manageUrl";
 import { GlobalFilesContext } from './GlobalFilesContext';
+
+import { DRIVER_PANE_ORDER } from "./previewPaneOrder";
+import { getAllFields } from "./schemaRendering/utils/fieldUtils";
+
+// Fields whose values go into the URL (?mode=manage&workflow=<id>), see manageUrl.js
+const URL_FIELDS = [MODE_FIELD, WORKFLOW_FIELD];
 
 // The workflow pane: form, Generate, preview, submit, rerun/recreate. It gets the selected
 // environment from the environment context (envInstanceId is bumped on every selection so
@@ -49,6 +56,9 @@ export function WorkflowPane() {
   );
   const [baseRunLocation, setBaseRunLocation] = useState(defaultRunLocation)
   const [locationPickedByUser, setLocationPickedByUser] = useState(false);
+  // Directory of the current preview when the shown page has no name/location field; null when it has one
+  // (then runLocation is used). Kept apart, so a name or location entered on another page stays there.
+  const [previewLocation, setPreviewLocation] = useState(null);
   const [dronaJobId, setDronaJobId] = useState(null);
 
   const [pendingNewPreview, setPendingNewPreview] = useState(false);
@@ -68,6 +78,17 @@ export function WorkflowPane() {
     // Values the selection came with (e.g. a recent workflow: Manage + that workflow)
     setPendingValues(initialValues || null);
   }
+
+  // Picking Manage or a workflow by hand updates the URL (replaceState, no history entry), so a
+  // reload or a copied link opens the same workflow. Not while a selection's values are still
+  // being applied: until then the form shows its defaults (Create), which would drop a link's
+  // mode and workflow from the URL.
+  const pendingValuesRef = useRef(pendingValues);
+  pendingValuesRef.current = pendingValues;
+  const handleUrlFieldsChange = useCallback((values) => {
+    if (pendingValuesRef.current || !environment.env || !(MODE_FIELD in values)) return;
+    writeUrlParams({ environment: environment.env, ...manageParamsFromValues(values) });
+  }, [environment.env]);
 
   useEffect(() => {
     console.log("locationPickedByUser changed ->", locationPickedByUser);
@@ -211,7 +232,7 @@ export function WorkflowPane() {
           preview_name: "driver.sh",
           content: savedJob.driver || "",
           name: "driver",
-          order: -2,
+          order: DRIVER_PANE_ORDER,
         },
       ];
 
@@ -313,9 +334,10 @@ export function WorkflowPane() {
 
         // Force the Create form to open after clicking Recreate from Manage.
         // `mode` is the field name in older schemas; the shared create/manage components use
-        // drona_create_manage_mode, and the saved form data holds "manage" under it.
+        // drona_create_manage_mode. An environment with its own pages instead of Create saves the
+        // page there (e.g. "inference"), and Recreate opens that page again.
         mode: "create",
-        drona_create_manage_mode: "create",
+        drona_create_manage_mode: createModeOf(savedForm),
 
         // Generic uses this composite schema element for job name/location.
         runDestinationFinal: {
@@ -357,7 +379,7 @@ export function WorkflowPane() {
           preview_name: "driver.sh",
           content: savedJob.driver || savedForm.driver || "",
           name: "driver",
-          order: -2,
+          order: DRIVER_PANE_ORDER,
         },
       ];
 
@@ -466,12 +488,28 @@ export function WorkflowPane() {
   }
   
 
-  function handlePreview() {
+  // Called once when the current preview request is done: onPreviewDone(ok, messages).
+  // Generate & Run uses it to press Run by itself. A preview started without a callback (the
+  // pending-new-preview effect below) keeps the one already set.
+  const previewDoneRef = useRef(null);
+  const finishPreview = (ok, messages = []) => {
+    const done = previewDoneRef.current;
+    previewDoneRef.current = null;
+    if (done) done(ok, messages);
+  };
+
+  function handlePreview(onPreviewDone) {
+    if (onPreviewDone !== undefined) previewDoneRef.current = onPreviewDone || null;
     setJobStatus("new");
     const formData = new FormData(formRef.current);
 
+    // A page without the name/location field gets the defaults, also when a name or location was
+    // entered on another page of the form. The element counts too: it can hide its location input.
+    const usesDefaultLocation = formData.get("location") == null
+      && !getAllFields(composerRef.current?.getFields?.() || []).some((f) => f.type === "jobNameLocation");
+
     //Append to form flag if location was picked by user 
-    formData.append("user_picked_location", locationPickedByUser ? "1" : "0");
+    formData.append("user_picked_location", locationPickedByUser && !usesDefaultLocation ? "1" : "0");
 
 
     // If we already have a drona_job_id from a previous preview,
@@ -481,18 +519,23 @@ export function WorkflowPane() {
 
     }
 
-    //Handle the case where name and location does not exist in the form meaning jobNameLocation is omitted
-    const location = formData.get("location");
-    // console.log("HERE IS THE Location: ", location);
-
-    if (location == null) {
-      if (runLocation) formData.set("location", runLocation);
-      // console.log("HERE IS THE NEW Location: ", formData.get("location"));
+    if (usesDefaultLocation) {
+      formData.set("location", defaultRunLocation);
+      // This preview gets its own id. An automatic location of another page that ends in the previous
+      // id must lose it now, or that page's next directory would go inside the old one.
+      const previousId = (dronaJobId || "").replace(/\*$/, "");
+      if (previousId && !locationPickedByUser && runLocation.endsWith("/" + previousId)) {
+        setRunLocation(runLocation.slice(0, -previousId.length - 1));
+      }
+    } else if (formData.get("location") == null && runLocation) {
+      formData.set("location", runLocation);
     }
+    setPreviewLocation(usesDefaultLocation ? defaultRunLocation : null);
 
 
     if (!formData.has("runtime")) {
       alert("Environment is required.");
+      finishPreview(false);
       return;
     }
 
@@ -500,6 +543,7 @@ export function WorkflowPane() {
       window.jQuery(previewRef.current).modal('show');
     } else {
       console.error("jQuery not available - cannot show modal");
+      finishPreview(false);
       return;
     }
 
@@ -512,6 +556,7 @@ export function WorkflowPane() {
 
     preview_job(action, formData, function (error, jobScript) {
       if (error) {
+        finishPreview(false);
         alert(error);
         if (window.jQuery) {
           window.jQuery(previewRef.current).modal('hide');
@@ -524,7 +569,7 @@ export function WorkflowPane() {
         // Sync run location to the effective location used in preview,
         // so submit sees the same directory (including drona_job_id)
         if (jobScript["location"]) {
-          setRunLocation(jobScript["location"]);
+          (usesDefaultLocation ? setPreviewLocation : setRunLocation)(jobScript["location"]);
         }
 
         setJobScript(jobScript["script"]);
@@ -534,7 +579,7 @@ export function WorkflowPane() {
             preview_name: "driver.sh",
             content: jobScript["driver"],
             name: "driver",
-            order: -2
+            order: DRIVER_PANE_ORDER
           },
 
         ];
@@ -558,6 +603,7 @@ export function WorkflowPane() {
 
         setPanes(panes);
         setMessages(jobScript["messages"]);
+        finishPreview(true, jobScript["messages"] || []);
       }
     });
 
@@ -609,8 +655,11 @@ export function WorkflowPane() {
           envInstanceId={envInstanceId}
           pendingValues={pendingValues}
           onPendingApplied={() => setPendingValues(null)}
+          watchFields={URL_FIELDS}
+          onWatchedValuesChange={handleUrlFieldsChange}
           fields={fields}
           runLocation={runLocation}
+          previewLocation={previewLocation ?? runLocation}
           messages={messages}
           panes={panes}
           setPanes={setPanes}
@@ -632,6 +681,7 @@ export function WorkflowPane() {
           dronaJobId={dronaJobId}
           setDronaJobId={setDronaJobId}
           setLocationPickedByUser={setLocationPickedByUser}
+          onLocationPicked={setRunLocation}
           locationPickedByUser={locationPickedByUser}
           pendingNewPreview={pendingNewPreview}
           setPendingNewPreview={setPendingNewPreview}

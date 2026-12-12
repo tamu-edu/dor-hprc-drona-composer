@@ -12,6 +12,7 @@ const sidebars = {
       label: 'User Guide',
       items: [
         'user-guide/using-drona',
+        'user-guide/keyboard-shortcuts',
         'using-drona/monitoring',
         'environments/user-environments',
       ],
@@ -33,6 +34,7 @@ const sidebars = {
           ],
         },
         'environments/overview',
+        'environments/guidelines',
         'environments/publishing',
       ],
     },
@@ -45,6 +47,7 @@ const sidebars = {
         'runtime-library/maps-and-functions',
         'runtime-library/retrievers-and-templates',
         'runtime-library/site-tailoring',
+        'runtime-library/shared-runtime',
       ],
     },
     {

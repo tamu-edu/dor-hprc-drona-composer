@@ -15,7 +15,6 @@ A form names a retriever by file name only. Drona looks for it in this order:
 1. the **environment's own directory**, so an environment can override a shared script
 2. `runtime_support/schedulers/<scheduler>/retrievers/`, for scripts that call the scheduler
 3. `runtime_support/retrievers/`, for scheduler-neutral scripts
-4. `runtime_support/legacy/retrievers/`, kept for older environments
 
 The scheduler is the `scheduler` setting in `config.yml` (default `slurm`), so a form never says which scheduler provides a script.
 
@@ -31,29 +30,49 @@ The **Returns** column says what kind of element can use it: a *value* for a `hi
 | `drona_info_jobdir.sh` | value | The workflow directory, from the database. The shared part uses `builtin:db_lookup` instead |
 | `drona_info_jobs.sh` | value | The workflow's job IDs, from the database. The shared part uses `builtin:db_lookup` instead |
 | `drona_cpu_chart_active.sh` | value | `ACTIVE` once the CPU monitor has written data |
+| `drona_cpu_chart_over.sh` | value | `OVER` when a CPU sample is above 105 % of the job's CPUs on that node (`JOB_DIR`, `RUN_ID`, `NODE`), else `OK` |
 | `drona_cpu_chart_data.sh` | JSON | CPU and memory samples per node, for the CPU chart |
 | `drona_gpu_chart_active.sh` | value | `ACTIVE` once the GPU monitor has written data |
-| `drona_gpu_chart_data.sh` | JSON | GPU use and memory samples per node, for the GPU chart |
+| `drona_gpu_chart_data.sh` | JSON | GPU use and memory samples per node, for the GPU chart. Which file these five read: [monitoring files](../environments/live-charts#monitoring-files) |
+| `drona_module_versions.sh` | options | A module's versions for a version dropdown, newest first, with the modules each needs loaded first. Reads `module_versions/<cluster>.json` in the environment, written by an admin with [`generate_module_versions.py`](#admin-scripts). Without that file the dropdown says "Not configured on this cluster" |
 
 ### Slurm
 
 | Retriever | Returns | Purpose |
 |---|---|---|
 | `drona_info_slurmstatus.sh` | value | Status of the selected job: `PENDING`, `RUNNING` or `DONE` |
-| `drona_info_workflow_status.sh` | value | Status of the whole workflow, over all its jobs |
+| `drona_info_workflow_status.sh` | value | Status of the whole workflow, over all its jobs: `PENDING`, `RUNNING` or `DONE` |
+| `drona_info_workflow_result.sh` | value | How a finished workflow ended, from one `sacct` call: `FAILED` (a job failed, timed out, ran out of memory or lost its node), else `CANCELLED`, else `COMPLETED`; `UNKNOWN` without accounting records |
 | `drona_cancelable_jobs.sh` | options | The workflow's jobs that can still be cancelled |
 | `drona_select_nodes.sh` | options | The nodes of a job |
-| `drona_slurm_jobs.sh` | HTML | Job cards with ID, name, run time progress and state |
+| `drona_slurm_jobs.sh` | HTML | Job cards with ID, name, run time progress and state; `VIEW=lines` shows every job as one compact row |
 | `drona_slurm_jobs_table.sh` | HTML | A table of the workflow's jobs with state, elapsed time and nodes |
 | `drona_slurm_logs.sh` | HTML | The last lines of a job's output and error files |
 | `drona_slurm_sstat.sh` | HTML | Live usage of a running job |
-| `drona_slurm_seff.sh` | HTML | CPU and memory efficiency of finished jobs |
+| `drona_slurm_efficiency.sh` | HTML | CPU and memory efficiency of finished jobs, from one `sacct` call (`VIEW=compact` adds a "Next run" hint; with `JOB_DIR` it also warns when the CPU chart disagrees with the efficiency). The old name `drona_slurm_seff.sh` still works but is deprecated |
 | `drona_slurm_processes.sh` | HTML | The user's processes on one node of the job |
+| `drona_list_accounts.sh` | options | The Slurm accounts the user can charge on this cluster, from `sacctmgr`, default account first. Used by the Account field of the shared Slurm resources card |
 | `drona_reservations.sh` | options | Reservations the user can use, active ones first |
 | `drona_reservation_gpus.sh` | options | GPUs and partitions on a reservation's nodes |
 | `drona_reservation_summary.sh` | HTML | A one-line summary of the reservation choices, with warnings |
+| `drona_gpu_availability.sh` | JSON | GPUs free right now per GPU type, from `sinfo`, counting only nodes a job could start on (not reserved, drained or held for waiting jobs, with free CPUs and memory) in the user's partitions. The environment turns it into HTML itself (the LAMMPS Create page does) |
 
 `runtime_support/retrievers/RETRIEVER_FUNCTIONS.md` lists the parameters of each script, and the legacy ones.
+
+## Admin Scripts
+
+`runtime_support/configuration/` holds scripts that an administrator runs by hand, once per cluster, to write an
+environment's per-cluster data files. The app never runs them, and their output belongs with the environment, not in
+`runtime_support`.
+
+| Script | Writes | Read by |
+|---|---|---|
+| `generate_module_versions.py MODULE -o <env>/module_versions` | `<env>/module_versions/<cluster>.json` | `drona_module_versions.sh` |
+
+`generate_module_versions.py` asks Lmod (`module spider`) for every version of the module and the modules it needs
+loaded first. The cluster name comes from `--cluster`, or else from `cluster_name` in `config.yml`. Run it again after
+a version is installed or removed. In the environment, a `dynamicSelect` with `"retriever": "drona_module_versions.sh"`
+and `"autoSelect": "first"` lists the versions, and `module load [VERSION]` in the job script loads one.
 
 ## HTML Templates
 

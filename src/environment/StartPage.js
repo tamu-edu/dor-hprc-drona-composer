@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useEnvironment } from "./EnvironmentContext";
+import { manageValues } from "./manageUrl";
 import EnvIcon from "./EnvIcon";
 
 const nameOf = (env) => env.env || env.value || env.label || "";
@@ -57,12 +58,7 @@ export default function StartPage() {
   // Open the workflow's environment in Manage with this workflow picked. Uses the field names of
   // the shared create/manage component; other environments just open.
   const openWorkflow = ({ wf, env }) =>
-    selectEnvironment(env, {
-      values: {
-        drona_create_manage_mode: "manage",
-        drona_create_manage_allworkflows: { value: wf.drona_id, label: wf.name },
-      },
-    });
+    selectEnvironment(env, { values: manageValues(wf.drona_id, wf.name) });
 
   const sorted = useMemo(
     () => [...environments].sort((a, b) => nameOf(a).localeCompare(nameOf(b), undefined, { sensitivity: "base" })),
@@ -82,7 +78,7 @@ export default function StartPage() {
   return (
     <section className="start-page" aria-label="Choose an environment">
       <div className="start-head">
-        <h2 className="start-title">Available Environments</h2>
+        <h2 className="start-title">Available environments</h2>
         <input
           type="search"
           className="start-search"
@@ -144,7 +140,7 @@ export default function StartPage() {
 
       {!term && workflowRows.length > 0 && (
         <div className="start-workflows">
-          <h3 className="start-section-title">Recent Workflows</h3>
+          <h3 className="start-section-title">Recent workflows</h3>
           <ul className="start-wf-list">
             {workflowRows.map((row) => (
               <li key={row.wf.drona_id}>

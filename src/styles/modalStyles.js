@@ -1,4 +1,4 @@
-// Shared look for Drona's dialogs (file picker, Add File, Import Environments):
+// Shared look for Drona's dialogs (file picker, Add File, Import environments):
 // maroon accents, 12-13px text, outline/filled header buttons, pill choices,
 // a grey breadcrumb-style bar, and a bordered scrolling list of rows.
 // Use these instead of copying values into a component's own style object;

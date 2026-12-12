@@ -87,6 +87,22 @@ drona_db_retriever.py -e AlphaFold --after 2025-12-01
 drona_db_retriever.py -e Generic -j
 ```
 
+### Reading one workflow's jobs
+
+For a script that needs a workflow's jobs or directory, `drona_workflow.py` reads the record and returns
+just that, so the script doesn't parse `runtime_meta` itself:
+
+```bash
+python3 "$DRONA_RUNTIME_DIR/db_access/drona_workflow.py" jobs "$WORKFLOW_ID"       # 2450270 2450271
+python3 "$DRONA_RUNTIME_DIR/db_access/drona_workflow.py" jobs-json "$WORKFLOW_ID"  # [{"id": "2450270", "label": "MSA (CPU)"}, ...]
+python3 "$DRONA_RUNTIME_DIR/db_access/drona_workflow.py" location "$WORKFLOW_ID"   # the workflow directory
+python3 "$DRONA_RUNTIME_DIR/db_access/drona_workflow.py" record "$WORKFLOW_ID"     # the whole record as JSON
+```
+
+In Python, add `$DRONA_RUNTIME_DIR/db_access` to `sys.path` and import `workflow_record`, `workflow_jobs`,
+`workflow_job_ids` or `workflow_location` from `drona_workflow`. Job IDs are strings; an unknown workflow gives
+an empty result. In a form, the job IDs are already available as `drona_info_jobs`.
+
 ### Python API
 
 The retriever script can also be imported as a Python module:

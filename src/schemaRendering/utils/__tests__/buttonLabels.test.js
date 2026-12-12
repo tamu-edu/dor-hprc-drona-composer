@@ -5,16 +5,16 @@ const container = (elements, isVisible = true) => ({ type: 'container', isVisibl
 
 describe('resolveButtonLabels', () => {
   it('uses Generate / Run / Generated Scripts when no element is present', () => {
-    expect(DEFAULT_BUTTON_LABELS).toEqual({ preview: 'Generate', submit: 'Run', title: 'Generated Scripts' });
+    expect(DEFAULT_BUTTON_LABELS).toEqual({ preview: 'Generate', submit: 'Run', title: 'Generated Scripts', manage: 'Open in Manage' });
     expect(resolveButtonLabels([])).toEqual(DEFAULT_BUTTON_LABELS);
     expect(resolveButtonLabels(undefined)).toEqual(DEFAULT_BUTTON_LABELS);
   });
 
   it('takes labels from a visible element and fills missing keys with defaults', () => {
     expect(resolveButtonLabels([labels({ preview: 'Review' })]))
-      .toEqual({ preview: 'Review', submit: 'Run', title: 'Generated Scripts' });
+      .toEqual({ preview: 'Review', submit: 'Run', title: 'Generated Scripts', manage: 'Open in Manage' });
     expect(resolveButtonLabels([labels({ preview: '  ', submit: 'Execute', title: 'Action Preview' })]))
-      .toEqual({ preview: 'Generate', submit: 'Execute', title: 'Action Preview' });
+      .toEqual({ preview: 'Generate', submit: 'Execute', title: 'Action Preview', manage: 'Open in Manage' });
   });
 
   it('ignores hidden elements and elements in hidden containers', () => {
@@ -27,10 +27,17 @@ describe('resolveButtonLabels', () => {
       container([container([labels({ submit: 'Run action' })])]),
       labels({ preview: 'Top', submit: 'Top run' }),
     ];
-    expect(resolveButtonLabels(fields)).toEqual({ preview: 'Generate', submit: 'Run action', title: 'Generated Scripts' });
+    expect(resolveButtonLabels(fields)).toEqual({ preview: 'Generate', submit: 'Run action', title: 'Generated Scripts', manage: 'Open in Manage' });
   });
 
   it('picks the later element at equal depth', () => {
     expect(resolveButtonLabels([labels({ submit: 'A' }), labels({ submit: 'B' })]).submit).toBe('B');
+  });
+
+  it('manage: another text, or false for no button', () => {
+    expect(resolveButtonLabels([labels({ manage: 'Open in My runs' })]).manage).toBe('Open in My runs');
+    expect(resolveButtonLabels([labels({ manage: false })]).manage).toBe(false);
+    expect(resolveButtonLabels([labels({ manage: 'false' })]).manage).toBe(false);
+    expect(resolveButtonLabels([labels({ manage: ' ' })]).manage).toBe('Open in Manage');
   });
 });

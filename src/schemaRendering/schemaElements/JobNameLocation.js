@@ -3,6 +3,9 @@
  * @description A composite form component that combines job name input and location picker
  * in a single row layout. Manages both the job name (text input) and working directory location
  * (file picker) with synchronized state. Commonly used in HPC job submission forms.
+ * The element is optional: without it, or on a page of the form where its condition hides it, the
+ * workflow gets its Drona ID as name and a new directory in the user's runs folder. A name or location
+ * entered on another page is not used there, and is kept for when that page is shown again.
  *
  * @example
  * // Basic job name and location picker

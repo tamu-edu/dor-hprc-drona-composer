@@ -1,6 +1,6 @@
 # Retriever Functions Documentation
 
-This document describes the shared retrievers in `runtime_support`, grouped by where they live. A form names a retriever by file name only; the app searches the environment directory, then `schedulers/<scheduler>/retrievers/`, then `retrievers/`, then `legacy/retrievers/` (see `../README.md`). Which feature uses which retriever: `../CATALOG.md`.
+This document describes the shared retrievers in `runtime_support`, grouped by where they live. A form names a retriever by file name only; the app searches the environment directory, then `schedulers/<scheduler>/retrievers/`, then `retrievers/` (see `../README.md`). Which feature uses which retriever: `../CATALOG.md`.
 
 ## Declarative Built-ins
 
@@ -38,10 +38,13 @@ Reach for a builtin when a retriever is *only* a fixed-shape `job_history` looku
 | drona_info_jobdir.sh (+ .py) | value | Working directory of a workflow from the database (`drona_job_dir`). |
 | drona_info_jobdir_html.sh | HTML | Working-directory bar/strip with a Files link; `WORKDIR_STYLE=inline` for a bar frame. Template `templates/workdir(-inline)-template.html`. |
 | drona_info_jobs.sh | value | Job IDs of a workflow from the database. Superseded by `builtin:db_lookup` in `drona_info_jobs.json`; kept for environments that call it directly. |
+| drona_monitor_files.sh | paths | Not a retriever: the name of the monitoring file, for the five scripts below. |
 | drona_cpu_chart_active.sh | value | `ACTIVE` once the CPU monitor has written a sample (shows the CPU chart). |
-| drona_cpu_chart_data.sh | JSON | CPU/memory samples for the `chart` element, per node (`drona_monitoring/cpu_util_node_<NODE>.jsonl`). |
-| drona_gpu_chart_active.sh | value | `ACTIVE` once the NVML GPU monitor has written a sample. |
+| drona_cpu_chart_over.sh | value | `OVER` when a CPU sample of `NODE` is above 105 % of the job's CPUs (job uses more cores than allocated, or the CPU count is wrong), else `OK`. Params `JOB_DIR`, `NODE`. |
+| drona_cpu_chart_data.sh | JSON | CPU/memory samples for the `chart` element, per node (`drona_monitoring/cpu_<RUN_ID>_<NODE>.jsonl`). |
+| drona_gpu_chart_active.sh | value | `ACTIVE` once the GPU or PVC monitor has written a sample. |
 | drona_gpu_chart_data.sh | JSON | GPU utilization/memory samples for the `chart` element, per node. |
+| drona_module_versions.sh | JSON options | A module's versions for a `dynamicSelect` (newest first): reads `$DRONA_ENV_DIR/module_versions/<cluster>.json`, built by `configuration/generate_module_versions.py`. "Not configured on this cluster" without that file. |
 
 ## Slurm (`schedulers/slurm/retrievers/`)
 
@@ -49,24 +52,20 @@ Reach for a builtin when a retriever is *only* a fixed-shape `job_history` looku
 |---|---|---|
 | drona_info_slurmstatus.sh | value | Status of the selected job: PENDING, RUNNING or DONE (`drona_status`). |
 | drona_info_workflow_status.sh | value | Status of the whole workflow over all its jobs (`drona_workflow_status`). |
+| drona_info_workflow_result.sh | value | How a finished workflow ended (`drona_workflow_result`): COMPLETED, FAILED, CANCELLED or UNKNOWN. |
 | drona_cancelable_jobs.sh | options | The workflow's jobs that can still be cancelled (cancel checkbox group). |
 | drona_select_nodes.sh | options | Nodes of a job (squeue, sacct for finished jobs; scontrol expands the list) for the node picker. |
-| drona_slurm_jobs.sh | HTML | Job cards: ID, name, walltime progress, state. Template `slurm-jobs-template.html`. |
+| drona_slurm_jobs.sh | HTML | Job cards: ID, name, walltime progress, state. Template `slurm-jobs-template.html`. `VIEW=lines`: every job as one compact, aligned row (an overall line first with 2+ jobs); `SINGLE_LINE=yes`: the same, only with exactly one job. A running job above 90 % of its time limit is shown in amber. |
 | drona_slurm_jobs_table.sh | HTML | Status line + Job ID / Name / Status / Elapsed / Node(s) table. |
 | drona_slurm_logs.sh | HTML | Last lines of `out.<jobid>` / `error.<jobid>` (optional `JOBID`, `LINES`). Template `slurm-logs-template.html`. |
 | drona_slurm_sstat.sh | HTML | Live usage of a running job from sstat. Template `slurm-sstat-template.html`. |
-| drona_slurm_seff.sh | HTML | Efficiency of finished jobs from seff. Template `slurm-seff-template.html`. |
+| drona_slurm_efficiency.sh | HTML | Efficiency of finished jobs from one `sacct` call for all `JOBIDS` (CPU = TotalCPU / (Elapsed × AllocCPUS), memory = largest step MaxRSS / allocated memory; no seff). Template `slurm-seff-template.html`. `VIEW=compact` adds a "Next run" line (smaller memory/CPU/time requests) for successful jobs, and with `JOB_DIR` a note when the CPU chart's average differs from the efficiency by more than 10 points or its CPU count differs from the job's. |
+| drona_slurm_seff.sh | HTML | **Deprecated** old name of `drona_slurm_efficiency.sh` (a wrapper), kept for environments that still name it; removed in ENV API 3.0. |
+| drona_slurm_pending.sh | HTML | Why a pending job waits: reason in plain language + hint, estimated start (backfill), queue position among competing jobs in the partition, priority factors (sprio), requested resources, overlapping MAINT reservations. Params `JOBID` (or first of `JOBS`). Empty output when the job is not pending. |
+| drona_slurm_outcome.sh | HTML | How a finished job ended: outcome + hint, exit code explained, failed steps, first error line from its own log (first 64 KB + last 1 MB), queue/run time, workflow jobs blocked by it. Params `JOBID` (or first of `JOBS`), `JOBS`. Fetch once. |
 | drona_slurm_processes.sh | HTML | The user's processes on one node (srun --overlap inside the job, else ssh). Template `slurm-processes-template.html`. |
+| drona_list_accounts.sh | options | Slurm accounts the user can charge on this cluster (`sacctmgr` associations, limited to Slurm's ClusterName), default account first and labelled "(default)". Prints `[]` without Slurm accounting. Used by the Account field of `drona_slurm_resources.json`. |
 | drona_reservations.sh | options | Reservations the user can use, active first, then upcoming. |
+| drona_gpu_availability.sh | JSON | GPUs free now per GRES type, from `sinfo`: `{"types": [{"type", "nodes", "gpus_per_node", "free": {GPUs free per node: node count}, "stranded"}]}`. Counts usable nodes only (idle/mix, not planned, reserved, drained; with free CPUs and memory) in the user's partitions. Environments render it themselves (LAMMPS `gputable.py`). |
 | drona_reservation_gpus.sh | options | Accelerators (incl. MIG slices) and partitions on a reservation's nodes. |
 | drona_reservation_summary.sh | HTML | One-line summary of the reservation choices plus warnings. |
-
-## Legacy (`legacy/retrievers/`)
-
-Not used by any drona-v2 environment; kept so older environments keep working until environment API 2.1.
-
-| Retriever | Purpose |
-|---|---|
-| drona_select_wf.sh (+ .py) | Workflows of the current environment (replaced by `builtin:db_options`). |
-| drona_slurm_nodeutil.sh | Per-node CPU/memory via srun (template `legacy/templates/slurm-nodeutil-template.html`). |
-| drona_slurm_cgroups.sh | cgroup memory/CPU data via srun (template `legacy/templates/slurm-cgroups-template.html`). |

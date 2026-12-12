@@ -15,7 +15,8 @@
  *
  * @property {string} name - Input field name, used for form submission
  * @property {string} [label] - Display label for the field
- * @property {string} [value="Yes"] - Value to return when the checkbox is checked (defaults to "Yes")
+ * @property {string} [value="Yes"] - Value to return when the checkbox is checked (defaults to "Yes"), whether or not it starts checked
+ * @property {boolean} [checked] - Start checked
  * @property {string} [help] - Help text displayed below the input
  * @property {string} [align] - "button" style only: "right" pushes the button to the right edge of its column
  * @property {boolean} [compact] - "button" style only: removes the bottom margin, for lining up with other elements in a row
@@ -27,14 +28,12 @@ import FormElementWrapper from "../utils/FormElementWrapper"
 
 function Checkbox(props) {
   const [isChecked, setIsChecked] = useState(false);
-  const defaultValue = props.value || "Yes";  // Default to "Yes" if no value provided
-  const [checkboxValue, setCheckboxValue] = useState(defaultValue);
+  // The value sent when ticked: the schema "value" (passed as checkedValue by normalizeFields),
+  // else "Yes". It does not depend on whether the box starts ticked.
+  const checkboxValue = props.checkedValue || props.value || "Yes";
 
   useEffect(() => {
-    if (props.value !== "") {
-      setCheckboxValue(props.value);
-    }
-    setIsChecked(props.value !== "");
+    setIsChecked(props.value !== "" && props.value != null);
   }, [props.value]);
 
   function handleValueChange(event) {

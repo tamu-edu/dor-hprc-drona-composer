@@ -1,0 +1,36 @@
+{
+  "_comment": "The MONITORING card of drona_monitoring.json plus the PVC monitor, for environments whose jobs can run on Intel PVC. Use it instead of that card; map.json includes drona_pvc_monitor.",
+  "drona_monitoringCollapse": {
+    "type": "collapsibleRowContainer",
+    "title": "MONITORING",
+    "default_state": "collapsed",
+    "layout": { "preset": "card", "title": "MONITORING", "dot": false, "summary": "CPU $drona_cpu_monitor s · GPU $drona_gpu_monitor s · PVC $drona_pvc_monitor s" },
+    "elements": {
+      "drona_monitoringRow": {
+        "type": "rowContainer",
+        "elements": {
+          "drona_cpuMonitorEnable": {
+            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_monitoring.json#/drona_monitoringCollapse/elements/drona_monitoringRow/elements/drona_cpuMonitorEnable"
+          },
+          "drona_gpuMonitorEnable": {
+            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_monitoring.json#/drona_monitoringCollapse/elements/drona_monitoringRow/elements/drona_gpuMonitorEnable"
+          },
+          "drona_pvcMonitorEnable": {
+            "type": "select",
+            "name": "drona_pvc_monitor",
+            "label": "PVC monitor",
+            "help": "Record the utilization and memory use of the job's Intel PVCs while it runs (read with Intel's xpumcli), shown as a chart under RESOURCES on the Manage page. Pick how often it takes a sample.",
+            "condition": "drona_gpu.pvc",
+            "options": [
+              { "value": "", "label": "Off" },
+              { "value": "10", "label": "Every 10 s" },
+              { "value": "30", "label": "Every 30 s" },
+              { "value": "60", "label": "Every 60 s" }
+            ],
+            "value": { "value": "", "label": "Off" }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+# Files of runtime_support that run outside Drona's own processes: from drivers and job scripts
+# (on the portal, login or compute nodes) and by hand (admin and environment-author scripts).
+# The release builds drona-runtime-<version>.tar.gz from this list, with the same layout as
+# runtime_support/, for sites to unpack on shared storage. Set DRONA_RUNTIME_DIR to that copy
+# to use these files where the portal node's install can't be reached.
+#
+# One path per line, relative to runtime_support/; a directory includes everything in it.
+# Rule for everything listed: Python standard library and plain shell only, and no imports of
+# runtime_support files that are not in this list.
+# Not listed (used only for forms, on the portal): forms/, maps/, drona_runtime_utils/,
+# retrievers/, templates/, schedulers/*/retrievers/ and templates/, cluster profiles,
+# drona_scheduler.py, db_access/builtin_retrievers.py.
+
+drona_runtime_paths.py
+configuration
+job_helpers
+db_access/__init__.py
+db_access/drona_db_retriever.py
+db_access/migrate_history.py
+schedulers/slurm/drona_wf_driver_sbatch

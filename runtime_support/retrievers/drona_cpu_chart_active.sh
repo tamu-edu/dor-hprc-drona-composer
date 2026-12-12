@@ -7,11 +7,11 @@
 # fails closed correctly if monitoring was enabled but never actually
 # produced data.
 
-# One file per node (cpu_util_node_<host>.jsonl)
-for f in "$JOB_DIR"/drona_monitoring/cpu_util_node_*.jsonl; do
-    if [ -f "$f" ]; then
+# Any node of the run. Params: JOB_DIR, RUN_ID (see drona_monitor_files.sh)
+while IFS= read -r f; do
+    if [ -s "$f" ]; then
         echo "ACTIVE"
         exit 0
     fi
-done
+done < <(NODE= bash "$(dirname "${BASH_SOURCE[0]}")/drona_monitor_files.sh" cpu)
 echo "INACTIVE"

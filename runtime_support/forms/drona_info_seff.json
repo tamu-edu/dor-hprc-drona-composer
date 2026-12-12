@@ -11,7 +11,7 @@
         "retrieverParams": {
           "JOBIDS": "$drona_job_scope"
         },
-        "retriever": "drona_slurm_seff.sh",
+        "retriever": "drona_slurm_efficiency.sh",
         "showRefreshButton": false,
         "allowHtml": true,
         "layout": { "preset": "card", "title": "Job Efficiency (seff) · Job $drona_job_scope" }

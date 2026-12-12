@@ -62,6 +62,8 @@ def retrieve_workflow_actions(mode, delete_workflow, delete_files, allworkflows,
 
     # Optional: also remove the working directory from disk
     if option != "workflow_files":
+        drona_add_warning(f"Workflow {wf_id} will be removed from history: it no longer shows in Manage. "
+                          "Its working directory and files are kept.")
         return _join(delete_wf, "echo 'Working directory kept on disk.'", cleanup)
 
     match = re.search(r'>(/[^<]+)<', job_dir or "")

@@ -1,14 +1,12 @@
 #!/bin/bash
 # Retriever for the `chart` schema element in schemas/manage.schema.json.
-# Reads the per-node CSVs written by drona_start_gpu_monitor_nvml
-# (drona_monitoring/gpu_util_node_<host>.csv: timestamp,index,util,mem_used,mem_total) and
-# returns the last MAX_POINTS samples (0 = all samples) as a JSON array of
+# Reads drona_monitoring/accelerator_<RUN_ID>_<NODE>.csv (see drona_monitor_files.sh), written by
+# drona_start_gpu_monitor_nvml or drona_start_pvc_monitor:
+#   timestamp, card (gpu0, pvc0, ...), util, mem_used, mem_total
+# and returns the last MAX_POINTS samples (0 = all samples) as a JSON array of
 #   {"timestamp": <epoch>, "gpu0": <util %>, "gpu0_mem": <memory used % of total>, ...}
 # — the "chart" element's contract (see website/docs/environments/live-charts.md).
-# Single-node jobs get keys gpu0, gpu1... (plus gpu0_mem, ...); multi-node jobs get host:gpuN keys
-# (rows from different nodes are merged when they share the same epoch second,
-# otherwise each node's row carries only its own keys). Jobs that never
-# enabled monitoring, or haven't produced a sample yet, get [], which the
+# Jobs that never enabled monitoring, or haven't produced a sample yet, get [], which the
 # chart renders as "No data yet".
 #
 # Previous version (tailed gpu_util.jsonl) is kept as
@@ -17,21 +15,19 @@
 WINDOW="${MAX_POINTS:-120}"
 [[ "$WINDOW" =~ ^[0-9]+$ ]] || WINDOW=120
 
-exec python3 - "$JOB_DIR" "$WINDOW" <<'PY'
-import csv, glob, json, os, sys
+# NODE (drona_node_scope) is always set: no file for that node means no data, never another node's samples.
+FILES=()
+[ -n "$NODE" ] && mapfile -t FILES < <(bash "$(dirname "${BASH_SOURCE[0]}")/drona_monitor_files.sh" accelerator)
+
+exec python3 - "$WINDOW" "${FILES[@]}" <<'PY'
+import csv, json, os, sys
 from collections import deque
 from datetime import datetime
 
-job_dir, window = sys.argv[1], int(sys.argv[2])
-node = os.environ.get("NODE", "").strip()
-# NODE (drona_node_scope) is always set: read only that node's file (keys gpu0, gpu1...).
-# No file for that node means no data, never another node's samples.
-files = sorted(glob.glob(os.path.join(job_dir.strip(), "drona_monitoring", f"gpu_util_node_{node}.csv"))) if node else []
-multi = len(files) > 1
+window, files = int(sys.argv[1]), sys.argv[2:]
 
 rows = {}  # epoch second -> {series: util}
-for path in files:
-    host = os.path.basename(path)[len("gpu_util_node_"):-len(".csv")]
+for path in files:  # one file; more for the tasks of a job array
     # Only the tail matters (unless window is 0 = all); a deque bounds memory however long the job ran.
     with open(path, newline="", errors="replace") as f:
         tail = f.readlines() if window == 0 else deque(f, maxlen=window * 16)
@@ -42,10 +38,11 @@ for path in files:
             ts = int(datetime.strptime(rec[0].strip().split(".")[0],
                                        "%Y/%m/%d %H:%M:%S").timestamp())
             util = float(rec[2])
-            idx = int(rec[1])
         except ValueError:  # partial last line, "[N/A]", etc.
             continue
-        key = f"{host}:gpu{idx}" if multi else f"gpu{idx}"
+        key = rec[1].strip()
+        if key.isdigit():  # old file: the type of card is in its name (gpu_util_node_*, pvc_util_node_*)
+            key = os.path.basename(path).split("_", 1)[0] + key
         row = rows.setdefault(ts, {})
         row[key] = util
         try:

@@ -9,7 +9,8 @@
     "refreshInterval": "15",
     "refreshWhile": "!drona_cpu_monitor_active.ACTIVE && !drona_status.DONE",
     "retrieverParams": {
-      "JOB_DIR": "$drona_job_dir"
+      "JOB_DIR": "$drona_job_dir",
+      "RUN_ID": "$drona_job_scope"
     },
     "retriever": "drona_cpu_chart_active.sh"
   },
@@ -26,6 +27,7 @@
     "retriever": "drona_cpu_chart_data.sh",
     "retrieverParams": {
       "JOB_DIR": "$drona_job_dir",
+      "RUN_ID": "$drona_job_scope",
       "NODE": "$drona_node_scope",
       "MAX_POINTS": 120
     },
@@ -46,7 +48,8 @@
         "series": [
           {
             "key": "cpu",
-            "label": "CPU (% of allocated cores)"
+            "label": "CPU (% of allocated cores)",
+            "tooltip": "{cpu}% · {cores_used} of {ncpu} cores"
           },
           {
             "key": "memory",

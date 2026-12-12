@@ -20,10 +20,12 @@ The setup script automates the following steps:
 2. **Configures `config.yml` and `manifest.yml`** by replacing `[app-name]` and `[user-name]` placeholders with actual values
 3. **Asks for the retriever script timeout** in seconds (press Enter for the default, `10`) and writes it to `config.yml` as `retriever_timeout` (see the Configuration section below)
 4. **Asks whether users may import environments** from the environment repository (press Enter for the default, yes) and writes it to `config.yml` as `env_import_enabled`
-5. **Asks for a deployment target** — `OOD (production)`, `OOD (development)`, or `Local (debug)` — and writes the corresponding value (`production`, `development`, or `local`) to a `.env` file as `APP_ENV`. This must match one of the top-level sections in `config.yml` (see the Configuration section below); `app.py` reads `APP_ENV` at startup to pick which section to use.
-6. **Creates directories** — `environments/` for system Drona Environments and `logs/` for application logging, including the shared `logs/drona_log` and `logs/retriever_errors` files
-7. **Sets up a Python virtual environment** in `.venv` and installs dependencies from `requirements.txt`
-8. **Installs frontend dependencies** (`npm ci`) and builds the React frontend
+5. **Looks up the login node** in the Open OnDemand cluster config (`login: host:` in `/etc/ood/config/clusters.d`), asks for it when none is found (press Enter for none), and writes it to `config.yml` as `login_host`
+6. **Asks for the site folder** (press Enter for `site/` in the installation, `none` for none), writes it to `config.yml` as `site_dir`, and asks whether to generate the site files now (press Enter for yes). They are written at the end of the setup, by the scripts in `scripts/site/` and `scripts/site/<scheduler>/` (see [Site files](#site-files))
+7. **Asks for a deployment target** — `OOD (production)`, `OOD (development)`, or `Local (debug)` — and writes the corresponding value (`production`, `development`, or `local`) to a `.env` file as `APP_ENV`. This must match one of the top-level sections in `config.yml` (see the Configuration section below); `app.py` reads `APP_ENV` at startup to pick which section to use.
+8. **Creates directories** — `environments/` for system Drona Environments and `logs/` for application logging, including the shared `logs/drona_log` and `logs/retriever_errors` files
+9. **Sets up a Python virtual environment** in `.venv` and installs dependencies from `requirements.txt`
+10. **Installs frontend dependencies** (`npm ci`) and builds the React frontend
 
 ## Manual Installation
 
@@ -68,6 +70,8 @@ development: &common_settings
   env_repo_ref: "drona-v2"                 # Optional: branch of the environment repository
   retriever_timeout: 10                    # Optional: seconds before a retriever script is killed
   env_import_enabled: true                 # Optional: false hides Import; users can't import environments
+  login_host: "login1"                     # Optional: login node for small tasks without a job
+  site_dir: "/path/to/drona/site"          # Optional: site files written by scripts/site/, one folder per cluster
 
 production:
   <<: *common_settings
@@ -92,8 +96,32 @@ The section chosen at runtime is whichever one matches `APP_ENV` (set in `.env` 
 - **`env_repo_ref`** *(optional, default `drona-v2`)* — Branch of `env_repo_github` to list and import environments from. If the repository doesn't have that branch, `main` is used. `main` of the default environment repository is kept for Drona versions from before this setting, which always read `main`; environments for this Drona are on `drona-v2`. See [Publishing Workflows](../environments/publishing#declaring-the-drona-version) for how environments declare the Drona version they need.
 - **`retriever_timeout`** *(optional, default `10`)* — Maximum run time in seconds for a [retriever script](../environments/retriever-scripts). A script still running after this is killed along with any processes it started (e.g. a stuck `squeue`), and the element gets a "timed out" error (HTTP 504) naming the script. This stops a slow Slurm controller from tying up the app while periodic refreshes queue up behind it. `setup.sh` asks for this value. If the key is missing (e.g. a `config.yml` created before this setting existed), the `DRONA_RETRIEVER_TIMEOUT` environment variable is used, then `10`. The value is read once when the app starts, so restart the app after changing it; a value that isn't a positive whole number (e.g. `30s`) stops the app at startup with an error naming the setting. The `local` section doesn't inherit from `common_settings`, so set it there separately if needed.
 - **`env_import_enabled`** *(optional, default `true`)* — Whether users can import environments from `env_repo_github`. With `false`, the **Import** tile is not shown, and the import requests (`/get_more_envs_info`, `/add_environment`) are refused with HTTP 403 without contacting the repository. Users still have the system environments and any environments they imported earlier, which they can still remove. An empty `env_repo_github` also turns import off. `setup.sh` asks for this value; if the key is missing, import is enabled. Accepts `true`/`false` (also `yes`/`no`); any other value stops the app at startup with an error naming the setting. Read once at startup, so restart the app after changing it.
+- **`login_host`** *(optional, default none)* — A login node where environments may run small tasks, such as a download, over ssh instead of in a job. Environments get it as `DRONA_LOGIN_HOST` and must work without it. Users need ssh access to it from the Open OnDemand node without a password.
+- **`site_dir`** *(optional, default none)* — A folder for this installation's site files: facts about the cluster that the Drona setup scripts in `scripts/site/` write, such as the GPU types for the GPU dropdown (`<site_dir>/<cluster>/slurm_gpu_types.json`, see [Site files](#site-files)). `setup.sh` suggests `site/` in the installation, which git ignores, so a `git pull` keeps it; any other folder works too. It has one subfolder per cluster (the lowercased `cluster_name`), so several clusters can share one folder or one git repository. Scripts get it as `DRONA_SITE_DIR`; an existing `DRONA_SITE_DIR` wins. Without it, the GPU dropdown offers no GPUs.
 
 Every retriever failure (timeout, non-zero exit, or invalid JSON) is appended to `logs/retriever_errors` as one JSON object per line, with the script, its parameters, run time, and error message. Use it to see which retrievers fail and how often; for example, repeated `drona_slurm_sstat.sh` timeouts at the same time of day point to Slurm controller load rather than a bug in the page.
+
+### Site files
+
+Site files hold facts about the cluster that Drona and environments read but that differ per
+cluster, such as which GPU types exist and in which partitions. The scripts in `scripts/site/`
+ask the cluster and write them into `<site_dir>/<cluster>/`; nothing in a running Drona writes
+them. Scripts for one scheduler sit in a subfolder named after it (`scripts/site/slurm/`);
+`setup.sh` offers to run the scripts in `scripts/site/` and in the subfolder for `scheduler` in
+`config.yml`. Run a script again by hand after the cluster changes,
+for example when new GPU nodes arrive:
+
+```bash
+scripts/site/slurm/generate_slurm_gpu_types.py --site-dir <site_dir> --cluster <cluster_name>
+```
+
+Run them as an account that sees the partitions users submit to. A re-run keeps what you edited
+by hand (for the GPU types: labels, vendors, constraints and counts). `scripts/site/README.md`
+lists the scripts and the file each one writes.
+
+| File | Written by | Without it |
+|---|---|---|
+| `slurm_gpu_types.json` | `slurm/generate_slurm_gpu_types.py` | GPU dropdowns offer no GPUs; jobs get no GPU partition from the fallback cluster profile |
 
 ### Cluster-Specific Adjustments
 

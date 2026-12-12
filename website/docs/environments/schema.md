@@ -67,6 +67,8 @@ The two workflow buttons default to **Generate** (on the form) and **Run** (in t
 
 Put it at the top level of `schema.json` to change the labels for the whole environment. When several are visible, the most deeply nested one wins.
 
+After a successful run, **Run** becomes **Open in Manage** in environments with a Manage mode. Set `"manage"` to another text when the page has another name there (`"Open in My runs"`), or to `false` where there is nothing to manage, for example when the result shows on the page itself.
+
 ## Acting on an Existing Workflow
 
 Add `"workflowTarget": true` to an element whose value is a workflow id (a `dynamicSelect` or `dynamicTable` filled by `builtin:db_options`). While that element is visible and has a selection, the form also sends the selection as the reserved field `drona_target_wf`, and the run acts on that workflow instead of creating a new one: no new record or directory, and the driver runs in the workflow's directory with its `DRONA_WF_*` variables. The shared Manage picker in `runtime_support/forms/drona_create_manage*.json` already sets it. See [Driver Scripts](./driver#runs-on-an-existing-workflow-manage-actions).
