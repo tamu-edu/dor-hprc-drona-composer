@@ -18,8 +18,8 @@ class Logger:
 
     def _write_log(self, log_entry: str):
         """Write a log entry to the file."""
-        self._ensure_log_directory()
         try:
+            self._ensure_log_directory()
             with open(self.log_file, 'a') as f:
                 f.write(log_entry + '\n')
         except Exception as e:

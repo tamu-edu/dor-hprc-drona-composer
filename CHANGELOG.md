@@ -23,6 +23,8 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
   such as `.drona/...` hidden.
 - `setup.sh` creates `logs/` with its log files, writable for all users, again. From 2.0.0 to 2.2.0 it did not, so a
   new system-wide install could give users errors until the folder was made by hand.
+- A log folder that cannot be created no longer makes requests fail; the error is printed to the app's output.
+- `tests/test_env_references.py` accepts a relative path to the environments (it reported false broken references).
 
 ## [2.2.0] - 2026-12-12
 
