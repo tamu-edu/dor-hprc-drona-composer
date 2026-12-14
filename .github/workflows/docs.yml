@@ -40,7 +40,7 @@ jobs:
         uses: actions/configure-pages@v6
       - name: Upload Docusaurus build artifact
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: './website/build'
   deploy:
