@@ -153,7 +153,7 @@ The database is commonly accessed from [retriever scripts](./retriever-scripts) 
 }
 ```
 
-The pre-built `drona_select_wf.sh` script does the same by calling `drona_db_retriever.py` as a subprocess, and remains available for custom environments. Similarly, [`builtin:db_lookup`](./retriever-scripts#builtindb_lookup) retrieves the Slurm job IDs for a selected workflow (the older `drona_info_jobs.sh` script does the same), enabling downstream monitoring elements to display job-specific metrics.
+Similarly, [`builtin:db_lookup`](./retriever-scripts#builtindb_lookup) retrieves the Slurm job IDs for a selected workflow (the older `drona_info_jobs.sh` script does the same), enabling downstream monitoring elements to display job-specific metrics.
 
 The database access script is available to all retriever scripts via the `DRONA_RUNTIME_DIR` environment variable:
 

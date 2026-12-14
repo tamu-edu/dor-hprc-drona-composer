@@ -12,15 +12,16 @@ Once the job is submitted, the user wants to know how it's doing and what it fou
 
 Users also reach this page by clicking a run under **Recent workflows** on the environments page.
 
-From top to bottom, the cards in the screenshot come from:
+From top to bottom, the parts of the page come from:
 
 | Card | From |
 |---|---|
 | **Select Workflow Mode** and the table of runs | the runtime library, set up in `schema.json` ([Part 1](./part-1.md#create-and-manage-schemajson)) |
-| **Workflow Actions** | the runtime library |
-| **Workflow Directory** | the runtime library |
+| **Run again:** with **Rerun** and **Recreate** | the runtime library |
 | **Slurm Jobs** | the runtime library |
 | **Top Words** | WordCount |
+| **Workflow Directory** | the runtime library |
+| **Workflow Actions** | the runtime library |
 
 Most of the page comes from the Drona Runtime Library; only the **Top Words** card is WordCount's own. Here is the whole page, `schemas/manage.schema.json`:
 
@@ -40,15 +41,16 @@ The first three elements are `hidden`: they don't appear on the page, but run in
 
 Elements that get their value from a script like this are **dynamic**, and the script is called a **retriever**. The rest of the page builds on these three values.
 
-## Actions, Directory and Jobs
+## Jobs, Directory and Actions
 
-<Snippet file="schemas/manage.schema.json" json={["workflowActions", "workingDirectory", "slurm_jobs"]} />
+<Snippet file="schemas/manage.schema.json" json={["runAgain", "slurm_jobs", "workingDirectory", "workflowActions"]} />
 
-These are the cards between the run table and the results, all from the runtime library:
+These parts stand around the results card, and all come from the runtime library. The order is the one other environments use: the whole run first, its directory and the actions last.
 
-- **Workflow Actions** ([`workflowRerunRecreate`](../runtime-library/form-parts.md#workflow-actions)): **Rerun** runs the workflow again under a new name and location; **Recreate** opens the Create form filled in with this run's values, to change and submit; **Remove from history** removes the run from Drona's list when the user clicks **Generate** and **Run** on this page. Its directory stays, unless the user also chooses **Also delete files**. The Manage driver from [Part 3](./part-3.md#the-manage-driver) carries this out.
+- **Run again:** ([details](../runtime-library/form-parts.md#run-again)) has two buttons. **Rerun** asks for a name and location and generates the run again with the same values. **Recreate** opens the Create form filled in with this run's values, to change and submit.
+- **Slurm Jobs** lists the run's jobs with their state, elapsed time and nodes, and refreshes every minute.
 - **Workflow Directory** shows the run's directory.
-- **Slurm Jobs** lists the run's jobs with their state, elapsed time and nodes, and refreshes every 10 seconds.
+- **Workflow Actions** ([details](../runtime-library/form-parts.md#workflow-actions)) is folded. Inside, **Remove from history** removes the run from Drona's list when the user clicks **Generate** and **Run** on this page. Its directory stays, unless the user also chooses **Also delete files**. The Manage driver from [Part 3](./part-3.md#the-manage-driver) carries this out.
 
 The shared files bring their own `condition`s: the actions appear once a run is selected, and the directory and jobs once the run's jobs are known.
 

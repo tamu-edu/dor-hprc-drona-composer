@@ -12,6 +12,7 @@ const sidebars = {
       label: 'User Guide',
       items: [
         'user-guide/using-drona',
+        'using-drona/workflows/generic',
         'user-guide/keyboard-shortcuts',
         'using-drona/monitoring',
         'environments/user-environments',

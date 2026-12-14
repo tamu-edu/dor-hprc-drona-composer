@@ -30,7 +30,7 @@
     "label": "Minimum word length",
     "value": 4,
     "min": 1,
-    "condition": "filter_short.Yes",
+    "condition": "!filter_short.",
     "help": "Words shorter than this are not counted."
   },
   "resources": {

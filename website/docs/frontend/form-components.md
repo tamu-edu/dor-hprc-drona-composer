@@ -176,7 +176,7 @@ Sets the text of the two workflow buttons, the title of the window that shows th
 
 ## Chart
 
-A declarative, self-contained live chart backed by Recharts. Polls a retriever script on an interval (like `staticText`) and renders line/bar/area/pie charts from whatever JSON it returns — no JSX or hand-written JS required, every aspect of the chart (type, axes, series, colors) is controlled by plain JSON properties. The retriever may emit a JSON array of samples (replaces the rolling window each poll — the recommended `tail -n <N>` pattern) or a single JSON sample object (appended to an in-memory buffer capped at `maxDataPoints`). Set `series: "auto"` to derive series from whatever keys show up in each sample when the metric set isn't known until runtime (e.g. GPU count varies per job), or pass an explicit array when metric names are fixed and known ahead of time. See the "Live Charts" guide under Environment Development > Advanced Features for the full retriever contract, data-format examples, and suggested retriever scripts. A single poll can also be split across multiple side-by-side panels instead of one combined chart — see `panels` (explicit, for grouping semantically different metrics like GPU % vs. memory GB, each with its own y-axis) and `seriesPerPanel` (automatic, for capping how many lines land in one panel when the series count isn't known ahead of time, e.g. `series: "auto"` with a variable GPU count). Both still poll the retriever exactly once per interval regardless of panel count. If both are given, `panels` wins and `seriesPerPanel` is ignored.
+A declarative, self-contained live chart backed by Recharts. Polls a retriever script on an interval (like `staticText`) and renders line/bar/area/pie charts from whatever JSON it returns — no JSX or hand-written JS required, every aspect of the chart (type, axes, series, colors) is controlled by plain JSON properties. The retriever may emit a JSON array of samples (replaces the rolling window each poll — the recommended `tail -n <N>` pattern) or a single JSON sample object (appended to an in-memory buffer capped at `maxDataPoints`). Set `series: "auto"` to derive series from whatever keys show up in each sample when the metric set isn't known until runtime (e.g. GPU count varies per job), or pass an explicit array when metric names are fixed and known ahead of time. See [Live Charts](../environments/live-charts) for the full retriever contract, data-format examples, and suggested retriever scripts. A single poll can also be split across multiple side-by-side panels instead of one combined chart — see `panels` (explicit, for grouping semantically different metrics like GPU % vs. memory GB, each with its own y-axis) and `seriesPerPanel` (automatic, for capping how many lines land in one panel when the series count isn't known ahead of time, e.g. `series: "auto"` with a variable GPU count). Both still poll the retriever exactly once per interval regardless of panel count. If both are given, `panels` wins and `seriesPerPanel` is ignored.
 
 ### Properties
 - `name - Component name` (string) - 
@@ -200,8 +200,13 @@ A declarative, self-contained live chart backed by Recharts. Polls a retriever s
 - `showGrid=true` (boolean, optional) - Show gridlines
 - `showTable=false` (boolean, optional) - Show a "view as table" toggle below the chart (accessibility fallback). With `panels`/`seriesPerPanel`, one combined table covers every series across all panels.
 - `emptyMessage="No data yet"` (string, optional) - Message shown before the first sample arrives
-- `panels` (`Array<Object>`, optional) - Explicit, manual panel split from one shared poll: `{title, series, seriesLabelMap, colors, chartType, yAxis, stacked, showLegend, showGrid, height}` per panel. `series` is required per panel (usually an explicit `{key,label,color}` array, since the point is hand-grouping known keys by meaning). Omitted per-panel options fall back to the top-level prop of the same name. Takes precedence over `seriesPerPanel` if both are set.
+- `panels` (`Array<Object>`, optional) - Explicit, manual panel split from one shared poll: `{title, series, seriesMatch, seriesLabelMap, colors, chartType, yAxis, stacked, showLegend, showGrid, height}` per panel. `series` is required per panel (usually an explicit `{key,label,color}` array, since the point is hand-grouping known keys by meaning). Omitted per-panel options fall back to the top-level prop of the same name. Takes precedence over `seriesPerPanel` if both are set.
 - `seriesPerPanel` (number, optional) - Automatic split: chunks the series derived from the top-level `series` prop (auto or explicit) into groups of this size, one panel per group, in first-seen order. Panel count adjusts as new keys appear in the data. Ignored if `panels` is set.
+- `layout` (string | Object | Array, optional) - Frame around the chart: `"card"` or `"boxed"`, e.g. `{ "preset": "card", "title": "CPU · Node $drona_node_scope" }`. It replaces the label. See [Choice element styling](#choice-element-styling)
+- `expandable` (boolean, optional, default `false`) - Show an **Expand** button that opens the chart in a large popup. Goes well with a small `height`
+- `expandedHeight` (number, optional, default `400`) - Height in pixels of each panel in that popup
+- `enableZoom` (boolean | string, optional, default `false`) - Zoom by dragging across the chart: `true`, or a condition such as `"drona_status.DONE"`. Polling stops once it is on. See [Zooming](../environments/live-charts#zooming-enablezoom)
+- `zoomRetrieverParams` (Object, optional) - Params merged over `retrieverParams` for the one fetch made when zoom turns on, e.g. `{"MAX_POINTS": 0}` for all data
 
 ### Examples
 #### Example 1
@@ -336,9 +341,12 @@ A checkbox input component that returns a specified value when checked and an em
 - `label` (string, optional) - Display label for the field
 - `value="Yes"` (string, optional) - Value to return when the checkbox is checked (defaults to "Yes"), whether or not it starts checked
 - `checked` (boolean, optional) - Start checked
+- `help` (string, optional) - Help text displayed below the input
+- `style` (string, optional) - `"button"` draws a toggle button, filled with a check mark when on; the help text becomes its tooltip. Unset keeps the plain checkbox
+- `align` (string, optional) - Only with `style: "button"`: `"right"` puts the button at the right edge of its column
+- `compact` (boolean, optional) - Only with `style: "button"`: no margin below the button, to line it up with other elements in a row
 
 In a condition, test a checkbox for empty or not: `!name.` while checked, `name.` while not.
-- `help` (string, optional) - Help text displayed below the input
 
 ### Example
 ```json
@@ -532,9 +540,12 @@ A checkbox group that dynamically loads its options from a retriever script. All
 - `value` (Array, optional) - Default/initial selected values (array of value strings)
 - `options` (Array, optional) - Initial options array, overridden by retriever results
 - `pruneMissing` (boolean, optional, default `false`) - Silently drop selected values that are not in the loaded options, without the "no longer available" warning. Meant for action lists such as cancel-jobs
-- `style` (string, optional) - Option appearance: "default" or "button" (button-style options)
+- `style` (string, optional) - Option appearance: "default", "button" or "toggle" (button with a check mark)
 - `layout` (string | Object | Array, optional) - Group layout: `"inline"` | `"list"` | `"grid"` | `"boxed"` | `"card"`, a preset with params, a CSS object, or an array of these. See [Choice element styling](#choice-element-styling)
 - `help` (string, optional) - Help text displayed below the checkboxes
+- `useLabel` (boolean, optional, default `true`) - `false` hides the label row
+- `refreshInterval` (number, optional) - Load the options again every this many seconds. Without it they load when the element is shown and when a `$field` in `retrieverParams` changes. Paused while the browser tab is hidden; a failed refresh keeps the current options
+- `refreshWhile` (string, optional) - Condition (same syntax as `condition`); periodic refreshing only runs while it is true, with one last refresh when it turns false, e.g. `"!drona_status.DONE"`
 
 ### Examples
 #### Example 1
@@ -584,6 +595,8 @@ A radio button group that dynamically loads its options from a retriever script.
 - `autoSelect` (boolean | `"single"` | `"first"` | `"active"`, optional) - When the value is empty or no longer available: select the only option (`true` / `"single"`), the first one (`"first"`), or (`"active"`) the first option whose `state` is running, else the first pending one, else the last one, e.g. a job picker that opens on the job that matters now. A value the user picked is kept
 - `hideWhenSingle` (boolean | `"hide"`, optional) - With exactly one option: `true` shows its label in a read-only box ("only option"); `"hide"` shows nothing at all, its `layout` frame and title included (e.g. a `"Job:"` bar for a workflow with one job). Either way the value is selected and submitted
 - `hideWhenEmpty` (boolean, optional) - With no options, render nothing and clear the value
+- `refreshInterval` (number, optional) - Load the options again every this many seconds. Without it they load when the element is shown and when a `$field` in `retrieverParams` changes. Paused while the browser tab is hidden; a failed refresh keeps the current options
+- `refreshWhile` (string, optional) - Condition (same syntax as `condition`); periodic refreshing only runs while it is true, with one last refresh when it turns false, e.g. `"!drona_status.DONE"`
 
 ### Examples
 #### Example 1
@@ -629,6 +642,10 @@ A dropdown select component that dynamically loads its options from a retriever 
 - `options` (Array, optional) - Initial options array, may be overridden by retriever
 - `help` (string, optional) - Help text displayed below the input
 - `showAddMore=false` (boolean, optional) - Whether to show an add more button
+- `refreshInterval` (number, optional) - Load the options again every this many seconds. Without it they load when the element is shown and when a `$field` in `retrieverParams` changes. Paused while the browser tab is hidden; a failed refresh keeps the current options
+- `refreshWhile` (string, optional) - Condition (same syntax as `condition`); periodic refreshing only runs while it is true, with one last refresh when it turns false, e.g. `"!drona_status.DONE"`
+- `autoSelect` (boolean | `"single"` | `"first"`, optional) - When the value is empty or no longer available: select the only option (`true` / `"single"`) or the first one (`"first"`)
+- `hideWhenSingle` (boolean, optional) - With exactly one option, show its label as plain text instead of a dropdown. The value is still selected and submitted
 
 ### Examples
 #### Example 1
@@ -791,7 +808,7 @@ Executes dynamic scripts without any visual output. Takes no space and displays 
 - `retrieverParams` (Object, optional) - Parameters passed to the script as environment variables
 - `refreshInterval` (number, optional) - Auto-execution interval in seconds. Paused while the browser tab is hidden; a poll is skipped if the previous one is still running.
 - `refreshWhile` (string, optional) - Condition (same syntax as `condition`); periodic refresh only runs while it is true, with one final refresh when it turns false, e.g. "!drona_status.DONE"
-- `setError` (function, optional) - Function to handle errors during script execution
+- `failureNotice` (string, optional) - Text of a small warning shown while the retriever is failing, e.g. "Job status cannot be updated right now", with the age of the last good value. It replaces the page-wide error alert for this element
 
 ### Examples
 #### Example 1
@@ -1033,6 +1050,7 @@ A layout component that organizes form fields in a horizontal row. It wraps mult
 ### Properties
 - `elements - Array of field configuration objects to be rendered in the row` (Array) - 
 - `layout` (string | Object | Array, optional) - Optional frame around the container: `"card"` or `"boxed"`, e.g. `{ "preset": "card", "title": "Job Resources" }`. See [Choice element styling](#choice-element-styling). Unset renders no frame
+- `alignItems` (string, optional) - Vertical alignment of the columns: `"start"`, `"center"` (e.g. for buttons of different heights) or `"end"`
 
 ### Example
 ```json
@@ -1077,6 +1095,9 @@ A dropdown select component based on react-select that provides a customizable s
 - `value` (Object, optional) - Default/initial selected option (object with value and label)
 - `help` (string, optional) - Help text displayed below the input
 - `showAddMore=false` (boolean, optional) - Whether to show an add more button
+- `useLabel` (boolean, optional, default `true`) - `false` hides the label row
+- `compact` (boolean, optional) - Smaller gap below the element
+- `width` (string, optional) - CSS width of the dropdown, e.g. `"9rem"`; by default it fills the row
 
 ### Example
 ```json

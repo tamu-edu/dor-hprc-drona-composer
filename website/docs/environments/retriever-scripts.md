@@ -56,7 +56,7 @@ Dynamic elements can be configured to re-execute their retriever scripts at a fi
     "type": "staticText",
     "retriever": "drona_slurm_logs.sh",
     "retrieverParams": {
-      "JOBID": "$jobid"
+      "WORKFLOW_ID": "$workflow"
     },
     "refreshInterval": 30,
     "allowHtml": "true"
@@ -169,7 +169,7 @@ EOF
 
 For a retriever that's *only* a fixed-shape lookup or option list against the [workflow history database](./database) - no scripting, no other logic - point `retriever` at `builtin:<name>` instead of a script path. It runs in-process on the server: no subprocess is spawned, so it's cheaper than even the fastest script, but it can only do exactly what the built-in supports (bounded, validated parameters - no arbitrary code).
 
-Currently available: [`db_lookup`](#builtindb_lookup) (one value or a list of one value) and [`db_options`](#builtindb_options) (a list of `{value, label}` options).
+Currently available: [`db_lookup`](#builtindb_lookup) (one value or a list of one value), [`db_options`](#builtindb_options) (a list of `{value, label}` options) and [`db_job_options`](#builtindb_job_options) (one option per job of a workflow).
 
 ### `builtin:db_lookup`
 
@@ -210,7 +210,7 @@ A record or key path that doesn't exist returns `null` (or `""` when `join` is s
 
 ### `builtin:db_options`
 
-Select options built from the `job_history` records of one environment, newest first. It returns a JSON array of `{"value": ..., "label": ...}` objects (the shape selection elements expect), or `[]` when the environment has no records. With no params it lists the current environment's workflows exactly like `drona_select_wf.sh`, which it replaces in the shared `drona_create_manage.json` component.
+Select options built from the `job_history` records of one environment, newest first. It returns a JSON array of `{"value": ..., "label": ...}` objects (the shape selection elements expect), or `[]` when the environment has no records. With no params it lists the current environment's workflows with name, ID and date, as the shared `drona_create_manage.json` component does.
 
 | Param | Required | Description |
 |-------|----------|--------------|
@@ -283,46 +283,75 @@ A table of every workflow in the database, with a column per attribute:
 }
 ```
 
+### `builtin:db_job_options`
+
+One option per Slurm job of a workflow, in the order they were submitted, for a job picker. The value is the job ID and the label `Job <id>`, or `<stage> · Job <id>` for a job script with a `#DRONA label:` line.
+
+| Param | Required | Description |
+|-------|----------|--------------|
+| `id` | yes | the workflow's `drona_id`. An empty value, or a workflow without jobs, gives `[]` |
+| `state` | no | `"true"` adds each job's state, number of nodes and elapsed time, looked up through the scheduler. `autoSelect: "active"` on a [`dynamicRadioGroup`](../frontend/form-components#dynamicradiogroup) needs it |
+
+The shared [job picker](../runtime-library/form-parts.md#showing-and-acting-on-the-workflow) uses this built-in.
+
 ## Shared Retrievers
 
 The Drona Runtime Library ships ready-made retrievers for job status, job tables, logs, resource usage, charts and more. They are listed, with the order in which Drona looks for a retriever, in [Retrievers and Templates](../runtime-library/retrievers-and-templates.md).
 
 ## Code Example
 
-The following `schema.json` snippet shows how retriever scripts work together in a workflow management interface. A `dynamicSelect` populates a workflow dropdown, a `hidden` element silently retrieves job IDs, and `staticText` elements display job information and resource utilization:
+The following `schema.json` snippet shows how retrievers work together on a page that manages workflows. One dropdown lists the environment's workflows, a `hidden` element looks up the job IDs of the selected one, a second dropdown lists its jobs, and the `staticText` elements show the jobs and the live usage of the selected job:
 
 ```json
 {
-  "selectWF": {
+  "selectWorkflow": {
     "type": "dynamicSelect",
     "name": "workflow",
-    "label": "Select Generic Workflow",
-    "retriever": "drona_select_wf.sh"
+    "label": "Select Workflow",
+    "retriever": "builtin:db_options"
+  },
+  "lookupJobs": {
+    "type": "hidden",
+    "name": "jobids",
+    "retriever": "builtin:db_lookup",
+    "retrieverParams": {
+      "id": "$workflow",
+      "field": "runtime_meta",
+      "key": "jobinfo.*.id",
+      "join": " "
+    }
   },
   "showSlurmJobs": {
     "type": "staticText",
-    "retriever": "drona_slurm_jobs.sh",
-    "retrieverParams": { "WORKFLOW_ID": "$workflow" }
+    "name": "jobs_table",
+    "isDynamic": true,
+    "allowHtml": true,
+    "retriever": "drona_slurm_jobs_table.sh",
+    "retrieverParams": { "JOBS": "$jobids" },
+    "condition": "!jobids."
   },
-  "retrieveJobs": {
-    "type": "hidden",
+  "selectJob": {
+    "type": "dynamicSelect",
     "name": "jobid",
-    "retriever": "drona_hidden_jobs.sh"
+    "label": "Job",
+    "retriever": "builtin:db_job_options",
+    "retrieverParams": { "id": "$workflow" },
+    "autoSelect": "first",
+    "condition": "!jobids."
   },
-  "showSstat": {
+  "showUsage": {
     "type": "staticText",
+    "name": "job_usage",
+    "isDynamic": true,
+    "allowHtml": true,
     "retriever": "drona_slurm_sstat.sh",
-    "retrieverParams": { "JOBID": "$jobid" }
-  },
-  "showNodeUtil": {
-    "type": "staticText",
-    "retriever": "drona_slurm_nodeutil.sh",
-    "retrieverParams": { "JOBID": "$jobid" }
+    "retrieverParams": { "JOBID": "$jobid" },
+    "condition": "!jobid."
   }
 }
 ```
 
-This configuration generates a workflow selection dropdown, a job overview section, and a resource utilization section, all populated dynamically by retriever scripts.
+The Runtime Library has all of these as ready-made [form parts](../runtime-library/form-parts.md#manage-page), so write your own only when you need something different.
 
 ## Environment Variables
 

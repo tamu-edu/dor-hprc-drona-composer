@@ -3,7 +3,8 @@ on:
   push:
     branches: [ master ]
   pull_request:
-    branches: [ master ]
+    # hprc-dev too: Dependabot's website PRs target hprc-dev (build check only, no deploy).
+    branches: [ master, hprc-dev ]
 permissions:
   contents: read
   pages: write

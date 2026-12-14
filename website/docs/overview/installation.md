@@ -9,15 +9,14 @@ This page covers the full installation process and configuration details for Dro
 ## Prerequisites
 
 - **Python 3.9+**
-- **Node.js** and **npm**
-- **Git**
+- Only for a git clone: **Git**, and **Node.js** (`^20.19`, `^22.13` or `>=24`) with **npm**. A [release package](https://github.com/tamu-edu/dor-hprc-drona-composer/releases) includes the built frontend, so it needs neither
 
 ## What `setup.sh` Does
 
 The setup script automates the following steps:
 
-1. **Asks for your cluster name** and uses it to fill in `config.yml`
-2. **Configures `config.yml` and `manifest.yml`** by replacing `[app-name]` and `[user-name]` placeholders with actual values
+1. **Asks for your cluster name**
+2. **Creates `config.yml`** from `config.yml.template`, with the cluster name, the app's directory name and your user name filled in
 3. **Asks for the retriever script timeout** in seconds (press Enter for the default, `10`) and writes it to `config.yml` as `retriever_timeout` (see the Configuration section below)
 4. **Asks whether users may import environments** from the environment repository (press Enter for the default, yes) and writes it to `config.yml` as `env_import_enabled`
 5. **Looks up the login node** in the Open OnDemand cluster config (`login: host:` in `/etc/ood/config/clusters.d`), asks for it when none is found (press Enter for none), and writes it to `config.yml` as `login_host`
@@ -25,7 +24,9 @@ The setup script automates the following steps:
 7. **Asks for a deployment target** — `OOD (production)`, `OOD (development)`, or `Local (debug)` — and writes the corresponding value (`production`, `development`, or `local`) to a `.env` file as `APP_ENV`. This must match one of the top-level sections in `config.yml` (see the Configuration section below); `app.py` reads `APP_ENV` at startup to pick which section to use.
 8. **Creates directories** — `environments/` for system Drona Environments and `logs/` for application logging, including the shared `logs/drona_log` and `logs/retriever_errors` files
 9. **Sets up a Python virtual environment** in `.venv` and installs dependencies from `requirements.txt`
-10. **Installs frontend dependencies** (`npm ci`) and builds the React frontend
+10. **Installs frontend dependencies** (`npm ci`) and builds the React frontend. Skipped in a release package, which is already built
+
+Python older than 3.9 stops the script at the start; `PYTHON=python3.11 ./setup.sh` chooses another one. When the Python version changed since the last run, `.venv` is rebuilt.
 
 ## Manual Installation
 
@@ -37,8 +38,11 @@ cd dor-hprc-drona-composer
 
 # Create required directories
 mkdir -p environments logs
-touch logs/drona_log
-chmod uog+rw logs/drona_log
+touch logs/drona_log logs/retriever_errors
+chmod a+rw logs/drona_log logs/retriever_errors
+
+# Create config.yml, then replace [cluster-name], [app-name] and [user-name] in it
+cp config.yml.template config.yml
 
 # Choose a deployment target — must be exactly "production", "development", or "local"
 # to match a top-level section in config.yml
@@ -49,10 +53,28 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# Frontend setup
+# Frontend setup (not needed in a release package)
 npm ci --no-audit --no-fund
 npm run build:prod:compress
 ```
+
+## Upgrading
+
+Read the release's "Upgrading" notes in the [changelog](https://github.com/tamu-edu/dor-hprc-drona-composer/blob/master/CHANGELOG.md) first.
+
+`setup.sh` writes a new `config.yml` from the template, so keep a copy of the old one and carry over what you changed by hand. Users' own data isn't in the installation: their environments and workflows are in their Drona directories.
+
+**Git clone:**
+
+```bash
+cp config.yml config.yml.old
+git pull
+./setup.sh
+diff config.yml.old config.yml
+mkdir -p tmp && touch tmp/restart.txt
+```
+
+**Release package:** unpack the new version next to the old one, then swap the directories. Keep the directory name, because it sets the app's URL, and put the old copy outside the Open OnDemand apps directory. Copy `environments/` (your system environments) and `site/`, if you use it, from the old copy to the new one, run `./setup.sh`, compare `config.yml` and restart the app.
 
 ## Configuration
 
@@ -70,6 +92,7 @@ development: &common_settings
   env_repo_ref: "drona-v2"                 # Optional: branch of the environment repository
   retriever_timeout: 10                    # Optional: seconds before a retriever script is killed
   env_import_enabled: true                 # Optional: false hides Import; users can't import environments
+  recent_workflows: 8                      # Optional: how many recent workflows the start page lists
   login_host: "login1"                     # Optional: login node for small tasks without a job
   site_dir: "/path/to/drona/site"          # Optional: site files written by scripts/site/, one folder per cluster
 
@@ -96,6 +119,7 @@ The section chosen at runtime is whichever one matches `APP_ENV` (set in `.env` 
 - **`env_repo_ref`** *(optional, default `drona-v2`)* — Branch of `env_repo_github` to list and import environments from. If the repository doesn't have that branch, `main` is used. `main` of the default environment repository is kept for Drona versions from before this setting, which always read `main`; environments for this Drona are on `drona-v2`. See [Publishing Workflows](../environments/publishing#declaring-the-drona-version) for how environments declare the Drona version they need.
 - **`retriever_timeout`** *(optional, default `10`)* — Maximum run time in seconds for a [retriever script](../environments/retriever-scripts). A script still running after this is killed along with any processes it started (e.g. a stuck `squeue`), and the element gets a "timed out" error (HTTP 504) naming the script. This stops a slow Slurm controller from tying up the app while periodic refreshes queue up behind it. `setup.sh` asks for this value. If the key is missing (e.g. a `config.yml` created before this setting existed), the `DRONA_RETRIEVER_TIMEOUT` environment variable is used, then `10`. The value is read once when the app starts, so restart the app after changing it; a value that isn't a positive whole number (e.g. `30s`) stops the app at startup with an error naming the setting. The `local` section doesn't inherit from `common_settings`, so set it there separately if needed.
 - **`env_import_enabled`** *(optional, default `true`)* — Whether users can import environments from `env_repo_github`. With `false`, the **Import** tile is not shown, and the import requests (`/get_more_envs_info`, `/add_environment`) are refused with HTTP 403 without contacting the repository. Users still have the system environments and any environments they imported earlier, which they can still remove. An empty `env_repo_github` also turns import off. `setup.sh` asks for this value; if the key is missing, import is enabled. Accepts `true`/`false` (also `yes`/`no`); any other value stops the app at startup with an error naming the setting. Read once at startup, so restart the app after changing it.
+- **`recent_workflows`** *(optional, default `8`)* — How many recent workflows the environments page lists, from 1 to 50.
 - **`login_host`** *(optional, default none)* — A login node where environments may run small tasks, such as a download, over ssh instead of in a job. Environments get it as `DRONA_LOGIN_HOST` and must work without it. Users need ssh access to it from the Open OnDemand node without a password.
 - **`site_dir`** *(optional, default none)* — A folder for this installation's site files: facts about the cluster that the Drona setup scripts in `scripts/site/` write, such as the GPU types for the GPU dropdown (`<site_dir>/<cluster>/slurm_gpu_types.json`, see [Site files](#site-files)). `setup.sh` suggests `site/` in the installation, which git ignores, so a `git pull` keeps it; any other folder works too. It has one subfolder per cluster (the lowercased `cluster_name`), so several clusters can share one folder or one git repository. Scripts get it as `DRONA_SITE_DIR`; an existing `DRONA_SITE_DIR` wins. Without it, the GPU dropdown offers no GPUs.
 

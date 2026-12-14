@@ -50,7 +50,7 @@ To let others add WordCount with **Import environment**:
   "organization": "Your Site",
   "version": "1.0.0",
   "last_updated": "2026-11-09",
-  "requires_drona": ">=2.0"
+  "requires_drona": ">=2.3"
 }
 ```
 

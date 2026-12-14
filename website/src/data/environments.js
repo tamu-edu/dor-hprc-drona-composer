@@ -11,9 +11,9 @@ const environments = [
       'Predict protein structures with AlphaFold 2 or 3, then explore scores and the 3D structure without leaving Drona.',
   },
   {
-    name: 'Parabricks',
+    name: 'AlphaFold-Batch',
     category: 'Bio',
-    description: 'Run NVIDIA Parabricks genome analysis on GPUs through a guided form.',
+    description: 'Predict many structures with AlphaFold in one workflow.',
   },
   {
     name: 'LAMMPS',
@@ -29,9 +29,14 @@ const environments = [
     description: 'Run MATLAB jobs, with an optional parallel pool and GPU.',
   },
   {
-    name: 'R-ACES',
+    name: 'R',
     category: 'Scientific',
     description: 'Run R scripts as batch jobs.',
+  },
+  {
+    name: 'Abaqus',
+    category: 'Scientific',
+    description: 'Run Abaqus simulations as batch jobs.',
   },
   {
     name: 'tamulauncher',
@@ -46,6 +51,11 @@ const environments = [
     icon: 'img/environments/pytorch-lightning.png',
     description:
       'Train PyTorch Lightning models on one or more GPUs, with a live training dashboard.',
+  },
+  {
+    name: 'PyTorch',
+    category: 'ML',
+    description: 'Run PyTorch scripts on the accelerators of your cluster.',
   },
   {
     name: 'Python',

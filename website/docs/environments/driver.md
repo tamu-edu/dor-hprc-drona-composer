@@ -48,47 +48,32 @@ It submits several job files as a pipeline, each with `--dependency=afterok` on 
 
 See [Workflow History Database](./database) for details on that integration.
 
-### AlphaFold3 Environment
+### AlphaFold Environment
+
+An environment with Create and Manage modes keeps `driver.sh` to a single placeholder, which the map fills with the driver for the current mode (see [Tutorial Part 3](../tutorial/part-3.md#one-driver-two-modes-driversh)):
+
+```bash
+[DRIVER]
+```
+
+AlphaFold's Create driver submits one or two jobs, depending on the choices in the form:
 
 ```bash
 #!/bin/bash
 source /etc/profile
 
-[runcommand]
+[PRECHECK]
+
+$DRONA_RUNTIME_DIR/schedulers/slurm/drona_wf_driver_sbatch [JOBFILES]
 ```
 
-`[runcommand]` is a key in `map.json` whose value is determined by the execution mode the user selects in the form. A function in `utils.py` reads that selection and returns the appropriate submission command. Depending on what the user picks, `[runcommand]` expands to one of the following:
+`[PRECHECK]` and `[JOBFILES]` are filled by functions in the environment's `utils.py`. For an AlphaFold 3 run, `[JOBFILES]` becomes the CPU job for the database search followed by the GPU job for the prediction:
 
-**AlphaFold3 pipeline** (CPU database search followed by GPU structure prediction):
 ```bash
 $DRONA_RUNTIME_DIR/schedulers/slurm/drona_wf_driver_sbatch alphafold3-cpu.job alphafold3-gpu.job
 ```
 
-**Parafold pipeline** (submits the AlphaFold job first, then chains the Parafold GPU job on successful completion):
-```bash
-output1="--output=out-alphafold.%j --error=out-alphafold.%j"
-aparams="--job-name=alphafold-[job-file-name] --time=[time] --ntasks=1 --cpus-per-task=48 --mem=488G [account] [email]"
-jobid=`/sw/local/bin/sbatch ${aparams} ${output1} alphafold.job  2> /dev/null | tail -n 1 | grep "Submitted batch job" | cut -d" " -f4`
-
-if [ -z "${jobid}" ]; then
-   echo "The Alphafold job was not submitted succesfully. Exiting now"
-   exit 0
-else
-   output2="--output=out-parafold.%j --error=out-parafold.%j"
-   pparams="--job-name=parafold-[job-file-name] --time=[time] --ntasks-per-node=1 --cpus-per-task=24 --mem=122G [gpu] [account] [email]"
-   /sw/local/bin/sbatch ${pparams} ${output2}  --dependency=afterok:${jobid} parafold.job 
-fi
-```
-
-**Reduced databases** (single-stage job against a smaller database set):
-```bash
-output="--output=out-alphafold.%j --error=error.alphafold.%j"
-pparams="--time=[time] --ntasks-per-node=1 --cpus-per-task=24 --mem=180G [gpu] [account] [email]"
-
-/sw/local/bin/sbatch --job-name=alphafold-[job-file-name] ${pparams} ${output}  reduced_dbs.job
-```
-
-The `driver.sh` itself is a simple two-line file — all the mode-switching logic lives in `map.json` and `utils.py`, and `[runcommand]` expands to whichever command is appropriate at submission time.
+The GPU job waits for the CPU job to succeed. The logic that chooses the jobs stays in `map.json` and `utils.py`, so the driver is the same for every mode.
 
 ## Environment Variables and Working Directory
 
@@ -124,6 +109,6 @@ A form that doesn't send `drona_target_wf` keeps the old behavior: every submit 
 
 ## Relationship with `map.json`
 
-`driver.sh` consumes the output of `map.json`. Any key defined in it becomes a valid `[PLACEHOLDER]` in `driver.sh`. For simple environments this is typically just `[job-file-name]`. For more complex environments like AlphaFold3, `map.json` can resolve an entire submission command into a single `[runcommand]` placeholder, keeping `driver.sh` generic and reusable across execution modes.
+`driver.sh` consumes the output of `map.json`. Any key defined in it becomes a valid `[PLACEHOLDER]` in `driver.sh`. For simple environments this is typically just `[job-file-name]`. For more complex environments like AlphaFold, the map can fill in the list of job files, or the whole driver through a single `[DRIVER]` placeholder, so `driver.sh` stays the same for every mode.
 
 See [Map Files](./map) for details on how variables are defined and resolved.

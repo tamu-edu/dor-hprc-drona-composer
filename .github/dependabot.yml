@@ -14,6 +14,10 @@ updates:
     schedule:
       interval: monthly
     groups:
+      # react and react-dom must have the same major version: upgrade them in one PR.
+      react-major:
+        patterns: [react, react-dom]
+        update-types: [major]
       minor-and-patch:
         update-types: [minor, patch]
     # Babel majors only work together (core, presets, babel-loader): upgrade them by hand in one PR.
@@ -28,6 +32,10 @@ updates:
     schedule:
       interval: monthly
     groups:
+      # react and react-dom must have the same major version: upgrade them in one PR.
+      react-major:
+        patterns: [react, react-dom]
+        update-types: [major]
       minor-and-patch:
         update-types: [minor, patch]
 

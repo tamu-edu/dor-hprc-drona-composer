@@ -12,13 +12,13 @@ Drona relies on the portal it runs in for a few things it doesn't do itself:
 
 - **Login and a process per user.** OOD authenticates users and starts a separate web server for each of them (the per-user Nginx, or PUN). Drona runs inside it through [Phusion Passenger](https://www.phusionpassenger.com/), so it runs as the user, and the jobs it submits belong to them.
 - **A place in the portal.** `manifest.yml` adds Drona to the portal's menu, under **Jobs** by default.
-- **Files.** Drona links to OOD's file browser and file editor, for example to open a run's directory.
+- **Files.** Drona links to OOD's file browser, for example to open a run's directory.
 
 Without OOD, Drona can run directly with Flask in the `local` configuration. That is meant for development and testing, where Drona runs as the person who started it. See [Installation](../overview/installation).
 
 ## How It Works
 
-Passenger serves the Flask backend through `passenger_wsgi.py`, which exposes the Flask app. Drona detects whether it is installed as an OOD development app (`dev`) or a system app (`sys`) and loads the matching block of `config.yml`.
+Passenger serves the Flask backend through `passenger_wsgi.py`, which exposes the Flask app. `APP_ENV` in the `.env` file, written by `setup.sh`, chooses the block of `config.yml` that Drona loads (see [Configuration](../overview/installation#configuration)).
 
 ## Development Deployment
 
@@ -44,7 +44,7 @@ The app will be accessible from the OOD dashboard under the **Jobs** category. D
 To restart the Passenger process after making changes, touch the restart file:
 
 ```bash
-touch tmp/restart.txt
+mkdir -p tmp && touch tmp/restart.txt
 ```
 
 OOD will pick up the change and restart the app on the next request.
@@ -57,7 +57,7 @@ Production apps are installed system-wide under:
 /var/www/ood/apps/sys/<app-name>/
 ```
 
-The setup process is the same. The app detects the `sys` path and automatically uses the `production` configuration block from `config.yml`.
+The setup process is the same; choose **OOD (production)** as the deployment target, so Drona uses the `production` block of `config.yml`.
 
 ### Configuration Differences
 
@@ -79,8 +79,6 @@ Key settings to update for your deployment:
 
 - **`dashboard_url`** — Must match the OOD URL path for your app
 - **`driver_scripts_path`** — Absolute path to `machine_driver_scripts/` in the deployment location
-- **`file_app_url`** — URL for the OOD file browser (typically `/pun/sys/files/fs`)
-- **`file_editor_url`** — URL for the OOD file editor (typically `/pun/sys/file-editor/edit`)
 
 ## manifest.yml
 
@@ -98,10 +96,9 @@ The `category` field determines which tab the app appears under in the OOD navig
 
 ## OOD Integration Points
 
-These are the OOD features Drona uses, and the settings that connect them:
+These are the OOD features Drona uses:
 
-- **File Browser** — Links to the OOD file browser for navigating workflow directories, configured via `file_app_url`
-- **File Editor** — Links to the OOD file editor for viewing and editing scripts, configured via `file_editor_url`
+- **File Browser** — The workflow directory and log files on the Manage page link to the OOD file browser, at its standard address `/pun/sys/dashboard/files/fs`
 - **User Identity** — Reads the `$USER` environment variable provided by OOD's per-user Nginx (PUN) to determine user-specific paths and permissions
 
 ## Troubleshooting
@@ -117,8 +114,8 @@ These are the OOD features Drona uses, and the settings that connect them:
 - Check Passenger logs, typically at `/var/log/ondemand-nginx/<user>/error.log`
 - Verify the Python virtual environment was created correctly (`.venv/` directory exists)
 - Ensure `passenger_wsgi.py` is present in the app root
-- Try `touch tmp/restart.txt` to force a restart
+- Try `mkdir -p tmp && touch tmp/restart.txt` to force a restart
 
 ### Wrong Configuration Loading
 
-Drona detects the environment by checking if the current working directory contains `dev` or `sys`. If neither is found, it defaults to `unknown`. Ensure the app is installed in a standard OOD directory structure.
+Open `<app URL>/config`: it shows the block in use. Drona takes it from the `APP_ENV` environment variable, else from `APP_ENV` in `.env`. If neither is set, it looks for `dev` or `sys` in its own path, and otherwise uses `local`. To change it, edit `.env` and restart the app.
