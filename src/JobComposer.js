@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Text, Select, Picker } from "./schemaRendering/schemaElements/index";
 import Composer from "./schemaRendering/Composer";
 import MultiPaneTextArea from "./MultiPaneTextArea";
+import { additionalFilesPreview } from "./previewPaneOrder";
 import ErrorAlert from "./ErrorAlert";
 import SplitScreenModal from "./SplitScreenModal";
 import ConfirmationModal from "./ConfirmationModal";
@@ -200,6 +201,7 @@ function JobComposer({
       appendIfPresent("run_command", data.run_command || data.script);
 
       formData.append("additional_files", JSON.stringify(additionalFiles));
+      formData.append("additional_files_preview", JSON.stringify(additionalFilesPreview(props.panes)));
 
       if (props.globalFiles) {
         props.globalFiles.forEach((file) => {
@@ -227,6 +229,7 @@ function JobComposer({
       });
 
       formData.append("additional_files", JSON.stringify(additional_files));
+      formData.append("additional_files_preview", JSON.stringify(additionalFilesPreview(props.panes)));
 
       if (props.environment && props.environment.src) {
         formData.append("env_dir", props.environment.src);

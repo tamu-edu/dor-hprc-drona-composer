@@ -8,7 +8,7 @@ import { EnvironmentProvider, useEnvironment } from "./environment/EnvironmentCo
 import { MODE_FIELD, WORKFLOW_FIELD, createModeOf, manageParamsFromValues, writeUrlParams } from "./environment/manageUrl";
 import { GlobalFilesContext } from './GlobalFilesContext';
 
-import { DRIVER_PANE_ORDER } from "./previewPaneOrder";
+import { DRIVER_PANE_ORDER, savedFilePanes } from "./previewPaneOrder";
 import { getAllFields } from "./schemaRendering/utils/fieldUtils";
 
 // Fields whose values go into the URL (?mode=manage&workflow=<id>), see manageUrl.js
@@ -245,15 +245,7 @@ export function WorkflowPane() {
         });
       }
 
-      for (const [fname, file] of Object.entries(additionalFiles)) {
-        const fileIsObject = file && typeof file === "object";
-        panes.push({
-          preview_name: fileIsObject ? (file.preview_name || fname) : fname,
-          content: fileIsObject ? (file.content || "") : file,
-          name: fname,
-          order: fileIsObject ? file.preview_order : undefined,
-        });
-      }
+      panes.push(...savedFilePanes(additionalFiles));
 
       setPanes(panes);
       setMessages([]);
@@ -392,15 +384,7 @@ export function WorkflowPane() {
         });
       }
 
-      for (const [fname, file] of Object.entries(additionalFiles)) {
-        const fileIsObject = file && typeof file === "object";
-        recreatedPanes.push({
-          preview_name: fileIsObject ? (file.preview_name || fname) : fname,
-          content: fileIsObject ? (file.content || "") : file,
-          name: fname,
-          order: fileIsObject ? file.preview_order : undefined,
-        });
-      }
+      recreatedPanes.push(...savedFilePanes(additionalFiles));
 
       setPanes(recreatedPanes);
       setMessages([]);

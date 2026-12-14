@@ -13,6 +13,17 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
 
 ## [Unreleased]
 
+### Changed
+- Python 3.9 or newer is required (was 3.8). `setup.sh` stops at the start if Python is older;
+  `PYTHON=python3.11 ./setup.sh` chooses another one. `.venv` is rebuilt when the Python version changed.
+- Updated frontend, build and documentation packages, including security fixes; Flask 3.1.3 or newer.
+
+### Fixed
+- Rerun and Recreate show the same file tabs as the original preview (names and order), and keep helper files
+  such as `.drona/...` hidden.
+- `setup.sh` creates `logs/` with its log files, writable for all users, again. From 2.0.0 to 2.2.0 it did not, so a
+  new system-wide install could give users errors until the folder was made by hand.
+
 ## [2.2.0] - 2026-12-12
 
 A friendlier Create and Manage page: Generate & run in one step, keyboard shortcuts, a Manage page that opens
