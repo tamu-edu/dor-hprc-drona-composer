@@ -35,7 +35,7 @@
     "@docusaurus/tsconfig": "^3.10.2",
     "@docusaurus/types": "^3.10.2",
     "@types/react": "^18.3.31",
-    "baseline-browser-mapping": "^2.11.40",
+    "baseline-browser-mapping": "^2.11.43",
     "typescript": "~5.9.3"
   },
   "browserslist": {
