@@ -1,4 +1,4 @@
-# Python dependencies of the Drona web app. Supported Python: 3.8 and newer.
+# Python dependencies of the Drona web app. Supported Python: 3.9 and newer.
 #
 # Only direct dependencies are listed; pip resolves the rest (click, itsdangerous, MarkupSafe, ...)
 # to versions that match. Upper bounds stop a new major version from arriving unannounced.
