@@ -59,7 +59,7 @@ Common short words such as "a" and "of" crowd the top of the list, so the user c
 <Snippet file="schemas/create.schema.json" json={["filter_short", "min_length"]} />
 
 - The checkbox sends its **`value`**, `Yes`, when it's checked, and nothing when it isn't.
-- **`condition`** decides whether an element is shown. `filter_short.Yes` reads *show this when `filter_short` has the value `Yes`*. A hidden field still keeps its value, which is why the code that uses `min_length` checks `filter_short` first (see [Part 2](./part-2.md#utilspy-checks-messages-and-choices)).
+- **`condition`** decides whether an element is shown. `!filter_short.` reads *show this when `filter_short` is not empty*, so when the checkbox is checked. A hidden field still keeps its value, which is why the code that uses `min_length` checks `filter_short` first (see [Part 2](./part-2.md#utilspy-checks-messages-and-choices)).
 
 Conditions can also combine fields with `&&` and `||`. See [Conditionals](../environments/conditionals).
 

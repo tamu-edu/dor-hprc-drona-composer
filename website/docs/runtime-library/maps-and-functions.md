@@ -46,6 +46,7 @@ The functions behind these entries live in `runtime_support/drona_runtime_utils/
 | `retrieve_cancel_jobs(...)` | The commands that cancel the chosen jobs |
 | `retrieve_cpu_monitor_start/stop(...)` | The lines that start and stop the CPU monitor, and the monitor itself as a hidden file of the workflow |
 | `retrieve_gpu_monitor_start_nvml(...)`, `retrieve_gpu_monitor_stop(...)` | The same for the NVIDIA GPU monitor |
+| `retrieve_pvc_monitor_start(...)`, `retrieve_pvc_monitor_stop(...)` | The same for the Intel PVC monitor; nothing when the accelerator is not `pvc` |
 
 An environment's own `utils.py` is searched first, so a local function with the same name takes over. Give your own functions distinct names.
 

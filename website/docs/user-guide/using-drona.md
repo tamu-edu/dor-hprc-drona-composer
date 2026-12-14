@@ -99,7 +99,7 @@ Some environments use their own wording for these buttons and this window, for e
 
 ### Generated Scripts
 
-Each file Drona generated opens in its own tab: the job scripts, the driver script that submits them, and any input files the workflow needs. For a workflow made of several jobs, each job gets its own script, and the driver submits them in the right order. The scripts are **fully editable**, with syntax highlighting, so you can make last-minute changes before running. For the Generic environment, this is where you enter the commands you want the job to execute.
+Each file Drona generated opens in its own tab: the job scripts, the driver script that submits them, and any input files the workflow needs. For a workflow made of several jobs, each job gets its own script, and the driver submits them in the right order. The scripts are **fully editable**, with syntax highlighting, so you can make last-minute changes before running. For the [Generic environment](../using-drona/workflows/generic.md), this is where you enter the commands you want the job to execute.
 
 You can also **add files to the workflow**: create a new file from scratch, or browse your files on the cluster and include an existing one. Files you added can be removed again from their tab.
 

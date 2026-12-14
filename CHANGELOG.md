@@ -13,6 +13,12 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
 
 ## [Unreleased]
 
+### Fixed
+- Tutorial: the WordCount example shows Rerun and Recreate again; its Manage page follows the order of the other
+  environments. It now requires environment API 2.3.
+- Docs: installing from a release package, upgrading, the STATUS cards and missing form element options; removed
+  scripts and features that no longer exist.
+
 ## [2.2.1] - 2026-12-13
 
 ### Changed

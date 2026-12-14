@@ -39,7 +39,7 @@ Open OnDemand >=3.0
 
 Python 3.9+ (see `requirements.txt` for dependencies)
 
-For detailed information on how to use Drona Workflow Engine and how to create your custom jobs and/or workflows, check out this GitHub repo's Wiki or the HPRC [Drona Workflow Engine](https://tamu-edu.github.io/dor-hprc-drona-composer/) website. If you're building or debugging an environment, see [`runtime_support/README.md`](runtime_support/README.md) for the shared form components, retriever scripts, and templates every environment can reuse.
+For detailed information on how to use Drona Workflow Engine and how to create your custom jobs and/or workflows, check out the [Drona Workflow Engine](https://tamu-edu.github.io/dor-hprc-drona-composer/) website. If you're building or debugging an environment, see [`runtime_support/README.md`](runtime_support/README.md) for the shared form components, retriever scripts, and templates every environment can reuse.
 
 To set up/install Drona Workflow Engine, see the instructions below. If you have any questions, please contact us at help@hprc.tamu.edu. If you find any bugs, you are welcome to create an issue in this repo.
 
@@ -69,16 +69,13 @@ After changing frontend code, rebuild with `npm run build:prod:compress`.
 
 ## Troubleshooting
 
+See [Troubleshooting](https://tamu-edu.github.io/dor-hprc-drona-composer/docs/integrations/open-ondemand#troubleshooting) in the documentation.
 
 ## Testing
 
 | Site               | OOD Version   | Scheduler     | Status     |
 |--------------------|---------------|---------------|------------|
 | TAMU HPRC          | 4.1.4         | Slurm 25.05.6 | Production |
-
-## Known Limitations
-
-
 
 ## Contributing
 
@@ -88,7 +85,6 @@ For bugs or feature requests, [open an issue](https://github.com/tamu-edu/dor-hp
 
 - [Drona Workflow Engine User Guide](https://tamu-edu.github.io/dor-hprc-drona-composer) -- Official documentation
 - [Open OnDemand](https://openondemand.org/) -- the HPC portal framework
-- [GitHub Wiki](https://github.com/tamu-edu/dor-hprc-drona-composer/wiki) -- additional documentation
 
 ## Citation
 

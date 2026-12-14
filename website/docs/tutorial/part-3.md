@@ -6,7 +6,7 @@ import Snippet from '@site/src/components/Snippet';
 
 # Part 3: Submit the Workflow
 
-When the user clicks **Run**, Drona runs the environment's **driver**: a shell script that submits the job. Its output streams into the output panel under the scripts (this screenshot shows the older layout, with the output on the right):
+When the user clicks **Run**, Drona runs the environment's **driver**: a shell script that submits the job. Its output streams into the output panel under the scripts:
 
 ![Submitting the WordCount workflow](/img/tutorial/wc-preview.png)
 

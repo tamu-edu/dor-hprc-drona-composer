@@ -29,7 +29,7 @@ to bottom, it goes from the whole workflow to one job, then to the workflow's fi
 
 | Part | What it shows |
 |---|---|
-| **Run again:** | **Rerun** generates the workflow again with the values it was submitted with, in the same directory (Drona warns about that before it runs). **Recreate** opens Create with those values filled in, in a new directory (`<name>-2`, `<name>-3`, …), so you can change something first. |
+| **Run again:** | **Rerun** asks for a name and location and generates the workflow again with the values it was submitted with. If you choose the directory of the original workflow, Drona warns that files there may be overwritten. **Recreate** opens Create with those values filled in, in a new directory (`<name>-2`, `<name>-3`, …), so you can change something first. |
 | **JOBS** | Every job of the workflow on one line: its state in colour, how long it has run, its time limit (amber when it gets close) and, once it has ended, how well it used what it asked for. **Cancel** stops a job that is still waiting or running. |
 | Environment cards | What the environment itself shows: progress, plots, results. |
 | **Job:** | Picks the job that the cards below describe. With one job there is nothing to pick. Some environments call it **Stage:**. |

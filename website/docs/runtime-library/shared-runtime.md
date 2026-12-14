@@ -32,9 +32,9 @@ Each [release](https://github.com/tamu-edu/dor-hprc-drona-composer/releases) has
 
 ```bash
 cd /path/to/shared/drona-runtime                  # placeholder: your shared path
-sha256sum -c drona-runtime-2.2.0.tar.gz.sha256
-tar -xzf drona-runtime-2.2.0.tar.gz              # creates drona-runtime-2.2.0/
-ln -sfn drona-runtime-2.2.0 current
+sha256sum -c drona-runtime-<version>.tar.gz.sha256
+tar -xzf drona-runtime-<version>.tar.gz          # creates drona-runtime-<version>/
+ln -sfn drona-runtime-<version> current
 ```
 
 Upgrade it together with Drona. Keep the previous version for a while, so anything still using it by its version path keeps working.
