@@ -54,9 +54,9 @@
     "yaml-loader": "^0.9.0"
   },
   "overrides": {
-    "glob": "^14.0.4",
+    "glob": "^14.0.9",
     "jsdom": "^29.1.1",
-    "minimatch": "^11.0.5",
+    "minimatch": "^11.0.13",
     "test-exclude": "^8.0.0"
   },
   "scripts": {
