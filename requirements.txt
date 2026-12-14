@@ -7,7 +7,7 @@
 # which activates .venv, and the scripts use "#!/usr/bin/env python3"). requests and PyYAML are
 # kept for them: removing a package here can break environments that import it.
 
-Flask>=3.0,<4
+Flask>=3.1.3,<4
 Flask-Cors>=4.0.2,<7
 jsonref>=1.1,<2
 PyYAML>=6.0.1,<7
