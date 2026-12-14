@@ -35,7 +35,7 @@ def _subst(text, env_dir):
 
 class EnvChecker:
     def __init__(self, env_dir):
-        self.env_dir = env_dir
+        self.env_dir = os.path.abspath(env_dir)
         self.errors = []    # broken
         self._seen = set()
 

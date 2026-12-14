@@ -98,6 +98,16 @@ class RerunFormDataTest(unittest.TestCase):
     def test_original_is_gone(self):
         self.assertEqual(self._save("2", name="again", original_job_id="1")["name"], "again")
 
+    def test_additional_files_keep_their_preview_info(self):
+        form = self._save("1", additional_files='{"a.job": "A", ".drona/h": "H", "old": "O"}',
+                          additional_files_preview='{"a.job": {"preview_name": "Job", "preview_order": 1},'
+                                                   ' ".drona/h": {"preview_name": "h", "preview_order": -1}}')
+        self.assertEqual(self.manager.get_job("1")["additional_files"], {
+            "a.job": {"content": "A", "preview_name": "Job", "preview_order": 1},
+            ".drona/h": {"content": "H", "preview_name": "h", "preview_order": -1},
+            "old": "O"})
+        self.assertNotIn("additional_files_preview", form)
+
 
 if __name__ == "__main__":
     unittest.main()
