@@ -13,6 +13,8 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-13
+
 ### Changed
 - Python 3.9 or newer is required (was 3.8). `setup.sh` stops at the start if Python is older;
   `PYTHON=python3.11 ./setup.sh` chooses another one. `.venv` is rebuilt when the Python version changed.
@@ -583,7 +585,8 @@ The state of `master` as of PR #276. Highlights from 2025-11 to 2026-08:
   integration and resubmit.
 - Cluster auto-detection, Lustre quota, a quota request flow with validation, and cluster stats charts.
 
-[Unreleased]: https://github.com/tamu-edu/dor-hprc-drona-composer/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/tamu-edu/dor-hprc-drona-composer/compare/v2.2.1...HEAD
+[2.2.1]: https://github.com/tamu-edu/dor-hprc-drona-composer/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/tamu-edu/dor-hprc-drona-composer/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/tamu-edu/dor-hprc-drona-composer/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/tamu-edu/dor-hprc-drona-composer/compare/7115269...v2.0.0
