@@ -55,7 +55,7 @@ The backend is a Flask application served through Passenger (in OOD deployments)
 - **`job_composer.py`** — Main blueprint. Handles environment listing, form submission, job preview, and job submission.
 - **`schema_routes.py`** — Serves schema files and processes `$ref` references for decomposed schemas using `jsonref`.
 - **`file_utils.py`** — File operations for uploads, directory browsing, and job file management.
-- **`socket_handler.py`** — WebSocket support via Flask-SocketIO for real-time communication.
+- **`socket_handler.py`** — Starts a run and serves its output. The browser asks for new output at short intervals over normal HTTP requests; there are no WebSockets.
 - **`environments.py`** — Environment discovery and management (system and user environments).
 - **`env_repo_manager.py`** — Handles cloning and managing the environment import repository.
 - **`history_manager.py`** — Tracks workflow history: each submitted workflow and its jobs.
@@ -125,21 +125,21 @@ sequenceDiagram
     D->>E: Run (submit job)
     E->>H: Submit to Slurm
     H->>E: Job Status Updates
-    E->>D: Real-time Monitoring
+    E->>D: Job status on refresh
     D->>R: Display Progress
 ```
 
 ## Configuration
 
-Application configuration lives in `config.yml` at the project root, with separate `development` and `production` blocks. The app auto-detects which to use based on whether it's running from an OOD `dev` or `sys` directory. See [Installation](./installation) for configuration details.
+Application configuration lives in `config.yml` at the project root, with a `development`, a `production` and a `local` block. `APP_ENV` chooses the block: `setup.sh` writes it to `.env`, and an environment variable of that name wins. Without it, Drona looks for `dev` or `sys` in its own path, and otherwise uses `local`. See [Installation](./installation#configyml) for the settings.
 
 ## Technology Stack
 
 | Layer | Technology |
 |-------|-----------|
 | Frontend | React, Webpack, Babel |
-| Backend | Python, Flask, Flask-SocketIO |
+| Backend | Python, Flask |
 | Schema Processing | JSON, jsonref |
-| Real-time | WebSockets (eventlet) |
+| Run output and live data | HTTP polling |
 | App Server | Phusion Passenger (OOD) or standalone Flask |
 | Job Scheduler | Slurm (via shell commands) |

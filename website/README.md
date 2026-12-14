@@ -40,13 +40,11 @@ These scripts are defined in the **project root** `package.json` and operate on 
 |---|---|---|
 | `docs:docusaurus` | `cd website && npm start -- --host 0.0.0.0` | Start dev server, accessible from any host |
 | `docs:docusaurus:build` | `cd website && npm run build` | Production build of the docs site |
-| `docs` | `npx documentation build src/** -f html -o docs` | Generate JSDoc API docs (HTML) |
-| `docs:markdown` | `npx documentation build src/** -f md > API.md` | Generate JSDoc API docs (Markdown) |
-| `docs:serve` | `npx documentation serve src/**` | Serve JSDoc API docs locally |
+| `docs` | `jsdoc -r -d docs src` | Generate JSDoc API docs (HTML) |
+| `docs:markdown` | `jsdoc2md "src/**/*.js" > API.md` | Generate JSDoc API docs (Markdown) |
+| `docs:serve` | `cd docs && python3 -m http.server 8080` | Serve the generated HTML on port 8080 |
 
 ## Project Structure
-
-Current, we can pivot to other.
 
 ```
 website/
