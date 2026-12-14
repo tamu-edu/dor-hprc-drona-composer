@@ -16,6 +16,10 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    # Babel majors only work together (core, presets, babel-loader): upgrade them by hand in one PR.
+    ignore:
+      - dependency-name: "@babel/*"
+        update-types: ["version-update:semver-major"]
 
   # Documentation site
   - package-ecosystem: npm

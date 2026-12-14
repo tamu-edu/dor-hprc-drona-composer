@@ -4,6 +4,15 @@ IFS=$'\n\t'
 
 CURRENTDIR=`basename "$PWD"`
 
+# Python for the app's virtual environment: 3.9 or newer (requirements.txt). Checked before any question
+# is asked or file written. Choose another one with e.g. PYTHON=python3.11 ./setup.sh
+PYTHON="${PYTHON:-python3}"
+if ! "$PYTHON" -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null; then
+  echo "Drona needs Python 3.9 or newer; \"$PYTHON\" is: $("$PYTHON" --version 2>&1 || true)" >&2
+  echo "Choose another one, for example: PYTHON=python3.11 ./setup.sh" >&2
+  exit 1
+fi
+
 # Ask which cluster this app is being deployed on
 while true; do
   read -p "Enter cluster name: " CLUSTERNAME
@@ -147,16 +156,21 @@ export APP_ENV="$APP_ENV_CHOICE"
 # create the environments directory
 mkdir -p environments
 
+# Log files, written by every user's app process: users can't create them in a system-wide install.
+# drona_log: requests; retriever_errors: retriever failures and timeouts.
+mkdir -p logs
+touch logs/drona_log logs/retriever_errors
+chmod a+rx logs
+chmod a+rw logs/drona_log logs/retriever_errors
 
-#create the logs directory and log file
-#mkdir -p logs
-#touch logs/drona_log
-#chmod uog+rw logs/drona_log
-# retriever failures/timeouts, written by every user's app process
-#touch logs/retriever_errors
-#chmod uog+rw logs/retriever_errors
-
-python3 -m venv .venv
+# venv keeps the old interpreter in an existing .venv, so start clean when the Python version changed.
+python_minor() { "$1" -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null || true; }
+if [ -e .venv ] && [ "$(python_minor .venv/bin/python)" != "$(python_minor "$PYTHON")" ]; then
+  echo "Rebuilding .venv for Python $(python_minor "$PYTHON")."
+  "$PYTHON" -m venv --clear .venv
+else
+  "$PYTHON" -m venv .venv
+fi
 source .venv/bin/activate
 pip install -r requirements.txt
 # pip install -r requirements.txt.Python2.6.8

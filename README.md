@@ -37,7 +37,7 @@ Open OnDemand >=3.0
 
 ### Python
 
-Python 3.8+ (see `requirements.txt` for dependencies)
+Python 3.9+ (see `requirements.txt` for dependencies)
 
 For detailed information on how to use Drona Workflow Engine and how to create your custom jobs and/or workflows, check out this GitHub repo's Wiki or the HPRC [Drona Workflow Engine](https://tamu-edu.github.io/dor-hprc-drona-composer/) website. If you're building or debugging an environment, see [`runtime_support/README.md`](runtime_support/README.md) for the shared form components, retriever scripts, and templates every environment can reuse.
 

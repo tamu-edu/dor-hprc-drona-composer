@@ -182,7 +182,15 @@ class JobHistoryManager:
         else:
             job_id = str(job_id)
 
-        form_data = self.transform_form_data(dict(job_data), job_data.get('location'))
+        job_data = dict(job_data)
+        # Keep each file's tab name and order (-1 = hidden) with it, so a rerun shows the same tabs
+        files_preview = json.loads(job_data.pop('additional_files_preview', None) or '{}')
+        additional_files = {
+            name: {'content': content, **files_preview[name]} if name in files_preview else content
+            for name, content in json.loads(job_data.get('additional_files', '{}')).items()
+        }
+
+        form_data = self.transform_form_data(job_data, job_data.get('location'))
         # A rerun sends the saved files, not the form: keep the form values of the run it came from,
         # so lists of runs can show them and Recreate can fill in the form.
         if job_data.get('original_job_id'):
@@ -203,7 +211,7 @@ class JobHistoryManager:
             },
             'script': job_data.get('run_command'),
             'driver': job_data.get('driver'),
-            'additional_files': json.loads(job_data.get('additional_files', '{}')),
+            'additional_files': additional_files,
             'form_data': form_data
         }
 
