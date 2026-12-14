@@ -34,14 +34,14 @@ jobs:
         env:
           CI: true
 
-  # Python backend tests (tests/) on the oldest supported Python (3.8, see README) and a current one.
+  # Python backend tests (tests/) on the oldest supported Python (3.9, see README) and a current one.
   # Ubuntu 24.04, not ubuntu-latest: Ubuntu 26.04 runners only offer Python 3.10 and newer.
   python-tests:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        python-version: [ '3.8', '3.13' ]
+        python-version: [ '3.9', '3.13' ]
 
     steps:
       - name: Checkout code
