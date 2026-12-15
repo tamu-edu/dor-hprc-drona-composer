@@ -15,6 +15,9 @@ jest.mock('../../utils/FormElementWrapper', () => {
 const JOBS_TEMPLATE = fs.readFileSync(
   path.join(__dirname, '../../../../runtime_support/schedulers/slurm/templates/slurm-jobs-json-template.html'), 'utf8');
 
+const DOWNLOADS_TEMPLATE = fs.readFileSync(
+  path.join(__dirname, '../../../../runtime_support/templates/builtin/downloads.html'), 'utf8');
+
 const textResponse = (text) => ({ ok: true, text: () => Promise.resolve(text), json: () => Promise.resolve({}) });
 
 const renderInForm = (ui) =>
@@ -97,7 +100,49 @@ describe('renderJsonTemplate', () => {
   });
 });
 
+describe('builtin:downloads template', () => {
+  it('shows links with size and date, greys files that are not there yet, and the folder link', () => {
+    const html = renderJsonTemplate(DOWNLOADS_TEMPLATE, {
+      files: [
+        { label: 'results.csv', note: 'the table', available: true, size_h: '4 B', mtime_h: '2026-12-15 10:00',
+          url: '/app/download?workflow=1&path=results.csv' },
+        { label: 'results.zip', note: 'best model', available: false },
+      ],
+      folder: { label: 'output', note: 'all files', url: '/files/fs/run/output' },
+      footnote: 'results.zip is made when the job ends.',
+    });
+    const div = document.createElement('div');
+    div.innerHTML = html;
+    const links = div.querySelectorAll('a');
+    expect(links).toHaveLength(2);
+    expect(links[0].getAttribute('href')).toBe('/app/download?workflow=1&path=results.csv');
+    expect(links[0].hasAttribute('download')).toBe(true);
+    expect(div.textContent).toContain('4 B');
+    expect(div.querySelector('.dd-missing').textContent).toContain('not yet');
+    expect(links[1].getAttribute('target')).toBe('_blank');
+    expect(links[1].getAttribute('rel')).toBe('noopener noreferrer');
+    expect(div.textContent).toContain('results.zip is made when the job ends.');
+  });
+
+  it('shows the empty text, or a default, when there are no files', () => {
+    expect(renderJsonTemplate(DOWNLOADS_TEMPLATE, { files: [], empty: 'Nothing yet' })).toContain('Nothing yet');
+    expect(renderJsonTemplate(DOWNLOADS_TEMPLATE, { files: [] })).toContain('Nothing to download yet.');
+  });
+});
+
 describe('StaticText format json', () => {
+  it('sends a built-in template name as DRONA_TEMPLATE', async () => {
+    global.fetch = jest.fn((url) =>
+      Promise.resolve(textResponse(url.includes('read_template') ? DOWNLOADS_TEMPLATE : '{"files":[]}')));
+    renderInForm(<StaticText name="t" isDynamic retrieverPath="r.sh" format="json" template="builtin:downloads"
+      retrieverParams={{ DRONA_WORKFLOW_ID: 'abc' }} />);
+    await settle();
+    await settle();
+    const call = global.fetch.mock.calls.find(([u]) => u.includes('evaluate_script'));
+    expect(decodeURIComponent(call[0])).toContain('DRONA_TEMPLATE="builtin:downloads"');
+    expect(decodeURIComponent(call[0])).toContain('DRONA_WORKFLOW_ID="abc"');
+  });
+
   it('fetches the template once and renders retriever JSON with it', async () => {
     global.fetch = jest.fn((url) =>
       Promise.resolve(textResponse(url.includes('read_template') ? '<p>{{state}} {{name}}</p>' : '{"state":"RUNNING","name":"<i>a</i>"}')));

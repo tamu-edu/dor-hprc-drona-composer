@@ -62,7 +62,11 @@
  * @property {string} [template] - With format "json": the Mustache template, either inline
  * (e.g. "<b>{{state}}</b> {{elapsed}}") or a file name looked up in the environment directory, then in
  * runtime_support templates (e.g. "slurm-jobs-json-template.html"), or "builtin:<name>". {{{x}}}, {{&x}},
- * partials and delimiter changes are refused.
+ * partials and delimiter changes are refused. Built-in templates (runtime_support/templates/builtin/):
+ * "builtin:downloads" - the retriever prints {"files":[{"path","label","note","ready"}], "folder":{"path",
+ * "label","note"}, "empty", "footnote"} with paths in the workflow's directory; the server adds size, date
+ * and download links (files not there yet are greyed "not yet"). Needs
+ * "DRONA_WORKFLOW_ID": "$drona_create_manage_allworkflows" in retrieverParams.
  * @property {boolean} [isHeading=false] - Whether to style the text as a heading with larger, bold font
  * @property {string|Object|Array} [layout] - Optional frame: "card" (rounded card with a title pill and green dot) or "boxed", e.g. { "preset": "card", "title": "Job Efficiency" }; a CSS object applies to the content area. The title may reference form fields as `$fieldName`, e.g. "Resource Usage · Job $jobs". Unset renders no frame.
  * @property {boolean} [layout.collapsible] - Card layouts only: the title pill toggles the content (chevron before the title)
@@ -168,9 +172,18 @@ function StaticTextContent(props) {
 
   const retrieverPath = props.isDynamic ? props.retrieverPath : undefined;
 
+  // A built-in template is sent along as DRONA_TEMPLATE: some (builtin:downloads) need the server to
+  // check files and add URLs before the JSON reaches the browser
+  const builtinTemplate = props.format === "json" && typeof props.template === "string"
+    && props.template.startsWith("builtin:") ? props.template : null;
+  const retrieverParams = useMemo(
+    () => (builtinTemplate ? { ...(props.retrieverParams || {}), DRONA_TEMPLATE: builtinTemplate } : props.retrieverParams),
+    [props.retrieverParams, builtinTemplate]
+  );
+
   const { data, isLoading, isRefreshing, error, refreshError, lastSuccessAt, refetch } = useRetriever({
     retrieverPath,
-    retrieverParams: props.retrieverParams,
+    retrieverParams,
     initialData: props.value || "",
     parseJSON: false,
     // No global alert: a failed fetch is shown as a muted note below

@@ -1,0 +1,24 @@
+<div class="drona-downloads">
+    <style>
+        .drona-downloads { font-size: var(--drona-text-data); color: #1e293b; }
+        .drona-downloads .dd-row { margin: 3px 0; }
+        .drona-downloads a { font-weight: var(--drona-weight-strong); }
+        .drona-downloads .dd-muted { color: #64748b; font-size: var(--drona-text-caption); }
+        .drona-downloads .dd-missing .dd-label { color: #94a3b8; font-weight: var(--drona-weight-strong); }
+    </style>
+{{#files}}
+    <div class="dd-row{{^available}} dd-missing{{/available}}">
+        {{#available}}<a href="{{url}}" download>&#11015; {{label}}</a>{{/available}}{{^available}}<span class="dd-label">&#11015; {{label}}</span>{{/available}}
+        <span class="dd-muted">{{#note}}{{note}} &middot; {{/note}}{{#available}}{{size_h}} &middot; {{mtime_h}}{{/available}}{{^available}}not yet{{/available}}</span>
+    </div>
+{{/files}}
+{{^files}}
+    <div class="dd-muted">{{empty}}{{^empty}}Nothing to download yet.{{/empty}}</div>
+{{/files}}
+{{#folder}}
+    <div class="dd-row"><a href="{{url}}" target="_blank">&#128193; {{label}}</a> {{#note}}<span class="dd-muted">{{note}}</span>{{/note}}</div>
+{{/folder}}
+{{#footnote}}
+    <div class="dd-muted">{{footnote}}</div>
+{{/footnote}}
+</div>

@@ -49,6 +49,8 @@ class FindTemplateTest(unittest.TestCase):
             os.unlink(outside.name)
 
     def test_builtin_names(self):
+        found = paths.find_template("builtin:downloads", self.env)
+        self.assertTrue(found and found.endswith("templates/builtin/downloads.html"))
         self.assertIsNone(paths.find_template("builtin:../x", self.env))
         self.assertIsNone(paths.find_template("builtin:does-not-exist", self.env))
 

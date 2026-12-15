@@ -16,6 +16,7 @@ from .env_api import check_compatible, read_env_requirement
 from .logger import Logger
 from runtime_support.db_access.builtin_retrievers import BUILTIN_REGISTRY, BuiltinRetrieverError
 from runtime_support import drona_runtime_paths
+from . import downloads
 
 # Every retriever failure/timeout is appended here (one JSON object per line),
 # so intermittent problems such as a slow Slurm controller can be diagnosed
@@ -433,12 +434,20 @@ def evaluate_script_route():
         result = execute_builtin(retriever_path, _unwrap_json_params(env_vars))
         response = jsonify(result)
     else:
+        params = _unwrap_json_params(dict(env_vars))
         result = execute_script(
             retriever_path=retriever_path,
             env_vars=env_vars if env_vars else None,
             script_type="Dynamic Script",
             parse_json=False
         )
+        # A staticText with a built-in template sends DRONA_TEMPLATE; "builtin:downloads" needs the
+        # server to check the files and add size, date and download URLs (views/downloads.py)
+        if params.get("DRONA_TEMPLATE") == downloads.TEMPLATE:
+            result = downloads.enrich_retriever_output(
+                result, params.get("DRONA_WORKFLOW_ID", ""),
+                request.script_root + request.path.rsplit("/", 1)[0] + "/download",
+                app.config.get("file_app_url") or "")
         response = make_response(result)
 
     label = "".join(c for c in retriever_path if c.isalnum() or c in ":._-/")[-60:]
