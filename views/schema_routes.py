@@ -475,6 +475,27 @@ def read_file_route():
     return content, 200, {'Content-Type': 'text/plain; charset=utf-8'}
 
 
+@handle_api_error
+def read_template_route():
+    """Template text for a JSON staticText ("format": "json", "template": ...).
+
+    Read-only. Looks in the environment directory, then the runtime_support template
+    directories ("builtin:<name>" for built-in templates); only .html files
+    inside those directories are served.
+    """
+    name = request.args.get("template")
+    if not name:
+        raise APIError("template is required", status_code=400)
+    path = drona_runtime_paths.find_template(name, request.args.get("DRONA_ENV_DIR"))
+    if not path:
+        raise APIError(f"Template not found: {name}", status_code=404,
+                       details={"searched": ([request.args.get("DRONA_ENV_DIR")] if request.args.get("DRONA_ENV_DIR") else [])
+                                + drona_runtime_paths.template_dirs()})
+    with open(path, "r") as f:
+        content = f.read()
+    return content, 200, {"Content-Type": "text/plain; charset=utf-8"}
+
+
 def register_schema_routes(blueprint):
     """Register all schema-related routes to the blueprint"""
     blueprint.route('/schema/<environment>', methods=['GET'])(get_schema_route)
@@ -484,3 +505,4 @@ def register_schema_routes(blueprint):
     blueprint.route('/evaluate_dynamic_text', methods=['GET'])(evaluate_dynamic_text_route)
     blueprint.route('/evaluate_script', methods=['GET'])(evaluate_script_route)
     blueprint.route('/read_file', methods=['GET'])(read_file_route)
+    blueprint.route('/read_template', methods=['GET'])(read_template_route)

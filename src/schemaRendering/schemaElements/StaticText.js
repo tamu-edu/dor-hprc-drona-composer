@@ -55,6 +55,14 @@
  * several failures in a row.
  * @property {string} [refreshWhile] - Condition (same syntax as `condition`); auto-refresh only runs
  * while it is true, with one final refresh when it turns false, e.g. "!drona_status.DONE"
+ * @property {string} [format] - "json": the retriever prints JSON and `template` turns it into HTML
+ * (opt-in; without it the retriever's text or HTML is shown as before). Values are HTML-escaped, the
+ * result is cleaned with DOMPurify (no scripts, event handlers or iframes), and when the JSON is the
+ * same as the last poll nothing is redrawn. A static `value` may also be a JSON object or JSON text.
+ * @property {string} [template] - With format "json": the Mustache template, either inline
+ * (e.g. "<b>{{state}}</b> {{elapsed}}") or a file name looked up in the environment directory, then in
+ * runtime_support templates (e.g. "slurm-jobs-json-template.html"), or "builtin:<name>". {{{x}}}, {{&x}},
+ * partials and delimiter changes are refused.
  * @property {boolean} [isHeading=false] - Whether to style the text as a heading with larger, bold font
  * @property {string|Object|Array} [layout] - Optional frame: "card" (rounded card with a title pill and green dot) or "boxed", e.g. { "preset": "card", "title": "Job Efficiency" }; a CSS object applies to the content area. The title may reference form fields as `$fieldName`, e.g. "Resource Usage · Job $jobs". Unset renders no frame.
  * @property {boolean} [layout.collapsible] - Card layouts only: the title pill toggles the content (chevron before the title)
@@ -73,6 +81,7 @@ import { FormValuesContext } from "../FormValuesContext";
 import { getFieldValue } from "../utils/fieldUtils";
 import { useRetriever, usePolling } from "../hooks";
 import { RefreshFailedNotice } from "../utils/retrieverFailures";
+import { loadTemplate, renderJsonTemplate } from "../utils/jsonTemplate";
 
 const FRAME_PRESETS = ["boxed", "card"];
 
@@ -154,7 +163,7 @@ function StaticText(props) {
 function StaticTextContent(props) {
   const [staticContent, setStaticContent] = useState(props.value || "");
 
-  const { values: formValues, updateValue } = useContext(FormValuesContext);
+  const { values: formValues, updateValue, environment } = useContext(FormValuesContext);
   const isCollapsed = useContext(CollapsedContext);
 
   const retrieverPath = props.isDynamic ? props.retrieverPath : undefined;
@@ -168,9 +177,40 @@ function StaticTextContent(props) {
   });
 
   const content = props.isDynamic ? data : staticContent;
+  const isJson = props.format === "json";
+
+  // format "json": load the template once (cached per environment + name)
+  const [template, setTemplate] = useState(null);
+  const [templateError, setTemplateError] = useState(null);
+  const envKey = environment ? `${environment.src}/${environment.env}` : "";
+  useEffect(() => {
+    if (!isJson) return undefined;
+    let cancelled = false;
+    setTemplateError(null);
+    loadTemplate(props.template, environment)
+      .then((t) => { if (!cancelled) setTemplate(t); })
+      .catch((e) => { if (!cancelled) { setTemplate(null); setTemplateError(e.message || String(e)); } });
+    return () => { cancelled = true; };
+    // environment is compared by its path
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isJson, props.template, envKey]);
+
+  // Rendered only when the template or the retriever text changes: the same JSON as the last poll
+  // gives the same string, so React leaves the DOM alone (no flicker, open <details> stay open)
+  const jsonView = useMemo(() => {
+    if (!isJson || template === null) return { html: "", error: null };
+    const empty = content === undefined || content === null || (typeof content === "string" && content.trim() === "");
+    if (empty) return { html: "", error: null };
+    try {
+      return { html: renderJsonTemplate(template, content), error: null };
+    } catch (e) {
+      return { html: "", error: e.message || String(e) };
+    }
+  }, [isJson, template, content]);
+  const jsonError = isJson ? templateError || jsonView.error : null;
 
   const htmlRef = useRef(null);
-  useKeepDetailsState(htmlRef, content, !!props.allowHtml);
+  useKeepDetailsState(htmlRef, isJson ? jsonView.html : content, !!props.allowHtml || isJson);
 
   // Background polls update the content quietly; only other fetches show the spinner
   const showLoading = isLoading && !isRefreshing;
@@ -257,7 +297,13 @@ function StaticTextContent(props) {
 
         {props.isDynamic && props.showRefreshButton && !props.actionTarget && refreshButton(false)}
 
-        {props.allowHtml ? (
+        {isJson ? (
+          <div
+            ref={htmlRef}
+            className={`${props.isHeading ? 'text-xl font-bold' : ''}`}
+            dangerouslySetInnerHTML={createMarkup(jsonView.html)}
+          />
+        ) : props.allowHtml ? (
           <div
             ref={htmlRef}
             className={`${props.isHeading ? 'text-xl font-bold' : ''}`}
@@ -277,6 +323,12 @@ function StaticTextContent(props) {
             role="status"
           >
             {error.status_code === 504 ? "Timed out loading this content" : "Unable to load this content"}
+          </div>
+        )}
+
+        {jsonError && !error && (
+          <div className="text-muted mt-2" style={{ fontSize: "var(--drona-text-ui)" }} title={jsonError} role="status">
+            Unable to show this content
           </div>
         )}
 
