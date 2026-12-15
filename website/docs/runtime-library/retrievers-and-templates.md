@@ -43,6 +43,7 @@ The **Returns** column says what kind of element can use it: a *value* for a `hi
 | `drona_info_slurmstatus.sh` | value | Status of the selected job: `PENDING`, `RUNNING` or `DONE` |
 | `drona_info_workflow_status.sh` | value | Status of the whole workflow, over all its jobs: `PENDING`, `RUNNING` or `DONE` |
 | `drona_info_workflow_result.sh` | value | How a finished workflow ended, from one `sacct` call: `FAILED` (a job failed, timed out, ran out of memory or lost its node), else `CANCELLED`, else `COMPLETED`; `UNKNOWN` without accounting records |
+| `drona_service_status.sh` | JSON | State of a web server started with `retrieve_server_start` (`NAME`, `JOB_DIR`, optional `TITLE`, `HEIGHT`), for `builtin:service-frame` |
 | `drona_cancelable_jobs.sh` | options | The workflow's jobs that can still be cancelled |
 | `drona_select_nodes.sh` | options | The nodes of a job |
 | `drona_slurm_jobs_json.sh` | JSON | The same job rows as JSON, shown with `slurm-jobs-json-template.html`; used by the JOBS card (`drona_slurm_jobs_panel.json`) |
@@ -118,6 +119,7 @@ Name a template after its retriever, as for HTML templates: `slurm-jobs-json-tem
 | Built-in | Data | Shows |
 |---|---|---|
 | `builtin:downloads` | `files` (path, label, note, ready), `folder`, `empty`, `footnote` | Download links with size and date, "not yet" for missing files, a file browser link for the folder. Needs `DRONA_WORKFLOW_ID` in `retrieverParams` |
+| `builtin:service-frame` | `state`, `title`, `job_id`, `node`, `port`, `height`, `note` | A web server running in the job, embedded with an "Open in new tab" link; the server checks job and node and builds the URL (`service_url`). The only template that may contain an iframe. Needs `DRONA_WORKFLOW_ID` |
 
 ## Gotchas
 

@@ -95,6 +95,7 @@ development: &common_settings
   recent_workflows: 8                      # Optional: how many recent workflows the start page lists
   login_host: "login1"                     # Optional: login node for small tasks without a job
   site_dir: "/path/to/drona/site"          # Optional: site files written by scripts/site/, one folder per cluster
+  service_url: "/rnode/{node}/{port}/"     # Optional: how the browser reaches a web server running in a job
 
 production:
   <<: *common_settings
@@ -122,6 +123,7 @@ The section chosen at runtime is whichever one matches `APP_ENV` (set in `.env` 
 - **`recent_workflows`** *(optional, default `8`)* — How many recent workflows the environments page lists, from 1 to 50.
 - **`login_host`** *(optional, default none)* — A login node where environments may run small tasks, such as a download, over ssh instead of in a job. Environments get it as `DRONA_LOGIN_HOST` and must work without it. Users need ssh access to it from the Open OnDemand node without a password.
 - **`site_dir`** *(optional, default none)* — A folder for this installation's site files: facts about the cluster that the Drona setup scripts in `scripts/site/` write, such as the GPU types for the GPU dropdown (`<site_dir>/<cluster>/slurm_gpu_types.json`, see [Site files](#site-files)). `setup.sh` suggests `site/` in the installation, which git ignores, so a `git pull` keeps it; any other folder works too. It has one subfolder per cluster (the lowercased `cluster_name`), so several clusters can share one folder or one git repository. Scripts get it as `DRONA_SITE_DIR`; an existing `DRONA_SITE_DIR` wins. Without it, the GPU dropdown offers no GPUs.
+- **`service_url`** *(optional, default `/rnode/{node}/{port}/`)* — How the browser reaches a web server that runs in a job (TensorBoard, Jupyter, ...), shown with the [built-in service template](../frontend/form-components#built-in-template-service-frame). `{node}` and `{port}` are filled in by the server after it has checked that the job belongs to the workflow and runs on that node. The default is the Open OnDemand node proxy; the cluster's `host_regex` in `ood_portal.yml` must allow the compute nodes. An empty value turns the embedded view and its link off.
 
 Every retriever failure (timeout, non-zero exit, or invalid JSON) is appended to `logs/retriever_errors` as one JSON object per line, with the script, its parameters, run time, and error message. Use it to see which retrievers fail and how often; for example, repeated `drona_slurm_sstat.sh` timeouts at the same time of day point to Slurm controller load rather than a bug in the page.
 

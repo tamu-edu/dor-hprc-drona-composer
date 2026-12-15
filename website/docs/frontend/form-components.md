@@ -1261,6 +1261,39 @@ print(json.dumps({
   the retriever.
 - The links go to Drona's own `GET /download` route, so the environment does not depend on Open OnDemand.
 
+#### Built-in template: service-frame
+
+`"template": "builtin:service-frame"` shows a web server that runs in the job (TensorBoard, Jupyter, a dashboard):
+"not started yet", "starting", **Running** with an "Open in new tab" link and the page embedded below it, "ended", or
+"not available". It is used with the shared `drona_service_status.sh` retriever; see
+[Web Servers in a Job](../runtime-library/maps-and-functions#web-servers-in-a-job) for a complete example.
+
+The retriever prints `state`, `title`, `job_id`, `node`, `port`, `height` and an optional `note`, but no URL.
+Environments are not trusted, so the server checks that the job belongs to the workflow (`DRONA_WORKFLOW_ID`) and runs
+on that node, and builds the URL itself from `service_url` in `config.yml` (default `/rnode/{node}/{port}/`, the
+Open OnDemand node proxy; empty: not shown). Anything that fails a check is shown as "not available".
+
+This is the only template whose output may contain an iframe, and only with a path on the same site as its source.
+Iframes are removed from every other card.
+
+#### Buttons that set a form value
+
+A button in a card's HTML (any `staticText` with `allowHtml` or `format: "json"`) can set a form field without
+inline `onclick`:
+
+```html
+<button class="btn btn-sm btn-outline-danger" data-drona-set="tb_stop" data-drona-value="1"
+        data-drona-confirm="Stop TensorBoard?">Stop</button>
+```
+
+- `data-drona-set`: the field to set (letters, digits, `_`, `.`, `-`); usually a `hidden` field that a retriever or
+  `condition` uses.
+- `data-drona-value`: the value. Without it the value is the current time, so every click is a change (for a
+  "Refresh" or "Restart" trigger).
+- `data-drona-confirm`: optional question; nothing is set when the user cancels.
+
+The button only sets the value; what happens then is up to the form.
+
 *Source: `src/schemaRendering/schemaElements/StaticText.js`*
 
 ---

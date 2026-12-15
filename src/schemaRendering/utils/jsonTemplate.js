@@ -8,11 +8,20 @@
  *   delimiter changes ({{=...=}}) are refused, so data can never be inserted as HTML.
  * - DOMPurify removes scripts, event handlers (on*=), iframes and javascript: URLs; links keep target,
  *   and a link with target gets rel="noopener noreferrer".
+ * - Iframes are kept only for the built-in IFRAME_TEMPLATES (core's own template; the server builds and
+ *   checks the URL), and only with a same-site path as src: no srcdoc, no other site, no javascript:.
  */
 import Mustache from "mustache";
 import DOMPurify from "dompurify";
 
 const cache = new Map();
+
+// Built-in templates whose output may contain an iframe. Decided here in core: an environment can choose
+// the template but not change it, and the server checks its data (views/services.py).
+export const IFRAME_TEMPLATES = ["builtin:service-frame"];
+
+// A same-site path such as /rnode/c101/6006/ (not //other.site, not a backslash trick)
+const SAME_SITE_PATH = /^\/(?![\/\\])[^\s\\]*$/;
 
 const UNSAFE_TAGS = [
   [/\{\{\{/, "{{{...}}} (unescaped value)"],
@@ -28,6 +37,11 @@ function addLinkHook() {
   DOMPurify.addHook("afterSanitizeAttributes", (node) => {
     if (node.hasAttribute && node.hasAttribute("target")) {
       node.setAttribute("rel", "noopener noreferrer");
+    }
+    // An iframe with any other src keeps no src at all (an empty frame), rather than being removed in the
+    // middle of DOMPurify's pass
+    if (node.nodeName === "IFRAME" && !SAME_SITE_PATH.test(node.getAttribute("src") || "")) {
+      node.removeAttribute("src");
     }
   });
 }
@@ -70,17 +84,20 @@ export async function loadTemplate(template, environment) {
   return cache.get(key);
 }
 
-/** Clean HTML: no scripts, event handlers, iframes or javascript: URLs. */
-export function sanitizeHtml(html) {
+/** Clean HTML: no scripts, event handlers, iframes or javascript: URLs. allowIframe keeps iframes with a
+ * same-site src (only for IFRAME_TEMPLATES). */
+export function sanitizeHtml(html, { allowIframe = false } = {}) {
   addLinkHook();
-  return DOMPurify.sanitize(html, { ADD_ATTR: ["target"], FORCE_BODY: true });
+  return DOMPurify.sanitize(html, allowIframe
+    ? { ADD_TAGS: ["iframe"], ADD_ATTR: ["target", "sandbox", "loading"], FORCE_BODY: true }
+    : { ADD_ATTR: ["target"], FORCE_BODY: true });
 }
 
 /** data (object or JSON text) + template text -> clean HTML. Throws on invalid JSON. */
-export function renderJsonTemplate(template, data) {
+export function renderJsonTemplate(template, data, { allowIframe = false } = {}) {
   const view = typeof data === "string" ? JSON.parse(data) : data;
   if (view === null || typeof view !== "object") throw new Error("Retriever output is not a JSON object or array");
-  return sanitizeHtml(Mustache.render(checkTemplate(template), view));
+  return sanitizeHtml(Mustache.render(checkTemplate(template), view), { allowIframe });
 }
 
 // For tests

@@ -67,6 +67,12 @@
  * "label","note"}, "empty", "footnote"} with paths in the workflow's directory; the server adds size, date
  * and download links (files not there yet are greyed "not yet"). Needs
  * "DRONA_WORKFLOW_ID": "$drona_create_manage_allworkflows" in retrieverParams.
+ * "builtin:service-frame" - a web server running in the job (TensorBoard, Jupyter, ...): the retriever
+ * prints {"state","title","job_id","node","port","height","note"}; the server checks that the job belongs to
+ * the workflow and runs on that node and builds the URL (config service_url). The only template whose
+ * output may contain an iframe. Also needs DRONA_WORKFLOW_ID.
+ * Buttons in retrieved HTML (any format): data-drona-set="field" [data-drona-value] [data-drona-confirm]
+ * set a form value when clicked.
  * @property {boolean} [isHeading=false] - Whether to style the text as a heading with larger, bold font
  * @property {string|Object|Array} [layout] - Optional frame: "card" (rounded card with a title pill and green dot) or "boxed", e.g. { "preset": "card", "title": "Job Efficiency" }; a CSS object applies to the content area. The title may reference form fields as `$fieldName`, e.g. "Resource Usage · Job $jobs". Unset renders no frame.
  * @property {boolean} [layout.collapsible] - Card layouts only: the title pill toggles the content (chevron before the title)
@@ -85,7 +91,7 @@ import { FormValuesContext } from "../FormValuesContext";
 import { getFieldValue } from "../utils/fieldUtils";
 import { useRetriever, usePolling } from "../hooks";
 import { RefreshFailedNotice } from "../utils/retrieverFailures";
-import { loadTemplate, renderJsonTemplate } from "../utils/jsonTemplate";
+import { loadTemplate, renderJsonTemplate, IFRAME_TEMPLATES } from "../utils/jsonTemplate";
 
 const FRAME_PRESETS = ["boxed", "card"];
 
@@ -127,6 +133,32 @@ function useKeepDetailsState(ref, content, enabled) {
       if (userState.current.has(key)) el.open = userState.current.get(key);
     });
   }, [ref, content, enabled]);
+}
+
+// <button data-drona-set="field" data-drona-value="v" data-drona-confirm="Stop it?"> in retrieved HTML sets
+// a form value when clicked (no inline onclick needed). Without data-drona-value the value is the current
+// time, so every click is a change. It can only set a value; what that triggers is up to the form.
+const FIELD_NAME = /^[\w.-]+$/;
+function useDronaSetButtons(ref, updateValue, enabled) {
+  const updateRef = useRef(updateValue);
+  updateRef.current = updateValue;
+  useEffect(() => {
+    const root = ref.current;
+    if (!enabled || !root) return undefined;
+    const onClick = (e) => {
+      const el = e.target.closest ? e.target.closest("[data-drona-set]") : null;
+      if (!el || !root.contains(el)) return;
+      e.preventDefault();
+      const name = el.getAttribute("data-drona-set");
+      if (!FIELD_NAME.test(name || "") || !updateRef.current) return;
+      const question = el.getAttribute("data-drona-confirm");
+      if (question && !window.confirm(question)) return;
+      const value = el.hasAttribute("data-drona-value") ? el.getAttribute("data-drona-value") : String(Date.now());
+      updateRef.current(name, value);
+    };
+    root.addEventListener("click", onClick);
+    return () => root.removeEventListener("click", onClick);
+  }, [ref, enabled]);
 }
 
 // Outer shell: label wrapper and frame. With a collapsible card the title pill toggles the content, and
@@ -215,15 +247,19 @@ function StaticTextContent(props) {
     const empty = content === undefined || content === null || (typeof content === "string" && content.trim() === "");
     if (empty) return { html: "", error: null };
     try {
-      return { html: renderJsonTemplate(template, content), error: null };
+      return {
+        html: renderJsonTemplate(template, content, { allowIframe: IFRAME_TEMPLATES.includes(props.template) }),
+        error: null,
+      };
     } catch (e) {
       return { html: "", error: e.message || String(e) };
     }
-  }, [isJson, template, content]);
+  }, [isJson, template, content, props.template]);
   const jsonError = isJson ? templateError || jsonView.error : null;
 
   const htmlRef = useRef(null);
   useKeepDetailsState(htmlRef, isJson ? jsonView.html : content, !!props.allowHtml || isJson);
+  useDronaSetButtons(htmlRef, updateValue, !!props.allowHtml || isJson);
 
   // Background polls update the content quietly; only other fetches show the spinner
   const showLoading = isLoading && !isRefreshing;

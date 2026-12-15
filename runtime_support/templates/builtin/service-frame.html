@@ -1,0 +1,23 @@
+<div class="drona-service">
+    <style>
+        .drona-service { font-size: var(--drona-text-data); color: #1e293b; }
+        .drona-service .ds-muted { color: #64748b; font-size: var(--drona-text-ui); }
+        .drona-service .ds-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .drona-service .ds-open { margin-left: auto; }
+        .drona-service iframe { width: 100%; border: 1px solid #dee2e6; border-radius: 6px; }
+    </style>
+{{#is_not_started}}<div class="ds-muted">{{title}} has not started yet. It starts when the job starts running.</div>{{/is_not_started}}
+{{#is_starting}}<div class="ds-muted">{{title}} is starting{{#node}} on <code>{{node}}</code>{{/node}}&hellip;</div>{{/is_starting}}
+{{#is_ended}}<div class="ds-muted">{{title}} ended{{#job_id}} with job {{job_id}}{{/job_id}}. It runs only while the job runs.</div>{{/is_ended}}
+{{#is_unavailable}}<div class="ds-muted">{{title}} is not available.</div>{{/is_unavailable}}
+{{#is_ready}}
+    <div class="ds-bar">
+        <span class="badge bg-success">Running</span>
+        <span class="ds-muted">{{title}} on <code>{{node}}</code>, job {{job_id}}</span>
+        <a class="btn btn-sm btn-outline-primary ds-open" href="{{url}}" target="_blank">Open in new tab</a>
+    </div>
+    {{#frame}}<iframe src="{{url}}" title="{{title}}" loading="lazy" style="height: {{height}}px"
+        sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-downloads"></iframe>{{/frame}}
+{{/is_ready}}
+{{#note}}<div class="ds-muted">{{note}}</div>{{/note}}
+</div>

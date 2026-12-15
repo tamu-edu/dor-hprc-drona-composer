@@ -65,6 +65,22 @@ def job_states(ids):
     return found
 
 
+def job_nodes(job_id):
+    """Host names of a running (or still known) job, e.g. ["c101", "c102"]; [] if unknown."""
+    if not is_job_id(job_id):
+        return []
+    rows = _query(["squeue", "-h", "-j", str(job_id), "-o", "%N"])
+    nodelist = rows[0][0].strip() if rows and rows[0] else ""
+    if not nodelist or nodelist.startswith("("):
+        return []
+    try:
+        out = subprocess.run(["scontrol", "show", "hostnames", nodelist], stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, universal_newlines=True, timeout=5, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [line.strip() for line in out.splitlines() if line.strip()]
+
+
 def is_job_id(value):
     """True for a plain or array-task job id (123, 123_4) - the only forms passed to a shell."""
     return bool(re.fullmatch(r"\d+(_\d+)?", str(value)))

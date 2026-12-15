@@ -16,7 +16,7 @@ from .env_api import check_compatible, read_env_requirement
 from .logger import Logger
 from runtime_support.db_access.builtin_retrievers import BUILTIN_REGISTRY, BuiltinRetrieverError
 from runtime_support import drona_runtime_paths
-from . import downloads
+from . import downloads, services
 
 # Every retriever failure/timeout is appended here (one JSON object per line),
 # so intermittent problems such as a slow Slurm controller can be diagnosed
@@ -441,13 +441,21 @@ def evaluate_script_route():
             script_type="Dynamic Script",
             parse_json=False
         )
-        # A staticText with a built-in template sends DRONA_TEMPLATE; "builtin:downloads" needs the
-        # server to check the files and add size, date and download URLs (views/downloads.py)
-        if params.get("DRONA_TEMPLATE") == downloads.TEMPLATE:
+        # A staticText with a built-in template sends DRONA_TEMPLATE. Some built-ins need the server to
+        # check the retriever's data first, because environments are not trusted:
+        # downloads (views/downloads.py): files in the workflow's directory, size, date, download URLs
+        # service-frame (views/services.py): job of this workflow on that node; the server builds the URL
+        template = params.get("DRONA_TEMPLATE")
+        workflow_id = params.get("DRONA_WORKFLOW_ID", "")
+        if template == downloads.TEMPLATE:
             result = downloads.enrich_retriever_output(
-                result, params.get("DRONA_WORKFLOW_ID", ""),
+                result, workflow_id,
                 request.script_root + request.path.rsplit("/", 1)[0] + "/download",
                 app.config.get("file_app_url") or "")
+        elif template == services.TEMPLATE:
+            service_url = app.config.get("service_url")
+            result = services.enrich_retriever_output(
+                result, workflow_id, services.DEFAULT_SERVICE_URL if service_url is None else service_url)
         response = make_response(result)
 
     label = "".join(c for c in retriever_path if c.isalnum() or c in ":._-/")[-60:]

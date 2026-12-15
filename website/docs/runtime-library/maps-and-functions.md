@@ -47,10 +47,50 @@ The functions behind these entries live in `runtime_support/drona_runtime_utils/
 | `retrieve_cpu_monitor_start/stop(...)` | The lines that start and stop the CPU monitor, and the monitor itself as a hidden file of the workflow |
 | `retrieve_gpu_monitor_start_nvml(...)`, `retrieve_gpu_monitor_stop(...)` | The same for the NVIDIA GPU monitor |
 | `retrieve_pvc_monitor_start(...)`, `retrieve_pvc_monitor_stop(...)` | The same for the Intel PVC monitor; nothing when the accelerator is not `pvc` |
+| `retrieve_server_start(name, command)`, `retrieve_server_stop(name)` | The lines that start a web server (TensorBoard, Jupyter, ...) next to the job's commands and stop it afterwards; see [Web Servers in a Job](#web-servers-in-a-job) |
 
 An environment's own `utils.py` is searched first, so a local function with the same name takes over. Give your own functions distinct names.
 
 The functions that add messages, files and mappings, such as `drona_add_warning` and `drona_add_additional_file`, are part of Drona itself rather than the library; see [Utility Functions](../environments/utils).
+
+### Web Servers in a Job
+
+`retrieve_server_start` and `retrieve_server_stop` run a web server next to the job's own commands and show it on
+the Manage page:
+
+```json
+"WEB_START": "!retrieve_server_start(tensorboard, 'tensorboard --logdir logs --port $DRONA_SERVER_PORT --bind_all')",
+"WEB_STOP": "!retrieve_server_stop(tensorboard)"
+```
+
+Put `[WEB_START]` before the commands in the job script and `[WEB_STOP]` after them. The job then runs
+`drona_start_server`, which picks a free port, passes it as `$DRONA_SERVER_PORT`, starts the command in its own
+process group and records job, node and port in `drona_services/<name>.json` in the job's directory. The server
+must listen on that port, on all interfaces (for example `--bind_all` or `0.0.0.0`), so the node proxy can reach it.
+`name` may contain letters, digits and `_`.
+
+On the Manage page, a `staticText` shows it with the shared retriever and the
+[built-in service template](../frontend/form-components#built-in-template-service-frame):
+
+```json
+{
+  "type": "staticText",
+  "name": "tensorboard_view",
+  "isDynamic": true,
+  "format": "json",
+  "template": "builtin:service-frame",
+  "retriever": "drona_service_status.sh",
+  "retrieverParams": {
+    "NAME": "tensorboard", "TITLE": "TensorBoard", "HEIGHT": "700",
+    "JOB_DIR": "$drona_job_dir", "DRONA_WORKFLOW_ID": "$drona_create_manage_allworkflows"
+  },
+  "refreshInterval": 15,
+  "refreshWhile": "!drona_workflow_status.DONE",
+  "layout": { "preset": "card", "title": "TENSORBOARD" }
+}
+```
+
+`HEIGHT: "0"` shows only the "Open in new tab" link.
 
 ### Empty Arguments
 

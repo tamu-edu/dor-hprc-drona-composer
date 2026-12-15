@@ -18,6 +18,9 @@ const JOBS_TEMPLATE = fs.readFileSync(
 const DOWNLOADS_TEMPLATE = fs.readFileSync(
   path.join(__dirname, '../../../../runtime_support/templates/builtin/downloads.html'), 'utf8');
 
+const SERVICE_TEMPLATE = fs.readFileSync(
+  path.join(__dirname, '../../../../runtime_support/templates/builtin/service-frame.html'), 'utf8');
+
 const textResponse = (text) => ({ ok: true, text: () => Promise.resolve(text), json: () => Promise.resolve({}) });
 
 const renderInForm = (ui) =>
@@ -130,7 +133,82 @@ describe('builtin:downloads template', () => {
   });
 });
 
+describe('builtin:service-frame template and iframes', () => {
+  const ready = { state: 'ready', is_ready: true, title: 'TensorBoard', node: 'c101', job_id: '123',
+    url: '/rnode/c101/6006/', frame: true, height: 600 };
+
+  it('keeps the iframe only when iframes are allowed (the service-frame built-in)', () => {
+    const allowed = renderJsonTemplate(SERVICE_TEMPLATE, ready, { allowIframe: true });
+    expect(allowed).toContain('<iframe');
+    expect(allowed).toContain('src="/rnode/c101/6006/"');
+    expect(allowed).toContain('sandbox=');
+    expect(renderJsonTemplate(SERVICE_TEMPLATE, ready)).not.toContain('<iframe');
+  });
+
+  it('drops an iframe src that is not a same-site path, and never keeps srcdoc', () => {
+    for (const src of ['https://evil.example/', '//evil.example/', 'javascript:alert(1)', '/\\evil.example']) {
+      const html = renderJsonTemplate('<iframe src="{{u}}"></iframe>', { u: src }, { allowIframe: true });
+      expect(html).not.toContain('evil');
+      expect(html).not.toContain('javascript');
+    }
+    const doc = renderJsonTemplate('<iframe src="/rnode/a/1/" srcdoc="<script>x()</script>"></iframe>', {}, { allowIframe: true });
+    expect(doc).not.toContain('srcdoc');
+  });
+
+  it('shows the other states without a frame', () => {
+    expect(renderJsonTemplate(SERVICE_TEMPLATE, { title: 'TB', is_starting: true, node: 'c1' }, { allowIframe: true }))
+      .toContain('TB is starting');
+    expect(renderJsonTemplate(SERVICE_TEMPLATE, { title: 'TB', is_unavailable: true }, { allowIframe: true }))
+      .toContain('TB is not available.');
+  });
+});
+
+describe('data-drona-set buttons', () => {
+  it('sets a form value on click, asks first with data-drona-confirm, and ignores bad names', async () => {
+    const updateValue = jest.fn();
+    global.fetch = jest.fn();
+    const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const { container } = render(
+      <FormValuesContext.Provider value={{ values: [], updateValue, environment: { env: 'Test', src: '/envs' } }}>
+        <StaticText name="t" allowHtml value={'<button id="a" data-drona-set="tbStop" data-drona-value="1">Stop</button>'
+          + '<button id="b" data-drona-set="tbStart"><span id="inner">Start</span></button>'
+          + '<button id="c" data-drona-set="tbReset" data-drona-confirm="Reset?">Reset</button>'
+          + '<button id="d" data-drona-set="bad name">Bad</button>'} />
+      </FormValuesContext.Provider>
+    );
+    await settle();
+    updateValue.mockClear();
+    container.querySelector('#a').click();
+    expect(updateValue).toHaveBeenLastCalledWith('tbStop', '1');
+    container.querySelector('#inner').click();
+    expect(updateValue.mock.calls[1][0]).toBe('tbStart');
+    expect(updateValue.mock.calls[1][1]).toMatch(/^\d+$/);
+    container.querySelector('#c').click();
+    expect(updateValue).toHaveBeenCalledTimes(2);
+    container.querySelector('#c').click();
+    expect(updateValue).toHaveBeenLastCalledWith('tbReset', expect.any(String));
+    container.querySelector('#d').click();
+    expect(updateValue).toHaveBeenCalledTimes(3);
+    expect(confirmSpy).toHaveBeenCalledWith('Reset?');
+  });
+});
+
 describe('StaticText format json', () => {
+  it('allows the iframe for builtin:service-frame but not for other templates', async () => {
+    const data = JSON.stringify({ state: 'ready', is_ready: true, title: 'TB', node: 'c1', job_id: '1',
+      url: '/rnode/c1/6006/', frame: true, height: 300 });
+    global.fetch = jest.fn((url) => Promise.resolve(textResponse(url.includes('read_template') ? SERVICE_TEMPLATE : data)));
+    const one = renderInForm(<StaticText name="s" isDynamic retrieverPath="r.sh" format="json" template="builtin:service-frame" />);
+    await settle();
+    await settle();
+    expect(one.container.querySelector('iframe')).not.toBeNull();
+    _clearTemplateCache();
+    const two = renderInForm(<StaticText name="s2" isDynamic retrieverPath="r.sh" format="json" template="my-frame.html" />);
+    await settle();
+    await settle();
+    expect(two.container.querySelector('iframe')).toBeNull();
+  });
+
   it('sends a built-in template name as DRONA_TEMPLATE', async () => {
     global.fetch = jest.fn((url) =>
       Promise.resolve(textResponse(url.includes('read_template') ? DOWNLOADS_TEMPLATE : '{"files":[]}')));

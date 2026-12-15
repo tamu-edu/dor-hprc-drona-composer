@@ -1,0 +1,57 @@
+#!/bin/bash
+# Usage: drona_start_server NAME COMMAND
+#
+# Starts a web server (TensorBoard, Jupyter, a dashboard, ...) alongside the
+# job's own commands, on the node running the job script. Started in the
+# background from the job script (see retrieve_server_start in
+# drona_runtime_utils/server.py), killed by it once the user's commands finish.
+#
+# - Picks a free port by binding port 0 (the kernel hands out an unused one),
+#   and passes it to COMMAND as $DRONA_SERVER_PORT.
+# - Runs COMMAND with bash -c in its own process group, so stopping this script
+#   stops the server and everything it started, and nothing else.
+# - Records where the server listens in drona_services/NAME.json in the job's
+#   working directory:
+#     {"name": ..., "job_id": ..., "node": ..., "port": ..., "started": <epoch>, "state": "running"|"stopped"}
+#   The Manage form reads it with drona_service_status.sh, so no port or node
+#   has to be guessed or scanned on the login node.
+
+NAME="$1"
+CMD="$2"
+
+if [[ ! "$NAME" =~ ^[A-Za-z0-9_]+$ ]] || [ -z "$CMD" ]; then
+    echo "drona_start_server: usage: drona_start_server NAME COMMAND (NAME: letters, digits, _)" >&2
+    exit 1
+fi
+
+PORT=$(python3 -c 'import socket; s = socket.socket(); s.bind(("", 0)); print(s.getsockname()[1])' 2>/dev/null)
+if [ -z "$PORT" ]; then
+    echo "drona_start_server: could not find a free port on $(hostname -s)" >&2
+    exit 1
+fi
+
+mkdir -p drona_services || exit 1
+RECORD="drona_services/$NAME.json"
+NODE="$(hostname -s)"
+STARTED="$(date +%s)"
+
+write_record() {
+    printf '{"name": "%s", "job_id": "%s", "node": "%s", "port": %s, "started": %s, "state": "%s"}\n' \
+        "$NAME" "${SLURM_JOB_ID:-}" "$NODE" "$PORT" "$STARTED" "$1" > "$RECORD.tmp" && mv -f "$RECORD.tmp" "$RECORD"
+}
+
+export DRONA_SERVER_PORT="$PORT"
+setsid bash -c "$CMD" &
+SERVER_PID=$!
+write_record running
+echo "drona_start_server: $NAME on $NODE port $PORT" >&2
+
+stop_server() {
+    kill -- "-$SERVER_PID" 2>/dev/null
+    write_record stopped
+    exit 0
+}
+trap stop_server TERM INT
+
+wait "$SERVER_PID"
+write_record stopped

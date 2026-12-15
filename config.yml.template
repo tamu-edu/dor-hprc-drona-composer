@@ -6,6 +6,7 @@ development: &common_settings
   dashboard_url: "/pun/dev/[app-name]"
   file_app_url: "/pun/sys/files/fs"
   file_editor_url: "/pun/sys/file-editor/edit"
+  service_url: "/rnode/{node}/{port}/"  # how the browser reaches a web server in a job (builtin:service-frame); "" = not at all
   home_page: "https://hprc.tamu.edu"
   driver_scripts_path: "/var/www/ood/apps/dev/[user-name]/gateway/[app-name]/machine_driver_scripts"
   env_repo_github: "https://github.com/tamu-edu/dor-hprc-drona-environments.git"
@@ -26,6 +27,7 @@ local:
   dashboard_url: "http://localhost:5000"
   file_app_url: ""
   file_editor_url: ""
+  service_url: ""
   home_page: ""
   driver_scripts_path: "./machine_driver_scripts"
   env_repo_github: "https://github.com/tamu-edu/dor-hprc-drona-environments.git"
