@@ -9,6 +9,11 @@
 # HEIGHT (embedded view height in px, default 600; 0 = link only).
 #
 # Output: {"state": not_started|starting|ready|ended|unavailable, "title", "job_id", "node", "port", "height"}
+#
+# FORMAT=state prints one word instead, for a hidden field used in conditions:
+#   here  - the server is starting or running (in the job SCOPE, if SCOPE is given, e.g. $drona_job_scope)
+#   other - it is starting or running in another job than SCOPE
+#   none  - not started, ended or not available
 
 TITLE="${TITLE:-$NAME}"
 HEIGHT="${HEIGHT:-600}"
@@ -16,6 +21,14 @@ HEIGHT="${HEIGHT:-600}"
 
 # One JSON object; values are passed as arguments, so quotes or newlines in them can't break it
 emit() {
+    if [ "${FORMAT:-}" = "state" ]; then
+        case "$1" in
+            starting|ready)
+                if [ -n "${SCOPE:-}" ] && [ "${2%%_*}" != "${SCOPE%%_*}" ]; then echo other; else echo here; fi ;;
+            *) echo none ;;
+        esac
+        return
+    fi
     python3 -c '
 import json, sys
 state, title, job, node, port, height = sys.argv[1:7]

@@ -20,6 +20,21 @@ Without `requires_drona` an environment is treated as compatible. Drona refuses 
 requirement doesn't match, shows it disabled in the Import dialog, and shows a warning when an already
 installed environment is opened.
 
+## 2.4
+
+Added:
+
+- `staticText` with `"format": "json"` and a `template` (Mustache, `.html` files; looked up in the environment, the
+  scheduler's and `runtime_support`'s `templates/`). The output is sanitized. The JOBS panel uses it.
+- Built-in templates `builtin:downloads` (download links checked and built by the server, limited to the run
+  directory) and `builtin:service-frame` (a web server running in a job; the server checks job and node and builds
+  the URL from the `service_url` setting).
+- Buttons with `data-drona-set` / `data-drona-value` / `data-drona-confirm` in `allowHtml` and JSON cards set a form value.
+- `retrieve_server_start(name, command)` / `retrieve_server_stop(name)` (job helper `drona_start_server`, retriever
+  `drona_service_status.sh`). `DRONA_SERVICES_DIR` sets where the server's record is written (default: the job's
+  directory); `drona_service_status.sh` with `FORMAT=state` (and optional `SCOPE`) prints `here`, `other` or `none`.
+- Scheduler function `job_nodes(job_id)`.
+
 ## 2.3
 
 Added:

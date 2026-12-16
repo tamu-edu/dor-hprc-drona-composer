@@ -92,6 +92,28 @@ On the Manage page, a `staticText` shows it with the shared retriever and the
 
 `HEIGHT: "0"` shows only the "Open in new tab" link.
 
+A job that does not run in the workflow's directory, such as one submitted from a Manage run (which works in
+`.drona/runs/<time>/`), sets `DRONA_SERVICES_DIR` to the workflow's directory before `[WEB_START]`, so the record is
+written where the Manage page looks:
+
+```bash
+export DRONA_SERVICES_DIR=/path/to/the/workflow
+```
+
+To show or hide other parts of the page depending on the server, a hidden field can ask the same retriever for one word,
+`here` (starting or running), `other` (running, but in another job than `SCOPE`) or `none`:
+
+```json
+{
+  "type": "hidden", "name": "tb_state", "isDynamic": true, "refreshInterval": "15",
+  "retriever": "drona_service_status.sh",
+  "retrieverParams": { "NAME": "tensorboard", "JOB_DIR": "$drona_job_dir", "FORMAT": "state", "SCOPE": "$drona_job_scope" }
+}
+```
+
+Conditions such as `tb_state.here` or `!tb_state.here` then switch between the server view and a start option.
+Requires Drona environment API 2.4.
+
 ### Empty Arguments
 
 An argument whose `$field` was not part of the submitted form, for example because a `condition` hid it, is passed as an empty string `""`. Such a field looks the same as one the user left empty. Older Drona versions passed `None`, and before that the literal text `"$fieldname"`. A function that must also run on those versions should accept all three, for example `value is None or value == "" or value == "$fieldname"`. This applies only to function arguments: elsewhere in a `map.json` value, an unknown `$field` is left as literal text.

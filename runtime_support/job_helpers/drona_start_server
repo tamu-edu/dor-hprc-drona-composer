@@ -13,7 +13,7 @@
 # - Records where the server listens in drona_services/NAME.json in the job's
 #   working directory:
 #     {"name": ..., "job_id": ..., "node": ..., "port": ..., "started": <epoch>, "state": "running"|"stopped"}
-#   The Manage form reads it with drona_service_status.sh, so no port or node
+#   (in DRONA_SERVICES_DIR if set). The Manage form reads it with drona_service_status.sh, so no port or node
 #   has to be guessed or scanned on the login node.
 
 NAME="$1"
@@ -30,8 +30,12 @@ if [ -z "$PORT" ]; then
     exit 1
 fi
 
-mkdir -p drona_services || exit 1
-RECORD="drona_services/$NAME.json"
+# The record goes to drona_services/ in DRONA_SERVICES_DIR (default: the current directory, the job's
+# working directory). A job submitted from a Manage run works in .drona/runs/<time>/ and sets it to the
+# workflow's directory, where the Manage page looks.
+SERVICES="${DRONA_SERVICES_DIR:-.}/drona_services"
+mkdir -p "$SERVICES" || exit 1
+RECORD="$SERVICES/$NAME.json"
 NODE="$(hostname -s)"
 STARTED="$(date +%s)"
 
