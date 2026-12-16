@@ -327,7 +327,9 @@ def read_file_content_route():
 
 def register_file_routes(blueprint):
     """Register all file-related routes to the blueprint"""
+    from . import downloads  # here, not at the top: tests load this file without the views package
     blueprint.route('/download_file', methods=['POST'])(download_file_route)
+    blueprint.route('/download', methods=['GET'])(handle_api_error(downloads.download_route))
     blueprint.route('/modules', methods=['GET'])(get_modules_route)
     blueprint.route('/modules/toolchains', methods=['GET'])(get_module_toolchains_route)
     blueprint.route('/subdirectories', methods=['GET'])(get_subdirectories_route)

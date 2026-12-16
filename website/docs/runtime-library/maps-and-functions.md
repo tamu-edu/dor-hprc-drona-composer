@@ -47,10 +47,72 @@ The functions behind these entries live in `runtime_support/drona_runtime_utils/
 | `retrieve_cpu_monitor_start/stop(...)` | The lines that start and stop the CPU monitor, and the monitor itself as a hidden file of the workflow |
 | `retrieve_gpu_monitor_start_nvml(...)`, `retrieve_gpu_monitor_stop(...)` | The same for the NVIDIA GPU monitor |
 | `retrieve_pvc_monitor_start(...)`, `retrieve_pvc_monitor_stop(...)` | The same for the Intel PVC monitor; nothing when the accelerator is not `pvc` |
+| `retrieve_server_start(name, command)`, `retrieve_server_stop(name)` | The lines that start a web server (TensorBoard, Jupyter, ...) next to the job's commands and stop it afterwards; see [Web Servers in a Job](#web-servers-in-a-job) |
 
 An environment's own `utils.py` is searched first, so a local function with the same name takes over. Give your own functions distinct names.
 
 The functions that add messages, files and mappings, such as `drona_add_warning` and `drona_add_additional_file`, are part of Drona itself rather than the library; see [Utility Functions](../environments/utils).
+
+### Web Servers in a Job
+
+`retrieve_server_start` and `retrieve_server_stop` run a web server next to the job's own commands and show it on
+the Manage page:
+
+```json
+"WEB_START": "!retrieve_server_start(tensorboard, 'tensorboard --logdir logs --port $DRONA_SERVER_PORT --bind_all')",
+"WEB_STOP": "!retrieve_server_stop(tensorboard)"
+```
+
+Put `[WEB_START]` before the commands in the job script and `[WEB_STOP]` after them. The job then runs
+`drona_start_server`, which picks a free port, passes it as `$DRONA_SERVER_PORT`, starts the command in its own
+process group and records job, node and port in `drona_services/<name>.json` in the job's directory. The server
+must listen on that port, on all interfaces (for example `--bind_all` or `0.0.0.0`), so the node proxy can reach it.
+`name` may contain letters, digits and `_`.
+
+On the Manage page, a `staticText` shows it with the shared retriever and the
+[built-in service template](../frontend/form-components#built-in-template-service-frame):
+
+```json
+{
+  "type": "staticText",
+  "name": "tensorboard_view",
+  "isDynamic": true,
+  "format": "json",
+  "template": "builtin:service-frame",
+  "retriever": "drona_service_status.sh",
+  "retrieverParams": {
+    "NAME": "tensorboard", "TITLE": "TensorBoard", "HEIGHT": "700",
+    "JOB_DIR": "$drona_job_dir", "DRONA_WORKFLOW_ID": "$drona_create_manage_allworkflows"
+  },
+  "refreshInterval": 15,
+  "refreshWhile": "!drona_workflow_status.DONE",
+  "layout": { "preset": "card", "title": "TENSORBOARD" }
+}
+```
+
+`HEIGHT: "0"` shows only the "Open in new tab" link.
+
+A job that does not run in the workflow's directory, such as one submitted from a Manage run (which works in
+`.drona/runs/<time>/`), sets `DRONA_SERVICES_DIR` to the workflow's directory before `[WEB_START]`, so the record is
+written where the Manage page looks:
+
+```bash
+export DRONA_SERVICES_DIR=/path/to/the/workflow
+```
+
+To show or hide other parts of the page depending on the server, a hidden field can ask the same retriever for one word,
+`here` (starting or running), `other` (running, but in another job than `SCOPE`) or `none`:
+
+```json
+{
+  "type": "hidden", "name": "tb_state", "isDynamic": true, "refreshInterval": "15",
+  "retriever": "drona_service_status.sh",
+  "retrieverParams": { "NAME": "tensorboard", "JOB_DIR": "$drona_job_dir", "FORMAT": "state", "SCOPE": "$drona_job_scope" }
+}
+```
+
+Conditions such as `tb_state.here` or `!tb_state.here` then switch between the server view and a start option.
+Requires Drona environment API 2.4.
 
 ### Empty Arguments
 

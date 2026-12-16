@@ -45,3 +45,45 @@ def find_retriever(name):
             return path
     return None
 
+
+
+# Templates for JSON staticText ("format": "json"). Only these extensions are served.
+TEMPLATE_EXTENSIONS = (".html",)
+BUILTIN_TEMPLATE_PREFIX = "builtin:"
+
+
+def template_dirs():
+    return [
+        os.path.join(scheduler_dir(), "templates"),
+        os.path.join(RUNTIME_DIR, "templates"),
+    ]
+
+
+def _inside(base, name):
+    """base/name if it is an existing template file inside base (symlinks resolved), else None."""
+    base = os.path.realpath(base)
+    path = os.path.realpath(os.path.join(base, name))
+    if path.startswith(base + os.sep) and path.endswith(TEMPLATE_EXTENSIONS) and os.path.isfile(path):
+        return path
+    return None
+
+
+def find_template(name, env_dir=None):
+    """Full path of a staticText template, or None.
+
+    "builtin:<name>"  -> runtime_support/templates/builtin/<name>.html
+    relative path     -> the environment's directory, then schedulers/<scheduler>/templates/, then templates/
+    The file must end in .html and stay inside the directory it was found in.
+    """
+    if not name or os.path.isabs(name):
+        return None
+    if name.startswith(BUILTIN_TEMPLATE_PREFIX):
+        builtin = name[len(BUILTIN_TEMPLATE_PREFIX):]
+        if not re.fullmatch(r"[\w-]+", builtin):
+            return None
+        return _inside(os.path.join(RUNTIME_DIR, "templates", "builtin"), builtin + ".html")
+    for base in ([env_dir] if env_dir else []) + template_dirs():
+        path = _inside(base, name)
+        if path:
+            return path
+    return None

@@ -4,5 +4,6 @@
 # Add one module per topic and re-export it here.
 from .cancel import *
 from .monitoring import *
+from .server import *
 from .slurm import *
 from .workflow import *

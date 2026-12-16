@@ -1,6 +1,7 @@
 {
   "_comment": [
-    "One JOBS card: every job as one compact row (VIEW=lines) and Cancel (inline) inside it."
+    "One JOBS card: every job as one compact row (VIEW=lines) and Cancel (inline) inside it.",
+    "The rows are JSON from drona_slurm_jobs_json.sh rendered with slurm-jobs-json-template.html."
   ],
   "drona_slurmPanel": {
     "type": "container",
@@ -17,7 +18,8 @@
         "useLabel": false,
         "name": "drona_slurm_jobs_panel",
         "isDynamic": true,
-        "allowHtml": true,
+        "format": "json",
+        "template": "slurm-jobs-json-template.html",
         "showRefreshButton": true,
         "refreshInterval": "60",
         "refreshWhile": "!drona_workflow_status.DONE",
@@ -25,7 +27,7 @@
           "JOBS": "$drona_info_jobs",
           "VIEW": "lines"
         },
-        "retriever": "drona_slurm_jobs.sh"
+        "retriever": "drona_slurm_jobs_json.sh"
       },
       "drona_cancel_jobs": {
         "type": "dynamicCheckboxGroup",

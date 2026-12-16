@@ -116,7 +116,9 @@ def main():
 
     try:
         types = slurm_gpu_types({x.strip() for x in args.exclude_partitions.split(",") if x.strip()})
-    except (OSError, subprocess.CalledProcessError) as e:
+    except subprocess.CalledProcessError as e:
+        sys.exit("sinfo failed (exit {}): {}".format(e.returncode, (e.stderr or "").strip() or "no error output"))
+    except OSError as e:
         sys.exit("sinfo failed: {}".format(e))
     for name in filter(None, (x.strip().lower() for x in args.exclude.split(","))):
         types.pop(name, None)

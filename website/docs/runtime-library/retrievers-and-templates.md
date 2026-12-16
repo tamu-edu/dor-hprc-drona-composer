@@ -43,9 +43,11 @@ The **Returns** column says what kind of element can use it: a *value* for a `hi
 | `drona_info_slurmstatus.sh` | value | Status of the selected job: `PENDING`, `RUNNING` or `DONE` |
 | `drona_info_workflow_status.sh` | value | Status of the whole workflow, over all its jobs: `PENDING`, `RUNNING` or `DONE` |
 | `drona_info_workflow_result.sh` | value | How a finished workflow ended, from one `sacct` call: `FAILED` (a job failed, timed out, ran out of memory or lost its node), else `CANCELLED`, else `COMPLETED`; `UNKNOWN` without accounting records |
+| `drona_service_status.sh` | JSON | State of a web server started with `retrieve_server_start` (`NAME`, `JOB_DIR`, optional `TITLE`, `HEIGHT`), for `builtin:service-frame` |
 | `drona_cancelable_jobs.sh` | options | The workflow's jobs that can still be cancelled |
 | `drona_select_nodes.sh` | options | The nodes of a job |
-| `drona_slurm_jobs.sh` | HTML | Job cards with ID, name, run time progress and state; `VIEW=lines` shows every job as one compact row |
+| `drona_slurm_jobs_json.sh` | JSON | The same job rows as JSON, shown with `slurm-jobs-json-template.html`; used by the JOBS card (`drona_slurm_jobs_panel.json`) |
+| `drona_slurm_jobs.sh` | HTML | Job cards (HTML version, used by WorkflowHistory) with ID, name, run time progress and state; `VIEW=lines` shows every job as one compact row |
 | `drona_slurm_jobs_table.sh` | HTML | A table of the workflow's jobs with state, elapsed time and nodes |
 | `drona_slurm_pending.sh` | HTML | Why a pending job waits, its estimated start and queue position; nothing for a job that is not pending |
 | `drona_slurm_outcome.sh` | HTML | How a finished job ended: exit code, failed steps, first error line from its log. Fetch it once, without `refreshInterval` |
@@ -97,6 +99,27 @@ Several cards can be on one page at once, so templates follow a few rules:
 | `inline` | `templates/workdir-inline-template.html` | the card sits in a container that already shows the label |
 
 An `HTML_TEMPLATE` parameter overrides either. The two [workflow directory parts](./form-parts.md#workflow-directory) set these for you.
+
+## JSON Templates
+
+A [`staticText` with `"format": "json"`](../frontend/form-components#json-content-and-templates) gets JSON from its
+retriever and renders it with a Mustache template in the browser. A template name is looked up in this order:
+
+1. the environment's directory;
+2. `runtime_support/schedulers/<scheduler>/templates/` (for example `slurm-jobs-json-template.html`);
+3. `runtime_support/templates/`;
+4. `builtin:<name>` goes straight to `runtime_support/templates/builtin/<name>.html`.
+
+Only `.html` files are served, and only from inside these directories. Because the environment's directory comes
+first, an environment can replace a runtime template with its own file of the same name.
+
+Name a template after its retriever, as for HTML templates: `slurm-jobs-json-template.html` for
+`drona_slurm_jobs_json.sh`. Scope CSS under the template's own container, as below.
+
+| Built-in | Data | Shows |
+|---|---|---|
+| `builtin:downloads` | `files` (path, label, note, ready), `folder`, `empty`, `footnote` | Download links with size and date, "not yet" for missing files, a file browser link for the folder. Needs `DRONA_WORKFLOW_ID` in `retrieverParams` |
+| `builtin:service-frame` | `state`, `title`, `job_id`, `node`, `port`, `height`, `note` | A web server running in the job, embedded with an "Open in new tab" link; the server checks job and node and builds the URL (`service_url`). The only template that may contain an iframe. Needs `DRONA_WORKFLOW_ID` |
 
 ## Gotchas
 

@@ -1137,6 +1137,8 @@ Displays static or dynamically fetched text content. Can show plain text or HTML
 - `showRefreshButton=false` (boolean, optional) - Whether to show a manual refresh button for dynamic content
 - `refreshInterval` (number, optional) - Auto-refresh interval in seconds. Paused while the browser tab is hidden; a poll is skipped if the previous one is still running. A failed poll keeps the previous content with an inline "Refresh failed" note, and only raises the global error after several failures in a row.
 - `refreshWhile` (string, optional) - Condition (same syntax as `condition`); auto-refresh only runs while it is true, with one final refresh when it turns false, e.g. "!drona_status.DONE"
+- `format` (string, optional) - `"json"`: the retriever prints JSON and `template` turns it into HTML. See [JSON content and templates](#json-content-and-templates). Without it the retriever's text or HTML is shown as before
+- `template` (string, optional) - With `format: "json"`: a Mustache template, inline or the name of an `.html` file, or `builtin:<name>`
 - `isHeading=false` (boolean, optional) - Whether to style the text as a heading with larger, bold font
 - `layout` (string | Object | Array, optional) - Optional frame: `"card"` (rounded card with a title pill and green dot) or `"boxed"`, e.g. `{ "preset": "card", "title": "Job Efficiency" }`; a CSS object applies to the content area. The title may reference form fields as `$fieldName`, e.g. `"Resource Usage · Job $jobs"`. See [Choice element styling](#choice-element-styling). Unset renders no frame
 - `setError` (function, optional) - Function to handle errors during content fetching
@@ -1181,6 +1183,116 @@ Displays static or dynamically fetched text content. Can show plain text or HTML
 "refreshInterval": 30
 }
 ```
+
+### JSON content and templates
+
+With `"format": "json"` the retriever prints only data and a template turns it into HTML in the browser:
+
+```json
+{
+  "type": "staticText",
+  "name": "run_state",
+  "isDynamic": true,
+  "format": "json",
+  "template": "<b>{{state}}</b> · step {{step}} of {{total}}",
+  "retriever": "retrievers/run_state.sh",
+  "refreshInterval": 30
+}
+```
+
+```bash
+#!/bin/bash
+jq -n --arg state "$STATE" --argjson step "$STEP" --argjson total "$TOTAL" \
+  '{state: $state, step: $step, total: $total}'
+```
+
+- **Template:** inline (any text with `<` or `{{`) for a small card, or the name of an `.html` file. Drona looks for
+  the file in the environment's directory, then in the [runtime_support templates](../runtime-library/retrievers-and-templates#json-templates).
+  `builtin:<name>` picks a built-in template. The file is fetched once; each poll then sends only the JSON.
+- **Mustache syntax:** `{{name}}` shows a value, `{{#list}}…{{/list}}` repeats for each item of a list (or shows
+  the block when a value is true), `{{^list}}…{{/list}}` shows it when the list is empty or the value is false.
+  Inside a list, `{{name}}` refers to the item's own fields.
+- **Values are always HTML-escaped**, so a job name or log line can't inject markup. `{{{name}}}`, `{{& name}}`,
+  partials (`{{> name}}`) and delimiter changes are refused. The rendered HTML is also cleaned with DOMPurify: no
+  scripts, `on…=` attributes, iframes or `javascript:` links. Links keep `target` and get `rel="noopener noreferrer"`.
+- **Put the logic in the retriever.** Mustache has no `if x > 90`: compute a flag such as `"near_limit": true` in
+  the script and use `{{#near_limit}}…{{/near_limit}}` in the template. Use classes rather than values inside `style`.
+- **Same JSON, no redraw:** when a poll returns the same JSON as the last one, the card is left alone (no flicker,
+  opened `<details>` stay open).
+- **Errors:** output that isn't JSON, or a template that can't be found, shows "Unable to show this content"; hover
+  it for the reason.
+- A static `value` may be JSON text too.
+- Python: `print(json.dumps({...}))`. Bash: `jq -n` (as above), so quotes and newlines are escaped correctly.
+
+#### Built-in template: downloads
+
+`"template": "builtin:downloads"` shows download links for files in the workflow's directory. The retriever lists
+the files; Drona checks them on the server and adds size, date and links:
+
+```json
+{
+  "type": "staticText",
+  "name": "downloads",
+  "isDynamic": true,
+  "format": "json",
+  "template": "builtin:downloads",
+  "retriever": "retrievers/downloads.py",
+  "retrieverParams": { "DRONA_WORKFLOW_ID": "$drona_create_manage_allworkflows", "LOCATION": "$drona_job_dir" },
+  "layout": { "preset": "card", "title": "DOWNLOAD RESULTS" }
+}
+```
+
+```python
+print(json.dumps({
+    "files": [{"path": "results.zip", "label": "results.zip", "note": "best model of every prediction", "ready": done},
+              {"path": "results.csv", "note": "the table"}],
+    "folder": {"path": "output", "note": "all files, one folder per prediction"},
+    "empty": "Nothing to download yet.",
+    "footnote": "results.zip is made when the job ends."
+}))
+```
+
+- `path`: relative to the workflow's directory, or absolute inside it. Files outside it (also through a symlink) are
+  never shown or served.
+- A file that doesn't exist yet, or has `"ready": false`, is shown greyed out with "not yet".
+- `label` defaults to the file name; `note`, `empty` and `footnote` are optional.
+- `folder` links to the file browser set by `file_app_url` in `config.yml`. Without it there is no folder link.
+- `DRONA_WORKFLOW_ID` is required: the server takes the workflow's directory from the workflow database, not from
+  the retriever.
+- The links go to Drona's own `GET /download` route, so the environment does not depend on Open OnDemand.
+
+#### Built-in template: service-frame
+
+`"template": "builtin:service-frame"` shows a web server that runs in the job (TensorBoard, Jupyter, a dashboard):
+"not started yet", "starting", **Running** with an "Open in new tab" link and the page embedded below it, "ended", or
+"not available". It is used with the shared `drona_service_status.sh` retriever; see
+[Web Servers in a Job](../runtime-library/maps-and-functions#web-servers-in-a-job) for a complete example.
+
+The retriever prints `state`, `title`, `job_id`, `node`, `port`, `height` and an optional `note`, but no URL.
+Environments are not trusted, so the server checks that the job belongs to the workflow (`DRONA_WORKFLOW_ID`) and runs
+on that node, and builds the URL itself from `service_url` in `config.yml` (default `/rnode/{node}/{port}/`, the
+Open OnDemand node proxy; empty: not shown). Anything that fails a check is shown as "not available".
+
+This is the only template whose output may contain an iframe, and only with a path on the same site as its source.
+Iframes are removed from every other card.
+
+#### Buttons that set a form value
+
+A button in a card's HTML (any `staticText` with `allowHtml` or `format: "json"`) can set a form field without
+inline `onclick`:
+
+```html
+<button class="btn btn-sm btn-outline-danger" data-drona-set="tb_stop" data-drona-value="1"
+        data-drona-confirm="Stop TensorBoard?">Stop</button>
+```
+
+- `data-drona-set`: the field to set (letters, digits, `_`, `.`, `-`); usually a `hidden` field that a retriever or
+  `condition` uses.
+- `data-drona-value`: the value. Without it the value is the current time, so every click is a change (for a
+  "Refresh" or "Restart" trigger).
+- `data-drona-confirm`: optional question; nothing is set when the user cancels.
+
+The button only sets the value; what happens then is up to the form.
 
 *Source: `src/schemaRendering/schemaElements/StaticText.js`*
 

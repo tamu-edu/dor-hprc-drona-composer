@@ -29,6 +29,7 @@ file in an environment can't shadow them. `drona_scheduler.current()` returns th
 | `NAME` | — | the directory name |
 | `JOB_ID_ENV` | job helpers (documentation) | environment variable with the job id inside a job (`SLURM_JOB_ID`) |
 | `job_states(ids)` | `builtin:db_job_options` (state/detail on the job picker) | `{id: {"state": "RUNNING", "elapsed": "1:02:03", "nodes": "2"}}` for the jobs the scheduler knows; failures give fewer entries, never an exception. `state` upper case. |
+| `job_nodes(job_id)` | `views/services.py` (`builtin:service-frame`) | host names of a running job, `[]` if unknown or on any failure |
 | `parse_submit_output(text)` | `views/job_routes.py` | job id from the submit command's output, or `None` |
 | `is_job_id(value)` | `drona_runtime_utils/cancel.py` | True only for ids that are safe to put on a shell command line |
 | `base_job_id(job_id)` | `cancel.py` | the parent job of an array task (`123_4` → `123`) |

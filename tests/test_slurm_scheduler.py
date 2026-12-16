@@ -28,6 +28,16 @@ class SlurmSchedulerTest(unittest.TestCase):
             self.assertEqual(slurm.job_states(["111"]), {})
         self.assertEqual(slurm.job_states([]), {})
 
+    def test_job_nodes(self):
+        def run(cmd, **kw):
+            out = {"squeue": "c[101-102]\n", "scontrol": "c101\nc102\n"}[cmd[0]]
+            return mock.Mock(stdout=out)
+        with mock.patch.object(slurm.subprocess, "run", side_effect=run):
+            self.assertEqual(slurm.job_nodes("123"), ["c101", "c102"])
+        self.assertEqual(slurm.job_nodes("1; rm"), [])
+        with mock.patch.object(slurm.subprocess, "run", side_effect=OSError):
+            self.assertEqual(slurm.job_nodes("123"), [])
+
     def test_parse_submit_output(self):
         self.assertEqual(slurm.parse_submit_output("Submitted batch job 12345\n"), "12345")
         self.assertIsNone(slurm.parse_submit_output("sbatch: error: invalid partition"))
