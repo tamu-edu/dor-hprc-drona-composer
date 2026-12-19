@@ -20,6 +20,13 @@ Without `requires_drona` an environment is treated as compatible. Drona refuses 
 requirement doesn't match, shows it disabled in the Import dialog, and shows a warning when an already
 installed environment is opened.
 
+## 2.5
+
+Added:
+
+- `builtin:monitor_data`: the samples of the CPU or accelerator monitor of a job, for charts, without starting a script.
+  The shared CPU and GPU charts use it. `drona_cpu_chart_data.sh` and `drona_gpu_chart_data.sh` still work.
+
 ## 2.4
 
 Added:

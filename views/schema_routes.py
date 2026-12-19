@@ -13,7 +13,8 @@ from . import guard
 from .utils import get_envs_dir, get_runtime_dir
 from .env_api import check_compatible, read_env_requirement
 from .logger import Logger
-from runtime_support.db_access.builtin_retrievers import BUILTIN_REGISTRY, BuiltinRetrieverError
+from runtime_support.db_access.builtin_retrievers import (
+    BUILTIN_REGISTRY, BuiltinRetrieverError, BuiltinRetrieverTimeout)
 from runtime_support import drona_runtime_paths
 from . import downloads, services
 
@@ -217,6 +218,9 @@ def execute_builtin(retriever_path, params):
         _log_retriever_failure('builtin_invalid_params', retriever_path,
                                time.monotonic() - start, params, str(e))
         raise APIError(str(e), status_code=400, details={'builtin': name, 'params': params})
+    except BuiltinRetrieverTimeout as e:
+        _log_retriever_failure('timeout', retriever_path, time.monotonic() - start, params, str(e))
+        raise APIError(f"Stopped because {e}", status_code=504, details={'builtin': name})
 
 def _make_schema_loader(env_dir):
     """

@@ -8,6 +8,9 @@ import unittest
 
 RUNTIME = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "runtime_support")
 HELPERS = os.path.join(RUNTIME, "job_helpers")
+sys.path.insert(0, RUNTIME)
+
+from db_access.builtin_retrievers import monitor_data  # noqa: E402
 
 # Run ID the chart asks for -> environment of the monitor
 RUNS = {
@@ -69,12 +72,18 @@ class MonitorFilesTest(unittest.TestCase):
         return subprocess.check_output(["bash", os.path.join(RUNTIME, "retrievers", script)], universal_newlines=True,
                                        env=self.env(JOB_DIR=self.dir, RUN_ID=run_id, NODE=node, **params)).strip()
 
+    def samples(self, script, kind, run_id, node="n1", **params):
+        """The script's samples; builtin:monitor_data must give the same."""
+        rows = json.loads(self.chart(script, run_id, node=node, **params))
+        self.assertEqual(monitor_data(dict(params, KIND=kind, JOB_DIR=self.dir, RUN_ID=run_id, NODE=node)), rows)
+        return rows
+
     def cards(self, run_id, **kw):
-        rows = json.loads(self.chart("drona_gpu_chart_data.sh", run_id, **kw))
+        rows = self.samples("drona_gpu_chart_data.sh", "accelerator", run_id, **kw)
         return [{k: v for k, v in r.items() if k != "timestamp"} for r in rows]
 
     def cpu(self, run_id, **kw):
-        return [r["cpu"] for r in json.loads(self.chart("drona_cpu_chart_data.sh", run_id, **kw))]
+        return [r["cpu"] for r in self.samples("drona_cpu_chart_data.sh", "cpu", run_id, **kw)]
 
     def test_pvc_monitor_and_chart(self):
         self.turn_on("drona_start_pvc_monitor")

@@ -24,8 +24,9 @@
       "dot": false
     },
     "condition": "!drona_info_jobs. && drona_cpu_monitor_active.ACTIVE",
-    "retriever": "drona_cpu_chart_data.sh",
+    "retriever": "builtin:monitor_data",
     "retrieverParams": {
+      "KIND": "cpu",
       "JOB_DIR": "$drona_job_dir",
       "RUN_ID": "$drona_job_scope",
       "NODE": "$drona_node_scope",

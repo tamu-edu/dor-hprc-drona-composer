@@ -167,9 +167,9 @@ EOF
 
 ## Declarative Built-ins
 
-For a retriever that's *only* a fixed-shape lookup or option list against the [workflow history database](./database) - no scripting, no other logic - point `retriever` at `builtin:<name>` instead of a script path. It runs in-process on the server: no subprocess is spawned, so it's cheaper than even the fastest script, but it can only do exactly what the built-in supports (bounded, validated parameters - no arbitrary code).
+For a retriever that's *only* a fixed-shape lookup or option list against the [workflow history database](./database), or the samples of a Drona monitor - no scripting, no other logic - point `retriever` at `builtin:<name>` instead of a script path. It runs in-process on the server: no subprocess is spawned, so it's cheaper than even the fastest script, but it can only do exactly what the built-in supports (bounded, validated parameters - no arbitrary code).
 
-Currently available: [`db_lookup`](#builtindb_lookup) (one value or a list of one value), [`db_options`](#builtindb_options) (a list of `{value, label}` options) and [`db_job_options`](#builtindb_job_options) (one option per job of a workflow).
+Currently available: [`db_lookup`](#builtindb_lookup) (one value or a list of one value), [`db_options`](#builtindb_options) (a list of `{value, label}` options), [`db_job_options`](#builtindb_job_options) (one option per job of a workflow) and [`monitor_data`](#builtinmonitor_data) (CPU or GPU samples for a chart).
 
 ### `builtin:db_lookup`
 
@@ -293,6 +293,20 @@ One option per Slurm job of a workflow, in the order they were submitted, for a 
 | `state` | no | `"true"` adds each job's state, number of nodes and elapsed time, looked up through the scheduler. `autoSelect: "active"` on a [`dynamicRadioGroup`](../frontend/form-components#dynamicradiogroup) needs it |
 
 The shared [job picker](../runtime-library/form-parts.md#showing-and-acting-on-the-workflow) uses this built-in.
+
+### `builtin:monitor_data`
+
+The samples that a CPU or GPU monitor wrote for one job on one node, oldest first, for a [`chart`](./live-charts). It reads only the [monitoring files](./live-charts#monitoring-files) in `JOB_DIR`. Without data (yet) it gives `[]`.
+
+| Param | Required | Description |
+|-------|----------|--------------|
+| `KIND` | yes | `cpu` or `accelerator` (GPU and PVC) |
+| `JOB_DIR` | yes | the workflow directory, `$drona_job_dir` |
+| `RUN_ID` | yes | the job, `$drona_job_scope` |
+| `NODE` | yes | the node, `$drona_node_scope` |
+| `MAX_POINTS` | no | the last N samples (default 120), `0` for all |
+
+The shared CPU and GPU charts use this built-in. It needs environment API 2.5.
 
 ## Shared Retrievers
 

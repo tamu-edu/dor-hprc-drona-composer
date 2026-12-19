@@ -115,8 +115,14 @@ adds that, and is **off by default** — charts without it behave exactly as des
 {
   "type": "chart",
   "name": "cpu_chart",
-  "retriever": "drona_cpu_chart_data.sh",
-  "retrieverParams": { "JOB_DIR": "$drona_job_dir", "MAX_POINTS": 120 },
+  "retriever": "builtin:monitor_data",
+  "retrieverParams": {
+    "KIND": "cpu",
+    "JOB_DIR": "$drona_job_dir",
+    "RUN_ID": "$drona_job_scope",
+    "NODE": "$drona_node_scope",
+    "MAX_POINTS": 120
+  },
   "refreshInterval": 10,
   "refreshWhile": "!drona_status.DONE",
   "maxDataPoints": 120,
@@ -150,7 +156,7 @@ away. The full data stays in the browser, and downsampling is redone for the vis
 range, so zooming in reveals progressively finer detail until every row is drawn.
 
 **Retriever support.** The retriever must be able to return everything when asked.
-The built-in `drona_cpu_chart_data.sh` and `drona_gpu_chart_data.sh` treat
+[`builtin:monitor_data`](./retriever-scripts#builtinmonitor_data) treats
 `MAX_POINTS=0` as "all samples". Without `zoomRetrieverParams`, zoom still works but only
 over what the retriever already returns (typically the tail). The full response is one
 JSON document: roughly 1–2 MB for a 48-hour job sampled every 10 s.
