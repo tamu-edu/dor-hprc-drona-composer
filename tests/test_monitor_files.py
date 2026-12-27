@@ -10,7 +10,7 @@ RUNTIME = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 HELPERS = os.path.join(RUNTIME, "job_helpers")
 sys.path.insert(0, RUNTIME)
 
-from db_access.builtin_retrievers import monitor_data  # noqa: E402
+from db_access.builtin_retrievers import cpu_over, monitor_data  # noqa: E402, cpu_over
 
 # Run ID the chart asks for -> environment of the monitor
 RUNS = {
@@ -85,6 +85,20 @@ class MonitorFilesTest(unittest.TestCase):
     def cpu(self, run_id, **kw):
         return [r["cpu"] for r in self.samples("drona_cpu_chart_data.sh", "cpu", run_id, **kw)]
 
+    def over(self, run_id):
+        """The script's answer; builtin:cpu_over must give the same."""
+        answer = self.chart("drona_cpu_chart_over.sh", run_id)
+        self.assertEqual(cpu_over(dict(JOB_DIR=self.dir, RUN_ID=run_id, NODE="n1")), answer)
+        return answer
+
+    def test_cpu_over_reads_every_sample(self):
+        for values, answer in (("105", "OK"), ("105.1", "OVER"), ("250 " + "1 " * 500, "OVER"), ("1 " * 500, "OK")):
+            self.write("cpu_77_n1.jsonl", "".join('{"timestamp":1,"cpu": %s,"cores_used":300}\n' % v for v in values.split()))
+            self.assertEqual(self.over("77"), answer, values[:12])
+        self.write("cpu_88_1_n1.jsonl", '{"timestamp":1,"cpu":1}\n')
+        self.write("cpu_88_2_n1.jsonl", '{"timestamp":1,"cpu":110}\nnoise\n{"timestamp":2,"cp')
+        self.assertEqual((self.over("88"), self.over("88_1")), ("OVER", "OK"))
+
     def test_pvc_monitor_and_chart(self):
         self.turn_on("drona_start_pvc_monitor")
         for run_id, env in RUNS.items():
@@ -107,7 +121,7 @@ class MonitorFilesTest(unittest.TestCase):
             path = self.monitor(["bash", "-c", name + 'echo "$LOG"'], env).strip()
             self.write(os.path.basename(path), '{"timestamp":1,"cpu":%d}\n' % (100 + 10 * i))
             self.assertEqual(self.cpu(run_id), [100 + 10 * i])
-            self.assertEqual(self.chart("drona_cpu_chart_over.sh", run_id), "OVER" if i else "OK")
+            self.assertEqual(self.over(run_id), "OVER" if i else "OK")
             self.assertEqual(self.chart("drona_cpu_chart_active.sh", run_id), "ACTIVE")
         self.assertEqual(self.chart("drona_cpu_chart_active.sh", "7"), "OFF")
 
@@ -146,7 +160,7 @@ class MonitorFilesTest(unittest.TestCase):
 
     def test_no_files(self):
         self.assertEqual((self.cards("77"), self.cpu("77")), ([], []))
-        self.assertEqual(self.chart("drona_cpu_chart_over.sh", "77"), "OK")
+        self.assertEqual(self.over("77"), "OK")
 
 
 if __name__ == "__main__":

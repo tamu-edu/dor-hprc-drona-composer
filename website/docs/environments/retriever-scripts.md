@@ -165,11 +165,26 @@ cat << EOF
 EOF
 ```
 
+## Sharing a Slow Command
+
+When several elements need the output of the same command (a scheduler query, for example), let them share it instead of running it once per element:
+
+```bash
+source "$DRONA_RUNTIME_DIR/retrievers/drona_cache.sh"
+rows=$(drona_cached 10 squeue -h -u "$USER" -o "%i|%T") || exit 1
+```
+
+`drona_cached <seconds> <command> [arguments]` runs the command, or returns its output from at most that many seconds ago. Retrievers that ask at the same moment wait for one run. The output is kept per user, also across browser tabs.
+
+- Choose a time well below the `refreshInterval`, so every refresh still gets new data.
+- The command must depend only on its arguments. To use a form value, pass it as an argument.
+- A command that fails is not kept; its exit code is passed on.
+
 ## Declarative Built-ins
 
 For a retriever that's *only* a fixed-shape lookup or option list against the [workflow history database](./database), or the samples of a Drona monitor - no scripting, no other logic - point `retriever` at `builtin:<name>` instead of a script path. It runs in-process on the server: no subprocess is spawned, so it's cheaper than even the fastest script, but it can only do exactly what the built-in supports (bounded, validated parameters - no arbitrary code).
 
-Currently available: [`db_lookup`](#builtindb_lookup) (one value or a list of one value), [`db_options`](#builtindb_options) (a list of `{value, label}` options), [`db_job_options`](#builtindb_job_options) (one option per job of a workflow) and [`monitor_data`](#builtinmonitor_data) (CPU or GPU samples for a chart).
+Currently available: [`db_lookup`](#builtindb_lookup) (one value or a list of one value), [`db_options`](#builtindb_options) (a list of `{value, label}` options), [`db_job_options`](#builtindb_job_options) (one option per job of a workflow), [`monitor_data`](#builtinmonitor_data) (CPU or GPU samples for a chart) and [`cpu_over`](#builtincpu_over) (whether a job used more CPU than it was allocated).
 
 ### `builtin:db_lookup`
 
@@ -307,6 +322,10 @@ The samples that a CPU or GPU monitor wrote for one job on one node, oldest firs
 | `MAX_POINTS` | no | the last N samples (default 120), `0` for all |
 
 The shared CPU and GPU charts use this built-in. It needs environment API 2.5.
+
+### `builtin:cpu_over`
+
+`OVER` when a sample of the CPU monitor is above 105 % of the job's CPUs on that node, else `OK`, for a [`hidden`](../frontend/form-components#hidden) element. The params are `JOB_DIR`, `RUN_ID` and `NODE`, as for `monitor_data`. It needs environment API 2.5.
 
 ## Shared Retrievers
 

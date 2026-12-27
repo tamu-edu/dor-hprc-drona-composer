@@ -17,6 +17,7 @@ Currently implemented:
   db_job_options - {value, label} options, one per Slurm job of a workflow
                (runtime_meta.jobinfo), for dynamicSelect / dynamicRadioGroup.
   monitor_data - samples of the CPU or accelerator monitor of a job, for charts.
+  cpu_over   - whether a job used more CPU than it was allocated (CPU monitor).
 """
 
 import json
@@ -490,9 +491,23 @@ def monitor_data(params: Dict[str, Any]) -> List[Dict[str, Any]]:
     return _read_with_timeout(_monitor.read_samples, job_dir, kind, run_id, node, points)
 
 
+def cpu_over(params: Dict[str, Any]) -> str:
+    """
+    "OVER" when a sample of the CPU monitor is above 105 % of the job's CPUs on that node (it uses more
+    cores than allocated, or the CPU count is wrong), else "OK".
+
+    Params: JOB_DIR, RUN_ID, NODE as for monitor_data.
+    """
+    job_dir, run_id, node = (str(params.get(name) or "") for name in ("JOB_DIR", "RUN_ID", "NODE"))
+    if not (job_dir.strip() and run_id and node):
+        return "OK"
+    return "OVER" if _read_with_timeout(_monitor.cpu_over, job_dir, run_id, node) else "OK"
+
+
 BUILTIN_REGISTRY = {
     "db_lookup": db_lookup,
     "db_options": db_options,
     "db_job_options": db_job_options,
     "monitor_data": monitor_data,
+    "cpu_over": cpu_over,
 }

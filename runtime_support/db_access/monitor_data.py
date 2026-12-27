@@ -1,6 +1,6 @@
-"""Reads the CPU and accelerator monitoring files of a job, for builtin:monitor_data.
+"""Reads the CPU and accelerator monitoring files of a job, for builtin:monitor_data and builtin:cpu_over.
 
-Same files and same output as retrievers/drona_cpu_chart_data.sh and drona_gpu_chart_data.sh;
+Same files and same output as retrievers/drona_cpu_chart_data.sh, drona_gpu_chart_data.sh and drona_cpu_chart_over.sh;
 tests/test_monitor_data.py checks that. The file names are explained in retrievers/drona_monitor_files.sh.
 """
 import glob
@@ -100,3 +100,17 @@ def read_samples(job_dir, kind, run_id, node, points=DEFAULT_POINTS):
     paths = monitor_files(job_dir, kind, run_id, node)
     rows = (_cpu_rows if kind == "cpu" else _accelerator_rows)(paths, points)
     return rows[-points:] if points else rows
+
+
+_CPU = re.compile(r'"cpu": *([0-9]+(?:\.[0-9]*)?)')
+_CPU_OVER = 105  # not 100: a fully busy job can show 101-102 %, see retrievers/drona_cpu_chart_over.sh
+
+
+def cpu_over(job_dir, run_id, node):
+    """True when any CPU sample of this node is above 105 % of the job's CPUs on it."""
+    for path in monitor_files(job_dir, "cpu", run_id, node):
+        for line in last_lines(path, 0):
+            found = _CPU.search(line)
+            if found and float(found.group(1)) > _CPU_OVER:
+                return True
+    return False

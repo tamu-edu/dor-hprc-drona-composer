@@ -4,42 +4,28 @@
 # as a JSON array of {"value": <jobid>, "label": <text>}.
 #
 # Requires JOBS: the workflow's job IDs, space or comma separated (retriever
-# params arrive as one string). Each job is looked up on its own: squeue -j
-# with a space-separated list reads only the first ID. Finished jobs are not in
-# squeue, so they never show up.
+# params arrive as one string). Uses the squeue answer of the status retrievers.
+# Finished jobs are not in squeue, so they never show up. If squeue fails the
+# retriever fails: the page keeps the list and what is ticked in it.
+source "$DRONA_RUNTIME_DIR/schedulers/slurm/drona_job_status.sh" || exit 1
 
-# Job names are user-controlled (sbatch --job-name); escape for JSON and drop
-# control characters. The label is rendered as text by the frontend.
-json_escape() {
-    local s=$1
-    s="${s//\\/\\\\}"
-    s="${s//\"/\\\"}"
-    printf '%s' "$s" | tr -d '\000-\037'
-}
-
-read -ra JOB_LIST <<< "${JOBS//,/ }"
+IDS=$(drona_job_ids "$JOBS")
+[[ -n "$IDS" ]] || { echo "[]"; exit 0; }
+ROWS=$(drona_job_rows "$IDS") || exit 1
 
 OUT=""
-for JID in "${JOB_LIST[@]}"; do
-    [[ "$JID" =~ ^[0-9]+(_[0-9]+)?$ ]] || continue
-    # Last field is the name so a "|" in it cannot shift the other fields
-    while IFS='|' read -r ID STATE USED LIMIT NAME; do
-        [[ -z "$ID" ]] && continue
+for JID in ${IDS//,/ }; do
+    while IFS='|' read -r ID STATE _; do
+        drona_is_job "$ID" "$JID" || continue
         # plain and array-task IDs only (same rule the driver applies)
         [[ "$ID" =~ ^[0-9]+(_[0-9]+)?$ ]] || continue
         case "$STATE" in
             PENDING|RUNNING|SUSPENDED|CONFIGURING) ;;
             *) continue ;;
         esac
-        if [[ "$STATE" == "PENDING" ]]; then
-            DETAIL="PENDING"
-        else
-            DETAIL="$STATE · $USED / $LIMIT"
-        fi
-        LABEL="Cancel $ID"
         [[ -n "$OUT" ]] && OUT+=","
-        OUT+="{\"value\":\"$ID\",\"label\":\"$(json_escape "$LABEL")\"}"
-    done < <(squeue -j "$JID" -h -o "%i|%T|%M|%l|%j" 2>/dev/null)
+        OUT+="{\"value\":\"$ID\",\"label\":\"Cancel $ID\"}"
+    done <<< "$ROWS"
 done
 
 echo "[$OUT]"

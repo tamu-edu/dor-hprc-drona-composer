@@ -9,11 +9,12 @@
         "name": "drona_slurm_jobs_table",
         "isDynamic": true,
         "allowHtml": true,
-        "refreshInterval": "60",
+        "refreshInterval": "54",
         "refreshWhile": "!drona_workflow_status.DONE",
         "showRefreshButton": true,
         "retrieverParams": {
-          "JOBS": "$drona_info_jobs"
+          "JOBS": "$drona_info_jobs",
+          "JOB_STATUS": "$drona_status"
         },
         "retriever": "drona_slurm_jobs_table.sh",
         "layout": { "preset": "card", "title": "Slurm Jobs (table)" }

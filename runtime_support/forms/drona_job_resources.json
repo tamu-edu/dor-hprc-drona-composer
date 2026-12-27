@@ -2,7 +2,7 @@
   "_comment": [
     "Title RESOURCES · JOB <id>; the Node: picker hides with one node (hideWhenSingle \"hide\").",
     "A finished job without monitoring data gets a one-line note instead of silently missing charts.",
-    "CPU chart: a note when a sample goes above 105 % of the job's CPUs (drona_cpu_chart_over.sh); the finished job's efficiency line compares the chart with sacct (JOB_DIR param)."
+    "CPU chart: a note when a sample goes above 105 % of the job's CPUs (builtin:cpu_over); the finished job's efficiency line compares the chart with sacct (JOB_DIR param)."
   ],
   "drona_job_resources": {
     "type": "collapsibleColContainer",
@@ -70,7 +70,7 @@
         "name": "drona_cpu_over",
         "isDynamic": true,
         "condition": "!drona_node_scope. && drona_cpu_monitor_active.ACTIVE",
-        "retriever": "drona_cpu_chart_over.sh",
+        "retriever": "builtin:cpu_over",
         "retrieverParams": {
           "JOB_DIR": "$drona_job_dir",
           "RUN_ID": "$drona_job_scope",

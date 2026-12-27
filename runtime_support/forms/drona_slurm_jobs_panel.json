@@ -1,7 +1,10 @@
 {
   "_comment": [
     "One JOBS card: every job as one compact row (VIEW=lines) and Cancel (inline) inside it.",
-    "The rows are JSON from drona_slurm_jobs_json.sh rendered with slurm-jobs-json-template.html."
+    "The rows are JSON from drona_slurm_jobs_json.sh rendered with slurm-jobs-json-template.html.",
+    "drona_job_states, drona_job_count and drona_job_nodes are filled by drona_hidden_selected_job_status_check (drona_info_status.json).",
+    "JOB_STATES is only there to refresh the rows and the cancel list at once when the status of any job changes; they",
+    "then use the same squeue answer. The interval keeps the run times current."
   ],
   "drona_slurmPanel": {
     "type": "container",
@@ -13,6 +16,18 @@
       "drona_workflow_result_check": {
         "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_status.json#/drona_hidden_workflow_result_check"
       },
+      "drona_job_states": {
+        "type": "hidden",
+        "name": "drona_job_states"
+      },
+      "drona_job_count": {
+        "type": "hidden",
+        "name": "drona_job_count"
+      },
+      "drona_job_nodes": {
+        "type": "hidden",
+        "name": "drona_job_nodes"
+      },
       "drona_slurm_summary": {
         "type": "staticText",
         "useLabel": false,
@@ -21,10 +36,11 @@
         "format": "json",
         "template": "slurm-jobs-json-template.html",
         "showRefreshButton": true,
-        "refreshInterval": "60",
+        "refreshInterval": "54",
         "refreshWhile": "!drona_workflow_status.DONE",
         "retrieverParams": {
           "JOBS": "$drona_info_jobs",
+          "JOB_STATES": "$drona_job_states",
           "VIEW": "lines"
         },
         "retriever": "drona_slurm_jobs_json.sh"
@@ -44,7 +60,8 @@
           }
         ],
         "retrieverParams": {
-          "JOBS": "$drona_info_jobs"
+          "JOBS": "$drona_info_jobs",
+          "JOB_STATES": "$drona_job_states"
         },
         "retriever": "drona_cancelable_jobs.sh"
       }

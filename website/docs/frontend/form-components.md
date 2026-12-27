@@ -809,6 +809,7 @@ Executes dynamic scripts without any visual output. Takes no space and displays 
 - `retrieverParams` (Object, optional) - Parameters passed to the script as environment variables
 - `refreshInterval` (number, optional) - Auto-execution interval in seconds. Paused while the browser tab is hidden; a poll is skipped if the previous one is still running.
 - `refreshWhile` (string, optional) - Condition (same syntax as `condition`); periodic refresh only runs while it is true, with one final refresh when it turns false, e.g. "!drona_status.DONE"
+- `outputs` (Object, optional) - The retriever prints a JSON object; each entry is a form field and the key of its value (text or number). Fields the form does not have are skipped. A failure leaves all of them as they are. Needs environment API 2.5
 - `failureNotice` (string, optional) - Text of a small warning shown while the retriever is failing, e.g. "Job status cannot be updated right now", with the age of the last good value. It replaces the entry in the bar above the form for this element
 
 ### Examples
@@ -831,6 +832,19 @@ Executes dynamic scripts without any visual output. Takes no space and displays 
 "type": "hidden",
 "name": "staticAction",
 "value": "some_static_value"
+}
+```
+
+#### Example 3
+```json
+// One request that fills several fields: the script prints {"job": "RUNNING", "workflow": "RUNNING"}.
+// Every field needs an element of its own, e.g. { "type": "hidden", "name": "drona_workflow_status" }
+{
+"type": "hidden",
+"name": "drona_status",
+"retriever": "retrievers/states.sh",
+"refreshInterval": 30,
+"outputs": { "drona_status": "job", "drona_workflow_status": "workflow" }
 }
 ```
 

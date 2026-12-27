@@ -1,7 +1,8 @@
 #!/bin/bash
 # JSON version of drona_slurm_jobs.sh, for a staticText with "format": "json" and
 # "template": "slurm-jobs-json-template.html". Prints data only; the template does the HTML.
-# JOBS: space- or comma-separated job ids.
+# JOBS: space- or comma-separated job ids. One squeue call for all of them, shared with the status retrievers,
+# and one sacct call for the jobs squeue no longer has.
 # VIEW=lines: every job as one compact row; SINGLE_LINE=yes: rows only with exactly one job.
 #
 # Output:
@@ -45,21 +46,42 @@ json_str() {
 
 source "$DRONA_RUNTIME_DIR/schedulers/slurm/drona_job_line.sh" 2>/dev/null \
     || { pending_line() { printf '%s' "$1"; }; outcome_line() { :; }; }
+source "$DRONA_RUNTIME_DIR/schedulers/slurm/drona_job_status.sh" || exit 1
 
 JOBS_JSON=""
 N=0
 declare -A COUNT=([running]=0 [pending]=0 [completed]=0 [cancelled]=0 [failed]=0)
 
-read -ra JOB_LIST <<< "${JOBS//,/ }"
+IDS=$(drona_job_ids "$JOBS")
+read -ra JOB_LIST <<< "${IDS//,/ }"
+
+# first_row <job id> <rows>: the first row of this job
+first_row() {
+    local row
+    while IFS= read -r row; do
+        drona_is_job "${row%%|*}" "$1" && { printf '%s' "$row"; return; }
+    done <<< "$2"
+}
+
+# Without an answer from squeue the accounting database may still know the jobs
+SQUEUE_ROWS=""
+[[ -n "$IDS" ]] && SQUEUE_ROWS=$(drona_job_rows "$IDS" 2>/dev/null)
+FINISHED=()
+for JID in "${JOB_LIST[@]}"; do
+    [[ -n "$(first_row "$JID" "$SQUEUE_ROWS")" ]] || FINISHED+=("$JID")
+done
+SACCT_ROWS=""
+if [[ ${#FINISHED[@]} -gt 0 ]]; then
+    SACCT_ROWS=$(sacct -j "$(IFS=,; echo "${FINISHED[*]}")" --format=JobID,Elapsed,Timelimit,State,ExitCode,JobName -n -X -P 2>/dev/null)
+fi
 
 for JID in "${JOB_LIST[@]}"; do
-    # ID|UsedTime|LimitTime|State|Reason|Start|Dependency|Name (name last so a "|" in it cannot shift fields)
     REASON=""; START=""; DEPS=""; EXITC=""
-    DATA=$(squeue -j "$JID" -h -o "%i|%M|%l|%T|%r|%S|%E|%j" 2>/dev/null | head -1)
+    DATA=$(first_row "$JID" "$SQUEUE_ROWS")
     if [[ -n "$DATA" ]]; then
-        IFS="|" read -r ID USED LIMIT STATE REASON START DEPS NAME <<< "$DATA"
+        IFS="|" read -r ID STATE USED LIMIT REASON START DEPS _ NAME <<< "$DATA"
     else
-        DATA=$(sacct -j "$JID" --format=JobID,Elapsed,Timelimit,State,ExitCode,JobName -n -X -p 2>/dev/null | head -1 | sed 's/|$//')
+        DATA=$(first_row "$JID" "$SACCT_ROWS")
         IFS="|" read -r ID USED LIMIT STATE EXITC NAME <<< "$DATA"
     fi
     [[ -n "$DATA" ]] || continue
