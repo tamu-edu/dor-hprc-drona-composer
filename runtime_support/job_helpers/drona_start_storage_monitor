@@ -1,0 +1,255 @@
+#!/bin/bash
+# Started in the background from a job script when the create form's "Storage monitor" is on
+# (STORAGE_MONITOR_START, maps/drona_storage_monitor.json). Checks every interval how fast the job's
+# filesystems answer, and appends one JSON-lines sample per check to
+# drona_monitoring/storage_<run ID>_<node>.jsonl in the job's working directory
+# (see retrievers/drona_monitor_files.sh). The Manage page shows how many checks there were
+# and the periods with problems (builtin:storage_issues).
+#
+# Filesystems checked (at most 8), whatever their type: those of the working directory, $HOME, $SCRATCH
+# (when set) and the paths in DRONA_STORAGE_PATHS (separated by ":"; Drona fills it from the site file
+# storage_monitor.json, see retrieve_storage_monitor_start). Not every mount: a problem on a filesystem
+# the job does not use would be a false alarm. Two paths on the same mount are one check.
+#   working directory - writes, flushes (fsync) and removes a 4 KB file in .drona/ (or drona_monitoring/)
+#   the others        - statfs + reading the directory (when the user may read it); nothing is written
+# For Lustre (when lctl and lfs exist) it also counts the client's connections to the servers of that
+# mount whose state is not FULL or IDLE (DISCONN, CONNECTING, RECOVER, EVICTED, ...), except servers
+# that the admins switched off (import flag "deactive"). Without these tools, or without permission to
+# read the states, only the time to answer counts.
+#
+# Sample fields:
+#   timestamp, job (run ID)
+#   status          ok | slow | hung | failed: the worst of all filesystems
+#   worst_ms, worst_fs       the slowest filesystem; for one that does not answer, how long it has not
+#   <name>          ms per filesystem (<name> from the mount point: /scratch -> scratch, / -> root;
+#                   a name that is also one of the fields above gets "_fs" added)
+#   detail          short text for the problems of this sample ("" when ok)
+#   slow when a check takes DRONA_STORAGE_SLOW_MS (default 1000) or longer, or a Lustre connection is
+#   not normal; hung when a check gives no answer within DRONA_STORAGE_TIMEOUT seconds (default 30);
+#   failed when the check itself fails (for example: quota exceeded, read-only filesystem).
+#
+# A check that hangs is never killed (a process waiting on storage can't be) and never started twice:
+# the next samples report it as not answering, with how long it has been stuck, until it returns.
+#
+# Shared between runs: results are cached per user and node (DRONA_CACHE_DIR, else /tmp/drona-cache-$UID,
+# the same place as retrievers/drona_cache.sh). Jobs and array tasks of the same user on the same node
+# use one check of a filesystem made in the last 30 seconds instead of each checking it again, and wait for
+# a check that is already running instead of starting another. Never shared between users (anyone could
+# write fake results) or nodes (nodes can see the same filesystem differently). A /tmp private to each
+# job just means nothing is shared.
+#
+# The samples are kept on the node first and copied to the log in the background, so a log on a
+# filesystem that hangs does not stop the checks: the copy catches up once it answers again.
+#
+# Every node of the job: like drona_start_cpu_monitor, it starts itself once per node with srun.
+# Killed by the job script via `kill "$DRONA_STORAGE_MONITOR_PID"` once the user's commands finish.
+
+if [ "$1" != "--worker" ]; then
+    mkdir -p drona_monitoring || exit 0
+    srun --jobid="$SLURM_JOB_ID" --overlap \
+         --ntasks="$SLURM_NNODES" --ntasks-per-node=1 --cpus-per-task=1 --gpus-per-task=0 \
+         bash "$(readlink -f "$0")" --worker "${1:-300}" &
+    SRUN_PID=$!
+    trap 'kill "$SRUN_PID" 2>/dev/null' TERM INT EXIT
+    wait "$SRUN_PID"
+    exit 0
+fi
+
+# Worker (runs on each node). --worker <seconds> [--once]: --once takes one sample and stops (tests).
+INTERVAL="${2:-300}"
+[[ "$INTERVAL" =~ ^[0-9]+$ ]] || INTERVAL=300
+[ "$INTERVAL" -lt 60 ] && INTERVAL=60
+ONCE=; [ "$3" = "--once" ] && ONCE=1
+TIMEOUT="${DRONA_STORAGE_TIMEOUT:-30}"
+[[ "$TIMEOUT" =~ ^[0-9]+$ && "$TIMEOUT" -ge 1 ]] || TIMEOUT=30
+SLOW_MS="${DRONA_STORAGE_SLOW_MS:-1000}"
+[[ "$SLOW_MS" =~ ^[0-9]+$ ]] || SLOW_MS=1000
+FRESH=30   # seconds a result of another run on this node is used
+
+PATH="$PATH:/usr/sbin:/sbin"   # lctl is often there, and not every site has it in users' PATH
+
+NODE="${SLURMD_NODENAME:-$(hostname -s)}"
+RUN_ID="${SLURM_ARRAY_JOB_ID:+${SLURM_ARRAY_JOB_ID}_$SLURM_ARRAY_TASK_ID}"
+RUN_ID="${RUN_ID:-${SLURM_JOB_ID:-$DRONA_WF_ID}}"
+LOG="$PWD/drona_monitoring/storage_${RUN_ID}_$NODE.jsonl"
+mkdir -p "$PWD/drona_monitoring" || exit 0
+WRITE_DIR="$PWD/.drona"
+[ -d "$WRITE_DIR" ] || WRITE_DIR="$PWD/drona_monitoring"
+
+CACHE="${DRONA_CACHE_DIR:-/tmp/drona-cache-$UID}"
+mkdir -m 700 -p "$CACHE" 2>/dev/null
+# /tmp is shared: only a real directory of our own, else a private one for this run
+if [[ -L "$CACHE" || ! -d "$CACHE" || ! -O "$CACHE" ]]; then
+    CACHE=$(mktemp -d) || exit 0
+    trap 'rm -rf "$CACHE"' EXIT
+fi
+CACHE="$CACHE/storage"
+mkdir -p "$CACHE" || exit 0
+BUF="$CACHE/samples_${RUN_ID}_$NODE.jsonl"
+: > "$BUF"
+
+now_ms() { local t; t=$(date +%s%N); echo $((t / 1000000)); }
+
+# Mount point of a path: the longest mount point in /proc/mounts that contains it (no system call on it)
+mount_of() {
+    awk -v p="$1" '{ m = $2; gsub(/\\040/, " ", m)
+                     if ((p == m || index(p, m == "/" ? "/" : m "/") == 1) && length(m) > length(best)) best = m }
+                   END { print best }' /proc/mounts
+}
+
+# The filesystems to check: "<mount point>\t<write|read>\t<path>", the first path of each mount
+IFS=: read -r -a EXTRA_PATHS <<< "$DRONA_STORAGE_PATHS"
+{
+    printf '%s\twrite\t%s\n' "$(mount_of "$PWD")" "$PWD"
+    for p in "$HOME" "$SCRATCH" "${EXTRA_PATHS[@]}"; do
+        [[ "$p" == /* ]] && printf '%s\tread\t%s\n' "$(mount_of "${p%/}")" "$p"
+    done
+} | awk -F'\t' 'NF == 3 && $1 != "" && !seen[$1]++' | head -n 8 > "$CACHE/mounts_${RUN_ID}_$NODE"
+MOUNTS=(); MODES=(); DIRS=(); NAMES=(); KEYS=()
+while IFS=$'\t' read -r m mode dir; do
+    name=$(basename "$m"); [ "$m" = "/" ] && name=root
+    name=$(printf '%s' "$name" | tr -c 'A-Za-z0-9_' '_')
+    case "$name" in timestamp|job|status|worst_ms|worst_fs|detail) name="${name}_fs" ;; esac
+    for used in "${NAMES[@]}"; do [ "$used" = "$name" ] && name="${name}_${#NAMES[@]}"; done
+    key=$(printf '%s\0%s' "$m" "$mode" | sha1sum); key="${key%% *}"
+    MOUNTS+=("$m"); MODES+=("$mode"); DIRS+=("$dir"); NAMES+=("$name"); KEYS+=("$key")
+done < "$CACHE/mounts_${RUN_ID}_$NODE"
+rm -f "$CACHE/mounts_${RUN_ID}_$NODE"
+[ "${#MOUNTS[@]}" -gt 0 ] || exit 0
+
+# One check of one filesystem; prints "<status> <ms> <bad connections ...>" (status ok or failed)
+check() {
+    local m="$1" mode="$2" dir="$3" t0 t1 status=ok f inst
+    t0=$(now_ms)
+    if [ "$mode" = write ]; then
+        f="$WRITE_DIR/.storage-probe-$NODE-$BASHPID"
+        { dd if=/dev/zero of="$f" bs=4096 count=1 conv=fsync status=none && stat "$f" >/dev/null; } 2>/dev/null || status=failed
+        rm -f "$f" 2>/dev/null
+    else
+        { stat -f "$dir" >/dev/null && { [ ! -r "$dir" ] || ls -f "$dir" >/dev/null; }; } 2>/dev/null || status=failed
+    fi
+    t1=$(now_ms)
+    printf '%s %d' "$status" $((t1 - t0))
+    # Lustre connections of this mount that are not normal, as "OST0012:DISCONN"
+    if command -v lfs >/dev/null && command -v lctl >/dev/null; then
+        inst=$(lfs getname "$m" 2>/dev/null | awk 'NR == 1 { print $1 }')
+        if [ -n "$inst" ]; then
+            lctl get_param -n "osc.*-${inst##*-}.import" "mdc.*-${inst##*-}.import" 2>/dev/null |
+                awk 'function show() { if (s != "" && s != "FULL" && s != "IDLE" && !off) printf " %s:%s", t, s; s = ""; off = 0 }
+                     $1 == "import:" { show() }
+                     $1 == "target:" { t = $2; sub(/_UUID$/, "", t); sub(/^[^-]*-/, "", t) }
+                     $1 == "state:" { s = $2 }
+                     $1 == "import_flags:" && /deactiv/ { off = 1 }
+                     END { show() }'
+        fi
+    fi
+    echo
+}
+
+fresh() {  # file younger than $2 seconds
+    local changed now
+    changed=$(stat -c %Y "$1" 2>/dev/null) || return 1
+    printf -v now '%(%s)T' -1
+    (( now >= changed && now - changed < $2 ))
+}
+
+# A lock (a directory) holds the PID of the check that runs: started by any run of this user on the node
+lock_alive() {
+    local pid
+    [ -d "$1" ] || return 1
+    pid=$(cat "$1/pid" 2>/dev/null)
+    if [ -z "$pid" ]; then fresh "$1" 5; return; fi   # being made
+    kill -0 "$pid" 2>/dev/null
+}
+
+# One sample: start the checks that are needed (at the same time), wait at most TIMEOUT seconds
+take_sample() {
+    local i n=${#MOUNTS[@]} start lock res waiting left since
+    local -a state ms detail
+    printf -v start '%(%s)T' -1
+    for ((i = 0; i < n; i++)); do
+        res="$CACHE/${KEYS[$i]}.res"; lock="$CACHE/${KEYS[$i]}.lock"
+        state[$i]=wait
+        fresh "$res" "$FRESH" && ! [ -d "$lock" ] && { state[$i]=done; continue; }
+        lock_alive "$lock" && continue
+        rm -rf "$lock"
+        mkdir "$lock" 2>/dev/null || continue   # another run took it just now
+        ( check "${MOUNTS[$i]}" "${MODES[$i]}" "${DIRS[$i]}" > "$res.$BASHPID" && mv -f "$res.$BASHPID" "$res"; rm -rf "$lock" ) &
+        echo $! > "$lock/pid"
+    done
+    left=$((TIMEOUT * 4))
+    while :; do
+        waiting=0
+        for ((i = 0; i < n; i++)); do
+            [ "${state[$i]}" = wait ] || continue
+            lock="$CACHE/${KEYS[$i]}.lock"
+            if ! lock_alive "$lock"; then state[$i]=done; else waiting=1; fi
+        done
+        (( waiting && left-- > 0 )) || break
+        sleep 0.25
+    done
+
+    local worst=ok worst_ms=-1 worst_fs="" text="" f_status f_ms f_bad rank
+    local -A RANK=([ok]=0 [slow]=1 [failed]=2 [hung]=3)
+    local fields=""
+    for ((i = 0; i < n; i++)); do
+        lock="$CACHE/${KEYS[$i]}.lock"; res="$CACHE/${KEYS[$i]}.res"
+        if [ "${state[$i]}" = wait ]; then
+            since=$(stat -c %Y "$lock" 2>/dev/null || echo "$start")
+            f_status=hung; f_ms=$(( ($(date +%s) - since) * 1000 )); f_bad=""
+            text+="${text:+; }${MOUNTS[$i]} not answering for $(( f_ms / 1000 )) s"
+        else
+            read -r f_status f_ms f_bad < "$res" 2>/dev/null
+            [[ "$f_ms" =~ ^[0-9]+$ ]] || { f_status=failed; f_ms=0; }
+            if [ "$f_status" = failed ]; then
+                text+="${text:+; }${MOUNTS[$i]} check failed"
+            elif [ "$f_ms" -ge "$SLOW_MS" ] || [ -n "$f_bad" ]; then
+                f_status=slow
+                [ "$f_ms" -ge "$SLOW_MS" ] && text+="${text:+; }${MOUNTS[$i]} $(awk -v ms="$f_ms" 'BEGIN { printf "%.1f s", ms / 1000 }')"
+                [ -n "$f_bad" ] && text+="${text:+; }${MOUNTS[$i]} $(printf '%s' "$f_bad" | awk '{ for (i = 1; i <= NF && i <= 4; i++) printf "%s%s", (i > 1 ? " " : ""), $i; if (NF > 4) printf " +%d more", NF - 4 }')"
+            fi
+        fi
+        rank=${RANK[$f_status]}
+        if (( rank > RANK[$worst] || (rank == RANK[$worst] && f_ms > worst_ms) )); then
+            worst=$f_status; worst_ms=$f_ms; worst_fs=${MOUNTS[$i]}
+        fi
+        fields+=",\"${NAMES[$i]}\":$f_ms"
+    done
+    # JSON strings: mount points are escaped for " and \
+    text=${text//\\/\\\\}; text=${text//\"/\\\"}; worst_fs=${worst_fs//\\/\\\\}; worst_fs=${worst_fs//\"/\\\"}
+    printf '{"timestamp":%d,"job":"%s","status":"%s","worst_ms":%d,"worst_fs":"%s"%s,"detail":"%s"}\n' \
+        "$start" "$RUN_ID" "$worst" "$worst_ms" "$worst_fs" "$fields" "$text"
+}
+
+# Copy the samples not yet in the log, in the background (the log's filesystem may hang)
+COPIED=0; COPY_PID=
+copy_samples() {
+    local total
+    [ -n "$COPY_PID" ] && kill -0 "$COPY_PID" 2>/dev/null && return
+    if [ -n "$COPY_PID" ]; then
+        wait "$COPY_PID" && COPIED=$(cat "$BUF.copied" 2>/dev/null || echo "$COPIED")
+        COPY_PID=
+    fi
+    total=$(wc -l < "$BUF")
+    (( total > COPIED )) || return
+    ( tail -n +$((COPIED + 1)) "$BUF" | head -n $((total - COPIED)) >> "$LOG" && echo "$total" > "$BUF.copied" ) &
+    COPY_PID=$!
+}
+
+finish() {
+    [ -n "$COPY_PID" ] && { wait "$COPY_PID" && COPIED=$(cat "$BUF.copied" 2>/dev/null || echo "$COPIED"); COPY_PID=; }
+    copy_samples
+    [ -n "$COPY_PID" ] && wait "$COPY_PID"
+    rm -f "$BUF" "$BUF.copied"
+    exit 0
+}
+trap finish TERM INT
+
+while :; do
+    begin=$(date +%s)
+    take_sample >> "$BUF"
+    copy_samples
+    [ -n "$ONCE" ] && finish
+    rest=$(( INTERVAL - ($(date +%s) - begin) ))
+    (( rest > 0 )) && { sleep "$rest" & wait $!; }
+done

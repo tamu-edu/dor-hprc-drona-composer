@@ -1,0 +1,17 @@
+{
+  "_comment": "Storage monitor dropdown (field drona_storage_monitor). Not in the MONITORING card of drona_monitoring.json, so that only environments that also include the drona_storage_monitor map and put [STORAGE_MONITOR_START] / [STORAGE_MONITOR_STOP] in their job script show it. Results: drona_info_storage.json (in drona_job_resources.json).",
+  "drona_storageMonitorEnable": {
+    "type": "select",
+    "name": "drona_storage_monitor",
+    "label": "Storage monitor",
+    "help": "Check every few minutes how fast the job's filesystems answer (the working directory, your home and scratch directories, and any others your site added), from every node of the job. The Manage page lists the periods when storage was slow or did not answer under RESOURCES. Use it when a job runs slower than expected and you want to know whether storage was the cause. Also turn on the CPU monitor to see whether the job slowed down at the same time. Each check writes and removes one small file in the working directory.",
+    "options": [
+      { "value": "", "label": "Off" },
+      { "value": "60", "label": "Every 1 min" },
+      { "value": "120", "label": "Every 2 min" },
+      { "value": "300", "label": "Every 5 min" },
+      { "value": "600", "label": "Every 10 min" }
+    ],
+    "value": { "value": "", "label": "Off" }
+  }
+}

@@ -16,8 +16,9 @@ Currently implemented:
                templates.
   db_job_options - {value, label} options, one per Slurm job of a workflow
                (runtime_meta.jobinfo), for dynamicSelect / dynamicRadioGroup.
-  monitor_data - samples of the CPU or accelerator monitor of a job, for charts.
+  monitor_data - samples of the CPU, accelerator or storage monitor of a job, for charts.
   cpu_over   - whether a job used more CPU than it was allocated (CPU monitor).
+  storage_issues - the periods when a job's storage was slow or did not answer (storage monitor).
 """
 
 import json
@@ -471,10 +472,11 @@ def monitor_data(params: Dict[str, Any]) -> List[Dict[str, Any]]:
     Samples of one job on one node for the chart element, oldest first:
       cpu          the monitor's own lines: {"timestamp", "cpu", "memory", ...}
       accelerator  {"timestamp", "gpu0": <utilization %>, "gpu0_mem": <memory %>, ...}
+      storage      the storage monitor's own lines: {"timestamp", "status", "worst_ms", "worst_fs", ...}
     [] when there is no data (yet).
 
     Params:
-      KIND       - "cpu" or "accelerator"
+      KIND       - "cpu", "accelerator" or "storage"
       JOB_DIR    - the workflow directory ($drona_job_dir)
       RUN_ID     - the job ($drona_job_scope)
       NODE       - the node ($drona_node_scope)
@@ -504,10 +506,28 @@ def cpu_over(params: Dict[str, Any]) -> str:
     return "OVER" if _read_with_timeout(_monitor.cpu_over, job_dir, run_id, node) else "OK"
 
 
+def storage_issues(params: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    The periods when the job's storage was slow or did not answer, from the storage monitor
+    (job_helpers/drona_start_storage_monitor), for a staticText with format "json" and
+    template storage-issues-template.html. See monitor_data.storage_issues for the fields.
+
+    Params:
+      JOB_DIR - the workflow directory ($drona_job_dir)
+      RUN_ID  - the job ($drona_job_scope)
+      NODE    - one node ($drona_node_scope); empty or left out: all nodes of the job
+    """
+    job_dir, run_id, node = (str(params.get(name) or "") for name in ("JOB_DIR", "RUN_ID", "NODE"))
+    if not (job_dir.strip() and run_id):
+        return {"state": "nodata", "nodata": True}
+    return _read_with_timeout(_monitor.storage_issues, job_dir, run_id, node)
+
+
 BUILTIN_REGISTRY = {
     "db_lookup": db_lookup,
     "db_options": db_options,
     "db_job_options": db_job_options,
     "monitor_data": monitor_data,
     "cpu_over": cpu_over,
+    "storage_issues": storage_issues,
 }

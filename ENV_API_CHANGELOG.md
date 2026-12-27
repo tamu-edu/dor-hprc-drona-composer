@@ -33,6 +33,9 @@ Added:
   where the page has that field. New fields of the JOBS card: `drona_job_states` (`123:RUNNING 124:DONE`), `drona_job_count`,
   and `drona_job_nodes`, which changes when the nodes of the selected job do.
 - `builtin:cpu_over`: whether a job used more CPU than it was allocated. `drona_cpu_chart_over.sh` still works.
+- Storage monitor: map `drona_storage_monitor` (`STORAGE_MONITOR_START`, `STORAGE_MONITOR_STOP`), form part
+  `forms/drona_storage_monitor.json` (field `drona_storage_monitor`), and `builtin:storage_issues` plus
+  `builtin:monitor_data` with `KIND` `storage` for the Manage page. `drona_job_resources.json` shows its results.
 
 ## 2.4
 

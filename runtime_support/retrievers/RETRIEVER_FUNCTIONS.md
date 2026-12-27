@@ -10,8 +10,9 @@ Some retrievers don't need a script at all: set `"retriever"` to `"builtin:<name
 |-------------|---------|
 | `db_lookup` | Fixed-shape lookup against the `job_history` table (see `db_access/drona_db_retriever.py`), implemented in `db_access/builtin_retrievers.py` |
 | `db_options` | `{value, label}` select options from the `job_history` records of one environment, built from `value`/`label` templates (same file) |
-| `monitor_data` | CPU or accelerator samples of a job on a node for the `chart` element (`db_access/monitor_data.py`): `KIND` (`cpu`/`accelerator`), `JOB_DIR`, `RUN_ID`, `NODE`, `MAX_POINTS` |
+| `monitor_data` | CPU, accelerator or storage samples of a job on a node for the `chart` element (`db_access/monitor_data.py`): `KIND` (`cpu`/`accelerator`/`storage`), `JOB_DIR`, `RUN_ID`, `NODE`, `MAX_POINTS` |
 | `cpu_over` | `OVER` when a CPU sample is above 105 % of the job's CPUs on the node, else `OK` (`db_access/monitor_data.py`): `JOB_DIR`, `RUN_ID`, `NODE` |
+| `storage_issues` | The periods when a job's storage was slow or did not answer, from the storage monitor, for a JSON `staticText` with `storage-issues-template.html`: `JOB_DIR`, `RUN_ID`, `NODE` (empty: all nodes) |
 
 `db_lookup` params:
 
@@ -47,6 +48,7 @@ Reach for a builtin when a retriever is *only* a fixed-shape `job_history` looku
 | drona_cpu_chart_data.sh | JSON | CPU/memory samples for the `chart` element, per node (`drona_monitoring/cpu_<RUN_ID>_<NODE>.jsonl`). The shared chart uses `builtin:monitor_data`; a change here belongs there too. |
 | drona_gpu_chart_active.sh | value | `ACTIVE` once the GPU or PVC monitor has written a sample; `OFF` when monitoring was not turned on, else `INACTIVE`. |
 | drona_gpu_chart_data.sh | JSON | GPU utilization/memory samples for the `chart` element, per node. The shared chart uses `builtin:monitor_data`; a change here belongs there too. |
+| drona_storage_monitor_active.sh | value | `ACTIVE` once the storage monitor has written a sample (shows the storage results); `OFF` when it was not turned on, else `INACTIVE`. |
 | drona_module_versions.sh | JSON options | A module's versions for a `dynamicSelect` (newest first): reads `$DRONA_ENV_DIR/module_versions/<cluster>.json`, built by `configuration/generate_module_versions.py`. "Not configured on this cluster" without that file. |
 
 ## Slurm (`schedulers/slurm/retrievers/`)

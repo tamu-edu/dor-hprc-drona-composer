@@ -1,0 +1,4 @@
+{
+  "STORAGE_MONITOR_START": "!retrieve_storage_monitor_start($drona_storage_monitor)",
+  "STORAGE_MONITOR_STOP": "!retrieve_storage_monitor_stop($drona_storage_monitor)"
+}

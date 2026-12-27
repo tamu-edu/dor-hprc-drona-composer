@@ -166,6 +166,7 @@ lists the scripts and the file each one writes.
 | File | Written by | Without it |
 |---|---|---|
 | `slurm_gpu_types.json` | `slurm/generate_slurm_gpu_types.py` | GPU dropdowns offer no GPUs; jobs get no GPU partition from the fallback cluster profile |
+| `storage_monitor.json` | you, by hand: `{"paths": ["/project"]}` | The storage monitor checks only the working directory, `$HOME` and `$SCRATCH`; list other filesystems that jobs on your cluster use |
 
 ### Cluster-Specific Adjustments
 

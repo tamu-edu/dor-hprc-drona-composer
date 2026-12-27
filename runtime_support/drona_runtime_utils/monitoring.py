@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 
+import json
 import os
+import shlex
 
 from drona_utils import drona_add_additional_file
 
@@ -116,3 +118,61 @@ def retrieve_cpu_monitor_stop(monitor):
         return ""
 
     return "kill \"$DRONA_CPU_MONITOR_PID\" 2>/dev/null  # Stop CPU utilization monitor. DO NOT REMOVE."
+
+
+# Storage monitor: seconds between checks ("" = Off). Longer than the other monitors: one check takes
+# up to 30 s when storage hangs, and the problems it looks for last minutes.
+_STORAGE_INTERVALS = (60, 120, 300, 600)
+_STORAGE_DEFAULT = 300
+
+
+def _storage_seconds(monitor):
+    if isinstance(monitor, dict):
+        monitor = monitor.get("value")
+    text = "" if monitor is None else str(monitor).strip()
+    if text.lower() in _OFF or text.startswith("$"):
+        return None
+    try:
+        seconds = int(text)
+    except ValueError:
+        return _STORAGE_DEFAULT
+    return seconds if seconds in _STORAGE_INTERVALS else _STORAGE_DEFAULT
+
+
+def _storage_site_paths():
+    """Filesystems every job's storage monitor also checks, besides the working directory, $HOME and
+    $SCRATCH: {"paths": ["/project"]} in $DRONA_SITE_DIR/<cluster>/storage_monitor.json. [] without it."""
+    site = os.environ.get("DRONA_SITE_DIR", "").strip()
+    cluster = os.environ.get("DRONA_CLUSTER", "").strip().lower()
+    if not site or not cluster:
+        return []
+    try:
+        with open(os.path.join(os.path.expanduser(site), cluster, "storage_monitor.json"), encoding="utf-8") as f:
+            paths = json.load(f)["paths"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    if not isinstance(paths, list):
+        return []
+    return [p for p in paths if isinstance(p, str) and p.startswith("/") and ":" not in p and p.isprintable()]
+
+
+def retrieve_storage_monitor_start(monitor):
+    seconds = _storage_seconds(monitor)
+    if seconds is None:
+        return ""
+
+    _add_helper("drona_start_storage_monitor", "Storage Monitor Script")
+
+    paths = _storage_site_paths()
+    extra = "DRONA_STORAGE_PATHS=" + shlex.quote(":".join(paths)) + " " if paths else ""
+    return (
+        f"{extra}bash {_HELPER_DIR}/drona_start_storage_monitor {seconds} & DRONA_STORAGE_MONITOR_PID=$!  "
+        "# Storage monitor. DO NOT REMOVE."
+    )
+
+
+def retrieve_storage_monitor_stop(monitor):
+    if _storage_seconds(monitor) is None:
+        return ""
+
+    return "kill \"$DRONA_STORAGE_MONITOR_PID\" 2>/dev/null  # Stop storage monitor. DO NOT REMOVE."
