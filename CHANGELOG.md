@@ -24,6 +24,12 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
   `touch logs/driver_usage && chmod a+rw logs/driver_usage`.
 - Chart element: `curve` sets how line and area charts join the points (`monotone` as before, `linear`, `step`, ...),
   for the whole chart, per panel or per series.
+- Storage monitor for jobs: checks every 1 to 10 minutes how fast the filesystems of the working directory, `$HOME` and
+  `$SCRATCH` answer on each node. The Job Resources card lists the periods when storage was slow or did not answer.
+  Off by default; an environment has to add it (map and form part `drona_storage_monitor`). A site can add filesystems
+  in `<site_dir>/<cluster>/storage_monitor.json`.
+- `hidden` element: `outputs` lets one retriever fill several form fields.
+- `drona_cached` (`runtime_support/retrievers/drona_cache.sh`): retriever scripts can share the output of a slow command.
 
 ### Changed
 - Failing retrievers no longer open an error popup. They are listed in one bar above the form, which disappears
@@ -32,6 +38,11 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
 - Importing environments: a git command that takes longer than 30 s is stopped, so that it can't block the app.
 - The Manage page asks less often: it stops checking for monitoring data when monitoring was not turned on, and the job
   and node pickers stop asking Slurm when the jobs are done.
+- The Manage page gets the status of all jobs from one `squeue` call, shared by the status, the JOBS card and the cancel
+  list. They refresh together when a job changes, so a job no longer shows as pending after it has started. A running
+  job without monitoring needs about 5 requests per minute instead of 10.
+- The CPU and GPU charts read their data in the app instead of starting a script for every refresh. A read on storage
+  that hangs is given up after 5 s.
 
 ### Security
 - HTML from environments (`staticText` cards with `allowHtml`, `dynamicTable` columns with `html: true`) is now
@@ -40,6 +51,9 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
   `sanitize_html: false` to `config.yml`.
 
 ### Fixed
+- A job array that is partly running, and a job that is starting, suspended or ending, no longer count as done.
+- The node picker lists a node once when several tasks of a job array share it.
+- The list of jobs to cancel stays as it is when Slurm does not answer; it became empty before.
 - Tutorial: the WordCount example shows Rerun and Recreate again; its Manage page follows the order of the other
   environments. It now requires environment API 2.3.
 - Docs: installing from a release package, upgrading, the STATUS cards and missing form element options; removed
