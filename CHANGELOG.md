@@ -13,7 +13,47 @@ says what environments can rely on and has its own changelog in [ENV_API_CHANGEL
 
 ## [Unreleased]
 
+### Added
+- Retriever scripts run within resource limits: by default 10 s of run time, 10 s of CPU time, one core and 512 MB of
+  memory, for a script and everything it starts. A script that goes over a limit is stopped, and the error names the
+  limit. `retriever_limits` in `config.yml` changes the limits, `guard_enabled: false` only keeps the run time
+  limit. `retriever_timeout` still works; `setup.sh` no longer asks for it.
+- A retriever script that prints more than 50 MB is stopped (`output_mb` in `retriever_limits`).
+- `logs/driver_usage`: run time, CPU time and peak memory of every driver script, and which ones would go over a limit.
+  Over a limit the user sees a warning in the output; nothing is stopped. On with `guard_enabled`. In an existing system-wide install, create the file once:
+  `touch logs/driver_usage && chmod a+rw logs/driver_usage`.
+- Chart element: `curve` sets how line and area charts join the points (`monotone` as before, `linear`, `step`, ...),
+  for the whole chart, per panel or per series.
+- Storage monitor for jobs: checks every 1 to 10 minutes how fast the filesystems of the working directory, `$HOME` and
+  `$SCRATCH` answer on each node. The Job Resources card lists the periods when storage was slow or did not answer.
+  Off by default; an environment has to add it (map and form part `drona_storage_monitor`). A site can add filesystems
+  in `<site_dir>/<cluster>/storage_monitor.json`.
+- `hidden` element: `outputs` lets one retriever fill several form fields.
+- `drona_cached` (`runtime_support/retrievers/drona_cache.sh`): retriever scripts can share the output of a slow command.
+
+### Changed
+- Failing retrievers no longer open an error popup. They are listed in one bar above the form, which disappears
+  when they work again; an element that still shows older data says how old it is.
+- Processes that a retriever script leaves in the background are stopped when the script ends.
+- Importing environments: a git command that takes longer than 30 s is stopped, so that it can't block the app.
+- The Manage page asks less often: it stops checking for monitoring data when monitoring was not turned on, and the job
+  and node pickers stop asking Slurm when the jobs are done.
+- The Manage page gets the status of all jobs from one `squeue` call, shared by the status, the JOBS card and the cancel
+  list. They refresh together when a job changes, so a job no longer shows as pending after it has started. A running
+  job without monitoring needs about 5 requests per minute instead of 10.
+- The CPU and GPU charts read their data in the app instead of starting a script for every refresh. A read on storage
+  that hangs is given up after 5 s.
+
+### Security
+- HTML from environments (`staticText` cards with `allowHtml`, `dynamicTable` columns with `html: true`) is now
+  cleaned with DOMPurify: scripts, event handlers, iframes and `javascript:` links are removed; markup, styles,
+  links and `data-drona-*` buttons stay. A site whose own environments still need inline scripts can add
+  `sanitize_html: false` to `config.yml`.
+
 ### Fixed
+- A job array that is partly running, and a job that is starting, suspended or ending, no longer count as done.
+- The node picker lists a node once when several tasks of a job array share it.
+- The list of jobs to cancel stays as it is when Slurm does not answer; it became empty before.
 - Tutorial: the WordCount example shows Rerun and Recreate again; its Manage page follows the order of the other
   environments. It now requires environment API 2.3.
 - Docs: installing from a release package, upgrading, the STATUS cards and missing form element options; removed

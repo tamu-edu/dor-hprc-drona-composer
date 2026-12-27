@@ -18,7 +18,7 @@
 #   cpu        - % of the CPUs allocated to the job on this node (100 = all
 #                busy). Not capped: above 100 means the job uses more cores than
 #                it was allocated (no core confinement) or ncpu is wrong; the
-#                Manage page shows a note for that (drona_cpu_chart_over.sh)
+#                Manage page shows a note for that (builtin:cpu_over)
 #   cores_used - average number of CPUs busy over the interval (raw CPU-seconds
 #                per wall-second, so 2.5 = 250% in `top` terms)
 #   ncpu       - the CPU count cpu is relative to (the job's CPUs on this node)

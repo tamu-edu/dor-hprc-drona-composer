@@ -1,4 +1,10 @@
 {
+  "_comment": [
+    "drona_hidden_selected_job_status_check asks once for the selected job and the whole workflow, and fills the fields under",
+    "'outputs' that the page has: drona_status, drona_workflow_status, and drona_job_states, drona_job_count and drona_job_nodes of the JOBS card.",
+    "drona_hidden_workflow_status_check is the field drona_workflow_status; it only refreshes by itself on a page where the first",
+    "element does not do it (drona_job_states stays empty)."
+  ],
   "drona_hidden_selected_job_status_check": {
     "type": "hidden",
     "name": "drona_status",
@@ -7,12 +13,19 @@
     "isDynamic": true,
     "condition": "!drona_info_jobs.",
     "refreshInterval": "27",
-    "refreshWhile": "!drona_status.DONE",
+    "refreshWhile": "!drona_status.DONE || drona_workflow_status.RUNNING || drona_workflow_status.PENDING",
     "retrieverParams": {
       "JOBID": "$drona_job_scope",
       "JOBS": "$drona_info_jobs"
     },
-    "retriever": "drona_info_slurmstatus.sh"
+    "retriever": "drona_job_states.sh",
+    "outputs": {
+      "drona_status": "job",
+      "drona_workflow_status": "workflow",
+      "drona_job_states": "jobs",
+      "drona_job_count": "count",
+      "drona_job_nodes": "nodes"
+    }
   },
   "drona_hidden_workflow_status_check": {
     "type": "hidden",
@@ -22,7 +35,7 @@
     "isDynamic": true,
     "condition": "!drona_info_jobs.",
     "refreshInterval": "27",
-    "refreshWhile": "!drona_workflow_status.DONE",
+    "refreshWhile": "!drona_workflow_status.DONE && drona_job_states.",
     "retrieverParams": {
       "JOBS": "$drona_info_jobs"
     },

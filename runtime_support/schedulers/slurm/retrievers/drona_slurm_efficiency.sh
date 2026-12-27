@@ -17,6 +17,8 @@
 #   CPU efficiency    = TotalCPU of the job's steps / (Elapsed x AllocCPUS)
 #   Memory efficiency = largest MaxRSS of any step / memory allocated to the job
 # Memory needs job accounting (jobacct_gather) on the cluster, as seff does.
+# Some clusters record memory but no CPU time (TotalCPU 0 for every step). A step that used 1 GiB or more
+# with TotalCPU 0 means that: CPU efficiency is then "not recorded", without CPU advice or chart note.
 
 : "${HTML_TEMPLATE:=$DRONA_RUNTIME_DIR/schedulers/slurm/templates/slurm-seff-template.html}"
 export HTML_TEMPLATE VIEW="${VIEW:-detailed}" JOBIDS="${JOBIDS:-}" JOB_DIR="${JOB_DIR:-}"
@@ -123,12 +125,15 @@ def efficiency(entry):
     cpu_used = sum(secs(s.get("TotalCPU")) for s in steps) if steps else secs(job.get("TotalCPU"))
     core_wall = elapsed * cpus
     mem_used = max([size_bytes(s.get("MaxRSS")) for s in steps] or [0])
+    # Filling 1 GiB takes CPU time: TotalCPU 0 there means the cluster does not record it
+    cpu_unrecorded = any(size_bytes(s.get("MaxRSS")) >= 1024 ** 3 and not secs(s.get("TotalCPU")) for s in steps)
     mem_req = alloc_mem(job)
     state = (job.get("State") or "").split()[0]
     return {
         "state": state, "exit": job.get("ExitCode") or "", "elapsed": elapsed, "cpus": cpus,
         "nodes": nodes, "cpu_used": cpu_used, "core_wall": core_wall,
-        "cpu_eff": (100.0 * cpu_used / core_wall) if core_wall > 0 else None,
+        "cpu_eff": (100.0 * cpu_used / core_wall) if core_wall > 0 and not cpu_unrecorded else None,
+        "cpu_unrecorded": cpu_unrecorded,
         "mem_used": mem_used, "mem_req": mem_req,
         "mem_eff": (100.0 * mem_used / mem_req) if mem_req > 0 and mem_used > 0 else None,
         "limit_txt": job.get("Timelimit") or "", "limit": secs(job.get("Timelimit")),
@@ -230,6 +235,8 @@ if os.environ.get("VIEW") == "compact":
         if e["cpu_eff"] is not None:
             line += ("CPU <b>%.0f%%</b>%s<span style=\"color:#64748b\">%s of %s core-time</span>"
                      % (e["cpu_eff"], mini_bar(e["cpu_eff"]), fmt_hms(e["cpu_used"]), fmt_hms(e["core_wall"])))
+        elif e["cpu_unrecorded"]:
+            line += "CPU <span style=\"color:#64748b\">not recorded by Slurm on this cluster</span>"
         else:
             line += "CPU <span style=\"color:#64748b\">n/a</span>"
         line += sep
@@ -257,12 +264,13 @@ else:
     rows = ""
     for jid, e in results:
         cpu, mem = e["cpu_eff"] or 0, e["mem_eff"] or 0
+        cpu_txt = "not recorded" if e["cpu_unrecorded"] else "%.2f%%" % cpu
         rows += ("<tr><td style='font-family:var(--drona-font-mono); font-weight:var(--drona-weight-strong);'>#%s</td>"
-                 "<td><span class='label-text'>%.2f%%</span> <span class='val-text'>Utilization</span>"
+                 "<td><span class='label-text'>%s</span> <span class='val-text'>Utilization</span>"
                  "<div class='bar-bg'><div class='bar-fill %s' style='width: %.2f%%;'></div></div></td>"
                  "<td><span class='label-text'>%.2f%%</span> <span class='val-text'>Utilization</span>"
                  "<div class='bar-bg'><div class='bar-fill %s' style='width: %.2f%%;'></div></div></td></tr>"
-                 % (html.escape(jid), cpu, color(cpu), min(cpu, 100), mem, color(mem), min(mem, 100)))
+                 % (html.escape(jid), cpu_txt, color(cpu), min(cpu, 100), mem, color(mem), min(mem, 100)))
     with open(os.environ["HTML_TEMPLATE"]) as f:
         print(f.read().replace("{{TABLE_ROWS}}", rows))
 PY

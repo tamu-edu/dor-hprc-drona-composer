@@ -20,6 +20,23 @@ Without `requires_drona` an environment is treated as compatible. Drona refuses 
 requirement doesn't match, shows it disabled in the Import dialog, and shows a warning when an already
 installed environment is opened.
 
+## 2.5
+
+Added:
+
+- `builtin:monitor_data`: the samples of the CPU or accelerator monitor of a job, for charts, without starting a script.
+  The shared CPU and GPU charts use it. `drona_cpu_chart_data.sh` and `drona_gpu_chart_data.sh` still work.
+- `retrievers/drona_cache.sh`: `drona_cached <seconds> <command> [args]` for retriever scripts, to share the output of a
+  command between elements. The statuses, the JOBS card and its cancel list use it.
+- `outputs` (`hidden`): one retriever that prints a JSON object fills several form fields.
+  `drona_hidden_selected_job_status_check` uses it (`drona_job_states.sh`): one request also gives `drona_workflow_status`,
+  where the page has that field. New fields of the JOBS card: `drona_job_states` (`123:RUNNING 124:DONE`), `drona_job_count`,
+  and `drona_job_nodes`, which changes when the nodes of the selected job do.
+- `builtin:cpu_over`: whether a job used more CPU than it was allocated. `drona_cpu_chart_over.sh` still works.
+- Storage monitor: map `drona_storage_monitor` (`STORAGE_MONITOR_START`, `STORAGE_MONITOR_STOP`), form part
+  `forms/drona_storage_monitor.json` (field `drona_storage_monitor`), and `builtin:storage_issues` plus
+  `builtin:monitor_data` with `KIND` `storage` for the Manage page. `drona_job_resources.json` shows its results.
+
 ## 2.4
 
 Added:

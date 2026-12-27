@@ -138,8 +138,8 @@
  * @property {Object} [retrieverParams] - Params passed to the script, `$fieldName` values are substituted from form state
  * @property {number} [refreshInterval] - Poll interval in seconds. Omit/0 to fetch once on mount only.
  * Paused while the browser tab is hidden; a poll is skipped if the previous one is still running. A
- * failed poll keeps the chart with an inline "Refresh failed" note, and only raises the global error
- * after several failures in a row.
+ * failed poll keeps the chart with an inline "Data from ... ago" note, and is listed in the bar above
+ * the form after several failures in a row.
  * @property {string} [refreshWhile] - Condition (same syntax as `condition`); polling only runs while
  * it is true, with one final fetch when it turns false, e.g. "!drona_status.DONE"
  * @property {number} [maxDataPoints=120] - Rolling window cap (client-side safety net, applied regardless of what the retriever returns)
@@ -151,6 +151,10 @@
  * @property {Object} [xAxis] - `{key="timestamp", label, format, unit}`. `format`: "time"|"date"|"datetime" applies a built-in formatter; `unit`: "s"|"ms" (default "s") for timestamp values.
  * @property {Object} [yAxis] - `{label, min, max}`
  * @property {boolean} [stacked=false] - Stack series (bar/area only)
+ * @property {string} [curve="monotone"] - How line/area charts join the points: "monotone" (smooth cubic
+ *   pieces that never overshoot the data), "linear" (straight lines), "step" / "stepBefore" / "stepAfter"
+ *   (staircase), "natural" (natural cubic spline, can overshoot) or "basis" (B-spline, does not pass
+ *   through the points). Can also be set per panel and per explicit series. Unknown values fall back to "monotone".
  * @property {number} [height=300] - Chart height in pixels. Applies per-panel when `panels`/`seriesPerPanel` is used, unless a `panels` entry overrides it.
  * @property {boolean} [expandable=false] - Show an "Expand" button that opens the chart(s) in a large popup
  *   (panels stacked full-width, `expandedHeight` per panel). Pair with a small `height` for a compact inline view.
@@ -160,7 +164,7 @@
  * @property {boolean} [showTable=false] - Show a "view as table" toggle below the chart (accessibility fallback). With `panels`/`seriesPerPanel`, one combined table covers every series across all panels.
  * @property {string} [emptyMessage="No data yet"] - Message shown before the first sample arrives
  * @property {Array<Object>} [panels] - Explicit, manual panel split from one shared poll:
- *   `{title, series, seriesMatch, seriesLabelMap, colors, chartType, yAxis, stacked, showLegend, showGrid, height}`
+ *   `{title, series, seriesMatch, seriesLabelMap, colors, chartType, curve, yAxis, stacked, showLegend, showGrid, height}`
  *   per panel. `series` is required per panel (usually an explicit `{key,label,color}` array,
  *   since the point is hand-grouping known keys by meaning). Omitted per-panel options fall back
  *   to the top-level prop of the same name. With `series: "auto"`, `seriesMatch` (a regex string
@@ -249,6 +253,7 @@ export function deriveSeries({ seriesProp, buffer, xKey, seriesLabelMap, colors,
       color: s.color || colors[i % colors.length],
       dash: DASH_PATTERNS[Math.floor(i / colors.length) % DASH_PATTERNS.length],
       tooltip: s.tooltip,
+      curve: s.curve,
     }));
   }
 
@@ -350,7 +355,10 @@ export function getZoomView(buffer, xKey, seriesKeys, domain, target = ZOOM_REND
 // Renders one chart's worth of JSX (Pie, or a Line/Bar/Area tree) for a single
 // series list — shared by the single-pane path and by every generated panel, so
 // pie/line/bar/area, gridlines, and the x-axis label all work identically everywhere.
-function renderChartBody({ seriesList, buffer, xKey, xAxisLabel, xTickFormatter, chartType, yAxis, stacked, showLegend, showGrid, zoom }) {
+const CURVES = new Set(["monotone", "linear", "step", "stepBefore", "stepAfter", "natural", "basis"]);
+const curveType = (value, fallback) => (CURVES.has(value) ? value : CURVES.has(fallback) ? fallback : "monotone");
+
+function renderChartBody({ seriesList, buffer, xKey, xAxisLabel, xTickFormatter, chartType, curve, yAxis, stacked, showLegend, showGrid, zoom }) {
   const showLegendBox = showLegend && seriesList.length > 1;
 
   if (chartType === "pie") {
@@ -412,7 +420,7 @@ function renderChartBody({ seriesList, buffer, xKey, xAxisLabel, xTickFormatter,
       {chartType === "line" && seriesList.map((s) => (
         <Line
           key={s.key}
-          type="monotone"
+          type={curveType(s.curve, curve)}
           dataKey={s.key}
           name={s.label}
           stroke={s.color}
@@ -428,7 +436,7 @@ function renderChartBody({ seriesList, buffer, xKey, xAxisLabel, xTickFormatter,
       {chartType === "area" && seriesList.map((s) => (
         <Area
           key={s.key}
-          type="monotone"
+          type={curveType(s.curve, curve)}
           dataKey={s.key}
           name={s.label}
           stroke={s.color}
@@ -555,6 +563,7 @@ function ChartContent(props) {
     xAxis = {},
     yAxis = {},
     stacked = false,
+    curve = "monotone",
     height = 300,
     showLegend = true,
     showGrid = true,
@@ -605,7 +614,7 @@ function ChartContent(props) {
     initialData: null,
     parseJSON: true,
     fetchOnMount: !!retrieverPath,
-    onError: props.setError,
+    failureLabel: props.label || props.name,
   });
 
   // Fold each successful poll into the rolling buffer.
@@ -680,6 +689,7 @@ function ChartContent(props) {
         title: p.title,
         seriesList: explicitPanelSeries[i],
         chartType: p.chartType ?? chartType,
+        curve: p.curve ?? curve,
         yAxis: p.yAxis ?? yAxis,
         stacked: p.stacked ?? stacked,
         showLegend: p.showLegend ?? showLegend,
@@ -690,9 +700,9 @@ function ChartContent(props) {
     ? autoPanelGroups.map((group) => ({
         title: group.map((s) => s.label).join(" / "),
         seriesList: group,
-        chartType, yAxis, stacked, showLegend, showGrid, height,
+        chartType, curve, yAxis, stacked, showLegend, showGrid, height,
       }))
-    : [{ title: undefined, seriesList, chartType, yAxis, stacked, showLegend, showGrid, height }];
+    : [{ title: undefined, seriesList, chartType, curve, yAxis, stacked, showLegend, showGrid, height }];
 
   // Whether panel mode was requested at all — independent of how many panels it
   // currently produces. A `seriesPerPanel` schema with only 1 group so far (e.g. the

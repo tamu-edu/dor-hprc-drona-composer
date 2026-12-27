@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import DynamicSelectBase from '../DynamicSelect';
+import { RetrieverFailuresProvider } from '../../RetrieverFailures';
 import { FormValuesContext } from '../../FormValuesContext';
 
 // useRetriever waits for an environment before its first fetch
@@ -8,7 +9,7 @@ const DynamicSelect = (props) => (
   <FormValuesContext.Provider
     value={{ values: [], updateValue: () => {}, environment: { env: 'Test', src: '/envs' } }}
   >
-    <DynamicSelectBase {...props} />
+    <RetrieverFailuresProvider><DynamicSelectBase {...props} /></RetrieverFailuresProvider>
   </FormValuesContext.Provider>
 );
 
@@ -130,7 +131,8 @@ describe('DynamicSelect Component', () => {
       await new Promise(resolve => setTimeout(resolve, 0));
     });
 
-    expect(defaultProps.setError).toHaveBeenCalled();
+    expect(screen.getByTestId('retriever-failures')).toHaveTextContent('Failed to load options');
+    expect(defaultProps.setError).not.toHaveBeenCalled();
   });
 
 test('handles deprecated values', async () => {

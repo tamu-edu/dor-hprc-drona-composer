@@ -63,7 +63,7 @@ function DynamicCheckboxGroup(props) {
         initialData: props.options || [],
         parseJSON: true,
         isShown,
-        onError: props.setError,
+        failureLabel: props.label || props.name,
     });
 
     // Background polls update the options quietly; only other fetches show the busy state

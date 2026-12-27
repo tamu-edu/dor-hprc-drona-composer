@@ -93,6 +93,18 @@ export function sanitizeHtml(html, { allowIframe = false } = {}) {
     : { ADD_ATTR: ["target"], FORCE_BODY: true });
 }
 
+/** The site setting sanitize_html (config.yml, default true), passed to the page as document.sanitize_html. */
+export function htmlCleaningOn() {
+  return typeof document === "undefined" || document.sanitize_html !== false;
+}
+
+/** HTML from an environment (allowHtml cards, html table columns): cleaned like the JSON path unless the
+ * site turned sanitize_html off. */
+export function cleanEnvHtml(html) {
+  const text = html === undefined || html === null ? "" : String(html);
+  return htmlCleaningOn() ? sanitizeHtml(text) : text;
+}
+
 /** data (object or JSON text) + template text -> clean HTML. Throws on invalid JSON. */
 export function renderJsonTemplate(template, data, { allowIframe = false } = {}) {
   const view = typeof data === "string" ? JSON.parse(data) : data;

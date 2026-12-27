@@ -16,14 +16,19 @@ Currently implemented:
                templates.
   db_job_options - {value, label} options, one per Slurm job of a workflow
                (runtime_meta.jobinfo), for dynamicSelect / dynamicRadioGroup.
+  monitor_data - samples of the CPU, accelerator or storage monitor of a job, for charts.
+  cpu_over   - whether a job used more CPU than it was allocated (CPU monitor).
+  storage_issues - the periods when a job's storage was slow or did not answer (storage monitor).
 """
 
 import json
 import os
 import re
 import sys
+import threading
 from typing import Any, Dict, List, Optional, Tuple
 
+from . import monitor_data as _monitor
 from .drona_db_retriever import get_record, list_all_records, list_records_by_env
 
 # runtime_support/ holds drona_scheduler.py (this file is runtime_support/db_access/).
@@ -35,6 +40,10 @@ import drona_scheduler  # noqa: E402
 
 class BuiltinRetrieverError(ValueError):
     """Invalid/out-of-bounds params. Callers turn this into a 400, not a 500."""
+
+
+class BuiltinRetrieverTimeout(Exception):
+    """Storage does not answer. Callers turn this into a 504, like a script that runs too long."""
 
 
 _ALLOWED_FIELDS = {
@@ -350,6 +359,10 @@ def db_options(params: Dict[str, Any]) -> List[Dict[str, str]]:
         limit=limit_int,
         start_time_after=_bound(params, "start_time_after"),
         start_time_before=_bound(params, "start_time_before"),
+        # the saved form values are large: only read them when a template shows them
+        with_env_params=any(kind == "field" and data[0] == "env_params"
+                            for parts in (value_parts, label_parts, *(p for _, p in column_defs))
+                            for kind, data in parts),
     )
     if all_environments:
         records = list_all_records(**query)
@@ -420,8 +433,101 @@ def db_job_options(params: Dict[str, Any]) -> List[Dict[str, str]]:
     return options
 
 
+_READ_SECONDS = 5
+_stuck_read: Optional[threading.Thread] = None
+
+
+def _read_with_timeout(function, *args) -> Any:
+    """
+    function(*args), but give up after _READ_SECONDS. A read on storage that hangs can't be
+    interrupted and would hold the web worker, so it runs in a thread that is left behind.
+    While one is stuck no other is started: later calls fail at once.
+    """
+    global _stuck_read
+    message = f"the storage of the workflow directory did not answer within {_READ_SECONDS} seconds"
+    if _stuck_read is not None and _stuck_read.is_alive():
+        raise BuiltinRetrieverTimeout(message)
+    _stuck_read = None
+    outcome: Dict[str, Any] = {}
+
+    def target():
+        try:
+            outcome["result"] = function(*args)
+        except Exception as e:  # raised again in the request
+            outcome["error"] = e
+
+    thread = threading.Thread(target=target, daemon=True)
+    thread.start()
+    thread.join(_READ_SECONDS)
+    if thread.is_alive():
+        _stuck_read = thread
+        raise BuiltinRetrieverTimeout(message)
+    if "error" in outcome:
+        raise outcome["error"]
+    return outcome["result"]
+
+
+def monitor_data(params: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """
+    Samples of one job on one node for the chart element, oldest first:
+      cpu          the monitor's own lines: {"timestamp", "cpu", "memory", ...}
+      accelerator  {"timestamp", "gpu0": <utilization %>, "gpu0_mem": <memory %>, ...}
+      storage      the storage monitor's own lines: {"timestamp", "status", "worst_ms", "worst_fs", ...}
+    [] when there is no data (yet).
+
+    Params:
+      KIND       - "cpu", "accelerator" or "storage"
+      JOB_DIR    - the workflow directory ($drona_job_dir)
+      RUN_ID     - the job ($drona_job_scope)
+      NODE       - the node ($drona_node_scope)
+      MAX_POINTS - the last N samples (default 120), 0 for all
+    """
+    kind = params.get("KIND")
+    if kind not in _monitor.KINDS:
+        raise BuiltinRetrieverError("'KIND' must be one of: " + ", ".join(sorted(_monitor.KINDS)))
+    job_dir, run_id, node = (str(params.get(name) or "") for name in ("JOB_DIR", "RUN_ID", "NODE"))
+    if not (job_dir.strip() and run_id and node):
+        return []
+    points = str(params.get("MAX_POINTS", "")).strip()
+    points = int(points) if re.fullmatch(r"[0-9]{1,9}", points) else _monitor.DEFAULT_POINTS
+    return _read_with_timeout(_monitor.read_samples, job_dir, kind, run_id, node, points)
+
+
+def cpu_over(params: Dict[str, Any]) -> str:
+    """
+    "OVER" when a sample of the CPU monitor is above 105 % of the job's CPUs on that node (it uses more
+    cores than allocated, or the CPU count is wrong), else "OK".
+
+    Params: JOB_DIR, RUN_ID, NODE as for monitor_data.
+    """
+    job_dir, run_id, node = (str(params.get(name) or "") for name in ("JOB_DIR", "RUN_ID", "NODE"))
+    if not (job_dir.strip() and run_id and node):
+        return "OK"
+    return "OVER" if _read_with_timeout(_monitor.cpu_over, job_dir, run_id, node) else "OK"
+
+
+def storage_issues(params: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    The periods when the job's storage was slow or did not answer, from the storage monitor
+    (job_helpers/drona_start_storage_monitor), for a staticText with format "json" and
+    template storage-issues-template.html. See monitor_data.storage_issues for the fields.
+
+    Params:
+      JOB_DIR - the workflow directory ($drona_job_dir)
+      RUN_ID  - the job ($drona_job_scope)
+      NODE    - one node ($drona_node_scope); empty or left out: all nodes of the job
+    """
+    job_dir, run_id, node = (str(params.get(name) or "") for name in ("JOB_DIR", "RUN_ID", "NODE"))
+    if not (job_dir.strip() and run_id):
+        return {"state": "nodata", "nodata": True}
+    return _read_with_timeout(_monitor.storage_issues, job_dir, run_id, node)
+
+
 BUILTIN_REGISTRY = {
     "db_lookup": db_lookup,
     "db_options": db_options,
     "db_job_options": db_job_options,
+    "monitor_data": monitor_data,
+    "cpu_over": cpu_over,
+    "storage_issues": storage_issues,
 }

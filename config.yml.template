@@ -10,7 +10,14 @@ development: &common_settings
   home_page: "https://hprc.tamu.edu"
   driver_scripts_path: "/var/www/ood/apps/dev/[user-name]/gateway/[app-name]/machine_driver_scripts"
   env_repo_github: "https://github.com/tamu-edu/dor-hprc-drona-environments.git"
-  retriever_timeout: 10  # seconds before a retriever script is killed (HTTP 504)
+  guard_enabled: true  # stop retriever scripts that use too much CPU time or memory; false: only limits their run time
+  # retriever_limits:  # only to change a default, for a script and everything it starts (seconds, MB)
+  #   run_time: 10
+  #   cpu_time: 10
+  #   cores: 1
+  #   memory_mb: 512
+  #   address_space_mb: 4096  # reserved memory per process
+  #   output_mb: 50
   env_import_enabled: true  # false: hide Import; users can't import environments from env_repo_github
   recent_workflows: 8  # how many recent workflows the start page lists (1-50)
   env_repo_ref: "drona-v2"  # branch of env_repo_github to import from; falls back to main if missing
@@ -31,6 +38,6 @@ local:
   home_page: ""
   driver_scripts_path: "./machine_driver_scripts"
   env_repo_github: "https://github.com/tamu-edu/dor-hprc-drona-environments.git"
-  retriever_timeout: 10
+  guard_enabled: true
   env_import_enabled: true
   recent_workflows: 8

@@ -16,4 +16,11 @@ while IFS= read -r f; do
         exit 0
     fi
 done < <(NODE= bash "$(dirname "${BASH_SOURCE[0]}")/drona_monitor_files.sh" accelerator)
-echo "INACTIVE"
+
+# No data yet. Drona copies the monitor's script to .drona/ when monitoring is on: without it nothing
+# will come, and OFF lets the page stop asking.
+DIR="${JOB_DIR%"${JOB_DIR##*[![:space:]]}"}"
+for m in drona_start_gpu_monitor_nvml drona_start_pvc_monitor; do
+    [ -f "$DIR/.drona/$m" ] && { echo "INACTIVE"; exit 0; }
+done
+echo "OFF"

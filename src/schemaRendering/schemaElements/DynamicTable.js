@@ -37,7 +37,7 @@
  * @property {string} [label] - Display label for the field
  * @property {string} retriever - Path to the script that retrieves the rows
  * @property {Object} [retrieverParams] - Parameters passed to the script as environment variables, values with $ prefix will be replaced with form values
- * @property {Array} [columns] - Header names or objects `{ title?, align?: "left"|"right", sortable?: boolean (default true), width?, html?: boolean }`. When the retriever returns `columns` these refine them by position; otherwise they define the columns (legacy form: objects with `key` read that row key).
+ * @property {Array} [columns] - Header names or objects `{ title?, align?: "left"|"right", sortable?: boolean (default true), width?, html?: boolean }` (html cells are cleaned with DOMPurify unless the site sets sanitize_html: false). When the retriever returns `columns` these refine them by position; otherwise they define the columns (legacy form: objects with `key` read that row key).
  * @property {Object} [value] - Default/initial selected row (object with value and label)
  * @property {Array} [options] - Initial rows, may be overridden by retriever
  * @property {boolean} [searchable=true] - Show a search box that filters rows across all columns
@@ -66,6 +66,7 @@ import CollapsibleFrame from "../utils/CollapsibleFrame";
 import { resolveLayout } from "../utils/choiceStyles";
 import { useRetriever, usePolling } from "../hooks";
 import { compactTableStyles } from "../../tablestyle.jsx";
+import { cleanEnvHtml } from "../utils/jsonTemplate";
 
 const FRAME_PRESETS = ["boxed", "card"];
 
@@ -131,7 +132,7 @@ function DynamicTableContent(props) {
     initialData: props.options || [],
     parseJSON: true,
     isShown: props.isShown,
-    onError: props.setError,
+    failureLabel: props.label || props.name,
   });
 
   // The selection last folded for: the form can hand the same selection back as a new object on any
@@ -218,7 +219,7 @@ function DynamicTableContent(props) {
         right: def.align === "right",
         width: def.width,
         cell: def.html
-          ? row => <span {...ROW_EVENTS} dangerouslySetInnerHTML={{ __html: getCell(row) ?? "" }} />
+          ? row => <span {...ROW_EVENTS} dangerouslySetInnerHTML={{ __html: cleanEnvHtml(getCell(row)) }} />
           : row => {
               const text = String(getCell(row) ?? "");
               return <div {...ROW_EVENTS} className="text-truncate" title={text}>{text}</div>;

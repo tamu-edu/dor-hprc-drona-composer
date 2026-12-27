@@ -115,8 +115,14 @@ adds that, and is **off by default** — charts without it behave exactly as des
 {
   "type": "chart",
   "name": "cpu_chart",
-  "retriever": "drona_cpu_chart_data.sh",
-  "retrieverParams": { "JOB_DIR": "$drona_job_dir", "MAX_POINTS": 120 },
+  "retriever": "builtin:monitor_data",
+  "retrieverParams": {
+    "KIND": "cpu",
+    "JOB_DIR": "$drona_job_dir",
+    "RUN_ID": "$drona_job_scope",
+    "NODE": "$drona_node_scope",
+    "MAX_POINTS": 120
+  },
   "refreshInterval": 10,
   "refreshWhile": "!drona_status.DONE",
   "maxDataPoints": 120,
@@ -150,7 +156,7 @@ away. The full data stays in the browser, and downsampling is redone for the vis
 range, so zooming in reveals progressively finer detail until every row is drawn.
 
 **Retriever support.** The retriever must be able to return everything when asked.
-The built-in `drona_cpu_chart_data.sh` and `drona_gpu_chart_data.sh` treat
+[`builtin:monitor_data`](./retriever-scripts#builtinmonitor_data) treats
 `MAX_POINTS=0` as "all samples". Without `zoomRetrieverParams`, zoom still works but only
 over what the retriever already returns (typically the tail). The full response is one
 JSON document: roughly 1–2 MB for a 48-hour job sampled every 10 s.
@@ -188,6 +194,15 @@ something that runs without a job, let your own monitor write a file with this n
 these columns, with `$DRONA_WF_ID` as the run ID, and set `RUN_ID` to
 `$drona_create_manage_allworkflows` (the selected workflow) and `NODE` to the node's name
 in the chart.
+
+The Manage page stops looking for data when monitoring was not turned on in the form (no
+monitor script in `.drona/`). With your own monitor, a page opened before the first sample
+therefore shows the chart only after a reload. To keep looking, set this next to the `$ref`
+of `drona_hidden_cpu_chart_check` (the same with `gpu` for GPUs):
+
+```json
+"refreshWhile": "!drona_cpu_monitor_active.ACTIVE && !drona_status.DONE"
+```
 
 ## Dynamic series (`series: "auto"`)
 
@@ -268,7 +283,7 @@ order, not what a key *means*.
 
 Each panel entry accepts `title`, `series` (required — usually an explicit
 `{key, label, color}` array per panel, since the point is hand-grouping *known* keys),
-`seriesMatch`, `seriesLabelMap`, `colors`, `chartType`, `yAxis`, `stacked`, `showLegend`, `showGrid`,
+`seriesMatch`, `seriesLabelMap`, `colors`, `chartType`, `curve`, `yAxis`, `stacked`, `showLegend`, `showGrid`,
 and `height`. Anything a panel omits falls back to the matching top-level prop — in the
 example above, both panels inherit the top-level `xAxis`, but the second panel
 overrides `chartType` to `"area"` and both override `yAxis`.
@@ -302,7 +317,7 @@ panel count adjusts automatically as new keys show up in the data:
 
 An 8-GPU job's data produces 4 panels of 2 lines each here; a 1-GPU job produces a
 single panel with 1 line. Unlike `panels`, every generated panel shares the same
-`chartType`/`yAxis`/`stacked`/`showLegend`/`showGrid`/`height` from the top-level props
+`chartType`/`curve`/`yAxis`/`stacked`/`showLegend`/`showGrid`/`height` from the top-level props
 — there's no per-panel override, since the groups themselves aren't hand-authored.
 
 `showTable` still works with either mode — it renders one combined table covering
@@ -426,7 +441,7 @@ echo "{ $FIELDS }"
   once the job ends (after one final fetch that picks up the last samples) instead of
   polling a finished job for as long as the page is open. See
   [Stopping refreshes with `refreshWhile`](./retriever-scripts#stopping-refreshes-with-refreshwhile).
-- A failed poll keeps the current chart on screen with an inline "Refresh failed" note
+- A failed poll keeps the current chart on screen with an inline "Data from ... ago" note
   rather than clearing it; see [When a refresh fails](./retriever-scripts#when-a-refresh-fails).
 - Prefer the tail-based array shape whenever a log file already exists or is cheap to
   maintain — it survives missed polls and page reloads for free.

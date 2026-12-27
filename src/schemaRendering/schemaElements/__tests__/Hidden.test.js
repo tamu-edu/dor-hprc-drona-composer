@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen, act } from '@testing-library/react';
 import Hidden from '../Hidden';
+import { RetrieverFailuresProvider } from '../../RetrieverFailures';
 import { FormValuesContext } from '../../FormValuesContext';
 
 const okResponse = (payload) => ({
@@ -19,7 +20,7 @@ function renderHidden(props) {
   const updateValue = jest.fn();
   const utils = render(
     <FormValuesContext.Provider value={{ values: [], updateValue, environment: { env: 'Test', src: '/envs' } }}>
-      <Hidden name="drona_status" retriever="r.sh" {...props} />
+      <RetrieverFailuresProvider><Hidden name="drona_status" retriever="r.sh" {...props} /></RetrieverFailuresProvider>
     </FormValuesContext.Provider>
   );
   return { ...utils, updateValue, input: () => utils.container.querySelector('input[type="hidden"]') };
@@ -43,7 +44,7 @@ afterEach(() => {
 });
 
 describe('Hidden failureNotice', () => {
-  it('shows the notice instead of the global error when the first fetch fails', async () => {
+  it('shows the notice instead of an entry in the bar when the first fetch fails', async () => {
     const setError = jest.fn();
     global.fetch = jest.fn().mockResolvedValue(errorResponse());
 
@@ -82,15 +83,15 @@ describe('Hidden failureNotice', () => {
     expect(input().value).toBe('DONE');
   });
 
-  it('without failureNotice, a failed first fetch goes to the global error and shows no notice', async () => {
+  it('without failureNotice, a failed first fetch is listed in the bar', async () => {
     const setError = jest.fn();
     global.fetch = jest.fn().mockResolvedValue(errorResponse());
 
     renderHidden({ setError });
     await poll(500);
 
-    expect(setError).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByTestId('retriever-failures')).toHaveTextContent('drona_status: squeue failed');
+    expect(setError).not.toHaveBeenCalled();
   });
 });
 

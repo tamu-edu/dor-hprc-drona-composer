@@ -2,9 +2,11 @@ from flask import Flask, render_template, redirect, jsonify, current_app
 from flask_cors import CORS
 from views.job_composer import job_composer
 from views import socket_handler
+from views.guard import guard_supported, resolve_retriever_limits
 from views.utils import get_current_drona_dir, get_drona_root
 import yaml
 import os
+import sys
 
 app = Flask(__name__)
 
@@ -40,28 +42,10 @@ def load_config(config_file='config.yml'):
         config_data = yaml.safe_load(file)
     return config_data
 
-def resolve_retriever_timeout(config):
-    """Seconds a retriever script may run before it is killed: `retriever_timeout`
-    in config.yml, else the DRONA_RETRIEVER_TIMEOUT environment variable, else 10.
-    Resolved once at startup; an invalid value stops the app with a clear error
-    instead of being silently replaced."""
-    value = config.get('retriever_timeout', os.getenv('DRONA_RETRIEVER_TIMEOUT', 10))
-    try:
-        timeout = int(value)
-    except (TypeError, ValueError):
-        timeout = 0
-    if timeout <= 0:
-        raise ValueError(
-            f"retriever_timeout must be a positive whole number of seconds, got {value!r}"
-        )
-    return timeout
-
-def resolve_env_import_enabled(config):
-    """Whether users may import environments from env_repo_github: `env_import_enabled`
-    in config.yml (missing = true, for config.yml files from before this setting).
-    An empty env_repo_github also disables import, since there is nothing to import from.
-    An unrecognized value stops the app with a clear error."""
-    value = config.get('env_import_enabled', True)
+def config_bool(config, key, default=True):
+    """A true/false setting from config.yml (also yes/no, on/off, 1/0); missing = default.
+    An unrecognized value stops the app with an error naming the setting."""
+    value = config.get(key, default)
     if isinstance(value, str):
         normalized = value.strip().lower()
         if normalized in ('true', 'yes', 'on', '1'):
@@ -71,14 +55,38 @@ def resolve_env_import_enabled(config):
     elif isinstance(value, int):
         value = bool(value)
     if not isinstance(value, bool):
-        raise ValueError(f"env_import_enabled must be true or false, got {value!r}")
-    return value and bool(config.get('env_repo_github'))
+        raise ValueError(f"{key} must be true or false, got {value!r}")
+    return value
+
+def resolve_sanitize_html(config):
+    """Whether HTML from environments (allowHtml cards, html table columns) is cleaned with DOMPurify:
+    `sanitize_html` in config.yml, not in the template (missing = true). false is only for sites whose own
+    environments still need inline scripts or event handlers."""
+    return config_bool(config, 'sanitize_html')
+
+def resolve_env_import_enabled(config):
+    """Whether users may import environments from env_repo_github: `env_import_enabled`
+    in config.yml (missing = true, for config.yml files from before this setting).
+    An empty env_repo_github also disables import, since there is nothing to import from.
+    An unrecognized value stops the app with a clear error."""
+    return config_bool(config, 'env_import_enabled') and bool(config.get('env_repo_github'))
+
+def resolve_guard_enabled(config):
+    """Whether scripts run within resource limits: `guard_enabled` in config.yml (missing = true).
+    Without it only the retrievers' run time is limited."""
+    enabled = config_bool(config, 'guard_enabled')
+    if enabled and not guard_supported():
+        print("warning: resource limits need Linux; only the run time of retrievers is limited", file=sys.stderr)
+        return False
+    return enabled
 
 config_data = load_config()
 config = config_data.get(env, config_data.get('local', config_data['production']))
 app.config.update(config)
-app.config['retriever_timeout'] = resolve_retriever_timeout(app.config)
+app.config['retriever_limits'] = resolve_retriever_limits(app.config)
+app.config['guard_enabled'] = resolve_guard_enabled(app.config)
 app.config['env_import_enabled'] = resolve_env_import_enabled(app.config)
+app.config['sanitize_html'] = resolve_sanitize_html(app.config)
 app.config['user'] = os.environ['USER']
 app.config['drona_root'] = get_drona_root()
 

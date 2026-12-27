@@ -23,6 +23,10 @@ Run a script by hand the same way to refresh its file, for example after new GPU
 |---|---|---|
 | `slurm/generate_slurm_gpu_types.py` | `slurm_gpu_types.json`: GPU types, vendors, partitions, constraints | `drona_slurm_gpu_types.sh` (GPU dropdowns), the fallback cluster profile, environments |
 
+Written by hand, no script: `storage_monitor.json`, `{"paths": ["/project"]}`, the filesystems the
+storage monitor checks besides the working directory, `$HOME` and `$SCRATCH`
+(`retrieve_storage_monitor_start` in `runtime_support/drona_runtime_utils/monitoring.py`).
+
 Notes
 
 - Run as an account that sees the partitions users submit to; Slurm only reports what the running

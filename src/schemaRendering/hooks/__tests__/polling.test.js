@@ -3,6 +3,7 @@ import { render, act } from '@testing-library/react';
 import { useRetriever } from '../useRetriever';
 import { usePolling } from '../usePolling';
 import { FormValuesContext } from '../../FormValuesContext';
+import { RetrieverFailuresContext } from '../../RetrieverFailures';
 import { CollapsedProvider } from '../../CollapsedContext';
 import { FAILURE_ESCALATION_THRESHOLD } from '../../utils/retrieverFailures';
 
@@ -32,10 +33,15 @@ const errorResponse = (status = 504) => ({
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
 let hookState;
-function RetrieverProbe({ onError }) {
-  hookState = useRetriever({ retrieverPath: 'r.sh', parseJSON: true, onError });
+function Probe() {
+  hookState = useRetriever({ retrieverPath: 'r.sh', parseJSON: true, failureLabel: 'Probe' });
   return null;
 }
+function RetrieverProbe({ report }) {
+  return <RetrieverFailuresContext.Provider value={report}><Probe /></RetrieverFailuresContext.Provider>;
+}
+// Reports of a failure; the others (null) take the element off the list
+const failuresIn = (report) => report.mock.calls.map(([, failure]) => failure).filter(Boolean);
 
 beforeEach(() => {
   global.document.dashboard_url = 'http://test.com';
@@ -49,11 +55,11 @@ afterEach(() => {
 });
 
 describe('useRetriever background refreshes', () => {
-  it('keeps data and sets refreshError instead of alerting on a failed poll', async () => {
-    const onError = jest.fn();
+  it('keeps data and sets refreshError without listing the element on a failed poll', async () => {
+    const report = jest.fn();
     global.fetch = jest.fn().mockResolvedValueOnce(okResponse([1])).mockResolvedValue(errorResponse());
 
-    render(withContext(<RetrieverProbe onError={onError} />));
+    render(withContext(<RetrieverProbe report={report} />));
     await flush();
     expect(hookState.data).toEqual([1]);
     expect(hookState.lastSuccessAt).not.toBeNull();
@@ -64,37 +70,40 @@ describe('useRetriever background refreshes', () => {
     expect(hookState.data).toEqual([1]);
     expect(hookState.error).toBeNull();
     expect(hookState.refreshError).toMatchObject({ message: 'timed out', status_code: 504 });
-    expect(onError).not.toHaveBeenCalled();
+    expect(failuresIn(report)).toHaveLength(0);
   });
 
-  it('escalates to onError once after repeated failed polls, and clears on success', async () => {
-    const onError = jest.fn();
+  it('lists the element after repeated failed polls, and takes it off the list on success', async () => {
+    const report = jest.fn();
     global.fetch = jest.fn().mockResolvedValueOnce(okResponse([1])).mockResolvedValue(errorResponse());
 
-    render(withContext(<RetrieverProbe onError={onError} />));
+    render(withContext(<RetrieverProbe report={report} />));
     await flush();
 
-    for (let i = 0; i < FAILURE_ESCALATION_THRESHOLD + 1; i++) {
+    for (let i = 1; i <= FAILURE_ESCALATION_THRESHOLD; i++) {
+      expect(failuresIn(report)).toHaveLength(0);
       await act(async () => { hookState.refetch({ background: true }); });
       await flush();
     }
-    expect(onError).toHaveBeenCalledTimes(1);
+    expect(failuresIn(report)).toHaveLength(1);
+    expect(failuresIn(report)[0]).toMatchObject({ label: 'Probe', error: { status_code: 504 } });
 
     global.fetch.mockResolvedValue(okResponse([2]));
     await act(async () => { hookState.refetch({ background: true }); });
     await flush();
     expect(hookState.data).toEqual([2]);
     expect(hookState.refreshError).toBeNull();
+    expect(report.mock.calls.at(-1)[1]).toBeNull();
   });
 
-  it('still alerts immediately when the first load fails', async () => {
-    const onError = jest.fn();
+  it('lists the element immediately when the first load fails', async () => {
+    const report = jest.fn();
     global.fetch = jest.fn().mockResolvedValue(errorResponse(500));
 
-    render(withContext(<RetrieverProbe onError={onError} />));
+    render(withContext(<RetrieverProbe report={report} />));
     await flush();
 
-    expect(onError).toHaveBeenCalledTimes(1);
+    expect(failuresIn(report)).toHaveLength(1);
     expect(hookState.error).toMatchObject({ status_code: 500 });
   });
 
@@ -178,7 +187,7 @@ describe('useRetriever isRefreshing', () => {
       .mockResolvedValueOnce(okResponse([1]))
       .mockImplementation(() => new Promise((resolve) => { resolveFetch = () => resolve(okResponse([2])); }));
 
-    render(withContext(<RetrieverProbe onError={jest.fn()} />));
+    render(withContext(<RetrieverProbe report={jest.fn()} />));
     await flush();
     expect(hookState.isLoading).toBe(false);
     expect(hookState.isRefreshing).toBe(false);

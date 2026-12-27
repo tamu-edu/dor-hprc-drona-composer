@@ -2,8 +2,6 @@ from flask import request, jsonify, make_response, current_app as app
 import os
 import json
 import jsonref
-import signal
-import subprocess
 import time
 import traceback
 from string import Template
@@ -11,10 +9,12 @@ from urllib.request import urlopen
 from urllib.parse import urlparse, unquote
 from .error_handler import APIError, handle_api_error
 from copy import deepcopy
+from . import guard
 from .utils import get_envs_dir, get_runtime_dir
 from .env_api import check_compatible, read_env_requirement
 from .logger import Logger
-from runtime_support.db_access.builtin_retrievers import BUILTIN_REGISTRY, BuiltinRetrieverError
+from runtime_support.db_access.builtin_retrievers import (
+    BUILTIN_REGISTRY, BuiltinRetrieverError, BuiltinRetrieverTimeout)
 from runtime_support import drona_runtime_paths
 from . import downloads, services
 
@@ -23,6 +23,9 @@ from . import downloads, services
 # from data rather than from occasional UI alerts.
 retriever_error_logger = Logger(os.path.join(
     os.path.dirname(os.getenv('LOG_DIRECTORY', 'logs/drona_log')), 'retriever_errors'))
+
+# Remote $ref files in a schema: the longest the server may be silent.
+REMOTE_REF_TIMEOUT_SECONDS = 10
 
 def _log_retriever_failure(kind, script, duration, env_vars, message):
     params = {k: v for k, v in (env_vars or {}).items() if k not in ('DRONA_ENV_DIR', 'DRONA_ENV_NAME')}
@@ -126,27 +129,13 @@ def execute_script(
     if env_vars:
         execution_env.update(_unwrap_json_params(env_vars))
     
-    # Retrievers are polled by the UI (e.g. every 10-30s on the Manage page), so
-    # a hung squeue/sstat must not hold a worker indefinitely: other polls queue
-    # behind it and the proxy starts returning 502/504s. Kill it after
-    # retriever_timeout (resolved once at startup in app.py) and report which
-    # script was slow instead.
-    # start_new_session puts the script and anything it spawns (squeue, sstat,
-    # ...) in their own process group, so a timeout can kill all of them;
-    # killing only the shell would leave children holding the output pipes.
-    timeout = app.config['retriever_timeout']
+    # Retrievers are polled by the UI (e.g. every 10-30s on the Manage page), so a hung squeue/sstat
+    # must not hold a worker indefinitely: other polls queue behind it and the proxy starts returning
+    # 502/504s. A script that goes over one of the retriever_limits is stopped with all it started.
     start = time.monotonic()
     try:
-        proc = subprocess.Popen(
-            cmd,
-            shell=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            universal_newlines=True,
-            cwd=retriever_dir,
-            env=execution_env,
-            start_new_session=True
-        )
+        result = guard.run(['/bin/sh', '-c', cmd], app.config['retriever_limits'], app.config['guard_enabled'],
+                           cwd=retriever_dir, env=execution_env)
     except OSError as e:
         raise APIError(
             f"Failed to execute {script_type.lower()} script",
@@ -154,32 +143,28 @@ def execute_script(
             details={'error': str(e), 'script': retriever_path, 'cmd': cmd}
         )
 
-    try:
-        stdout, stderr = proc.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        proc.communicate()
-        _log_retriever_failure('timeout', retriever_path, time.monotonic() - start, env_vars,
-                               f"exceeded {timeout}s")
+    duration = time.monotonic() - start
+    stdout, stderr = result.stdout, result.stderr
+
+    if result.stopped:
+        limit, reason = result.stopped['limit'], result.stopped['message']
+        _log_retriever_failure('timeout' if limit == 'run_time' else limit, retriever_path, duration, env_vars,
+                               reason + ("; a process it started is still running after the kill"
+                                         if result.left_running else ""))
         raise APIError(
-            f"The {script_type.lower()} script timed out after {timeout}s",
-            status_code=504,
-            details={'script': retriever_path, 'timeout': timeout}
+            f"Stopped because {reason}",
+            status_code=504 if limit == 'run_time' else 500,
+            details={'script': retriever_path, 'limit': limit, 'value': result.stopped['value']}
         )
 
-    duration = time.monotonic() - start
-
-    if proc.returncode != 0:
+    if result.returncode != 0:
         _log_retriever_failure('exit', retriever_path, duration, env_vars,
-                               f"exit code {proc.returncode}: {stderr}")
+                               f"exit code {result.returncode}: {stderr}")
         raise APIError(
             f"Failed to execute {script_type.lower()} script",
             status_code=500,
             details={
-                'error': f"Command '{cmd}' returned non-zero exit status {proc.returncode}.",
+                'error': f"Command '{cmd}' returned non-zero exit status {result.returncode}.",
                 'stderr': stderr,
                 'script': retriever_path,
                 'cmd': cmd
@@ -233,6 +218,9 @@ def execute_builtin(retriever_path, params):
         _log_retriever_failure('builtin_invalid_params', retriever_path,
                                time.monotonic() - start, params, str(e))
         raise APIError(str(e), status_code=400, details={'builtin': name, 'params': params})
+    except BuiltinRetrieverTimeout as e:
+        _log_retriever_failure('timeout', retriever_path, time.monotonic() - start, params, str(e))
+        raise APIError(f"Stopped because {e}", status_code=504, details={'builtin': name})
 
 def _make_schema_loader(env_dir):
     """
@@ -250,7 +238,7 @@ def _make_schema_loader(env_dir):
             with open(unquote(parsed.path), encoding="utf-8") as content:
                 raw = content.read()
         else:
-            with urlopen(uri) as content:
+            with urlopen(uri, timeout=REMOTE_REF_TIMEOUT_SECONDS) as content:
                 raw = content.read().decode("utf-8")
         raw = Template(raw).safe_substitute(DRONA_RUNTIME_DIR=get_runtime_dir(), DRONA_ENV_DIR=env_dir)
         return json.loads(raw, **kwargs)

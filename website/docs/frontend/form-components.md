@@ -186,7 +186,7 @@ A declarative, self-contained live chart backed by Recharts. Polls a retriever s
 - `chartType="line"` ("line"|"bar"|"area"|"pie", optional) - Chart type. Applies to the single pane, or uniformly to every `seriesPerPanel`-generated panel; ignored for `panels` entries that set their own `chartType`.
 - `retriever - Path to the retriever script` (string) - 
 - `retrieverParams` (Object, optional) - Params passed to the script, `$fieldName` values are substituted from form state
-- `refreshInterval` (number, optional) - Poll interval in seconds. Omit/0 to fetch once on mount only. Paused while the browser tab is hidden; a poll is skipped if the previous one is still running. A failed poll keeps the chart with an inline "Refresh failed" note, and only raises the global error after several failures in a row.
+- `refreshInterval` (number, optional) - Poll interval in seconds. Omit/0 to fetch once on mount only. Paused while the browser tab is hidden; a poll is skipped if the previous one is still running. A failed poll keeps the chart with an inline "Data from ... ago" note, and is listed in the bar above the form after several failures in a row.
 - `refreshWhile` (string, optional) - Condition (same syntax as `condition`); polling only runs while it is true, with one final fetch when it turns false, e.g. "!drona_status.DONE"
 - `maxDataPoints=120` (number, optional) - Rolling window cap (client-side safety net, applied regardless of what the retriever returns)
 - `series="auto"` (string|Array, optional) - "auto" to derive series from sample keys, or an array of `{key, label, color, tooltip}` objects for fixed, known metrics. `tooltip` (optional) is the tooltip text for that series instead of the bare value, with `{key}` placeholders filled from the same sample, e.g. `"{cpu}% · {cores_used} of {ncpu} cores"`; a sample without one of the keys shows the bare value.
@@ -195,12 +195,13 @@ A declarative, self-contained live chart backed by Recharts. Polls a retriever s
 - `xAxis` (Object, optional) - `{key="timestamp", label, format, unit}`. `format`: "time"|"date"|"datetime" applies a built-in formatter; `unit`: "s"|"ms" (default "s") for timestamp values.
 - `yAxis` (Object, optional) - `{label, min, max}`
 - `stacked=false` (boolean, optional) - Stack series (bar/area only)
+- `curve="monotone"` (string, optional) - How line/area charts join the points: `"monotone"` (smooth cubic pieces that never overshoot the data), `"linear"` (straight lines), `"step"` / `"stepBefore"` / `"stepAfter"` (staircase), `"natural"` (natural cubic spline, can overshoot) or `"basis"` (B-spline, does not pass through the points). Can also be set per panel and per explicit series (`{key, label, color, curve}`). Unknown values fall back to `"monotone"`.
 - `height=300` (number, optional) - Chart height in pixels. Applies per-panel when `panels`/`seriesPerPanel` is used, unless a `panels` entry overrides it.
 - `showLegend=true` (boolean, optional) - Show legend when there are 2+ series in a given pane
 - `showGrid=true` (boolean, optional) - Show gridlines
 - `showTable=false` (boolean, optional) - Show a "view as table" toggle below the chart (accessibility fallback). With `panels`/`seriesPerPanel`, one combined table covers every series across all panels.
 - `emptyMessage="No data yet"` (string, optional) - Message shown before the first sample arrives
-- `panels` (`Array<Object>`, optional) - Explicit, manual panel split from one shared poll: `{title, series, seriesMatch, seriesLabelMap, colors, chartType, yAxis, stacked, showLegend, showGrid, height}` per panel. `series` is required per panel (usually an explicit `{key,label,color}` array, since the point is hand-grouping known keys by meaning). Omitted per-panel options fall back to the top-level prop of the same name. Takes precedence over `seriesPerPanel` if both are set.
+- `panels` (`Array<Object>`, optional) - Explicit, manual panel split from one shared poll: `{title, series, seriesMatch, seriesLabelMap, colors, chartType, curve, yAxis, stacked, showLegend, showGrid, height}` per panel. `series` is required per panel (usually an explicit `{key,label,color}` array, since the point is hand-grouping known keys by meaning). Omitted per-panel options fall back to the top-level prop of the same name. Takes precedence over `seriesPerPanel` if both are set.
 - `seriesPerPanel` (number, optional) - Automatic split: chunks the series derived from the top-level `series` prop (auto or explicit) into groups of this size, one panel per group, in first-seen order. Panel count adjusts as new keys appear in the data. Ignored if `panels` is set.
 - `layout` (string | Object | Array, optional) - Frame around the chart: `"card"` or `"boxed"`, e.g. `{ "preset": "card", "title": "CPU · Node $drona_node_scope" }`. It replaces the label. See [Choice element styling](#choice-element-styling)
 - `expandable` (boolean, optional, default `false`) - Show an **Expand** button that opens the chart in a large popup. Goes well with a small `height`
@@ -686,7 +687,7 @@ A table that works like a `dynamicSelect`: its rows come from a retriever script
 - `label` (string, optional) - Display label for the field
 - `retriever - Path to the script that retrieves the rows` (string) - 
 - `retrieverParams` (Object, optional) - Parameters passed to the script as environment variables, values with $ prefix will be replaced with form values
-- `columns` (Array, optional) - Header names or objects `{ title?, align?: "left"|"right", sortable?: boolean (default true), width?, html?: boolean }`. When the retriever returns `columns` these refine them by position; otherwise they define the columns (legacy form: objects with `key` read that row key).
+- `columns` (Array, optional) - Header names or objects `{ title?, align?: "left"|"right", sortable?: boolean (default true), width?, html?: boolean }` (`html` cells are cleaned like `allowHtml` cards). When the retriever returns `columns` these refine them by position; otherwise they define the columns (legacy form: objects with `key` read that row key).
 - `value` (Object, optional) - Default/initial selected row (object with value and label)
 - `options` (Array, optional) - Initial rows, may be overridden by retriever
 - `searchable=true` (boolean, optional) - Show a search box that filters rows across all columns
@@ -808,7 +809,8 @@ Executes dynamic scripts without any visual output. Takes no space and displays 
 - `retrieverParams` (Object, optional) - Parameters passed to the script as environment variables
 - `refreshInterval` (number, optional) - Auto-execution interval in seconds. Paused while the browser tab is hidden; a poll is skipped if the previous one is still running.
 - `refreshWhile` (string, optional) - Condition (same syntax as `condition`); periodic refresh only runs while it is true, with one final refresh when it turns false, e.g. "!drona_status.DONE"
-- `failureNotice` (string, optional) - Text of a small warning shown while the retriever is failing, e.g. "Job status cannot be updated right now", with the age of the last good value. It replaces the page-wide error alert for this element
+- `outputs` (Object, optional) - The retriever prints a JSON object; each entry is a form field and the key of its value (text or number). Fields the form does not have are skipped. A failure leaves all of them as they are. Needs environment API 2.5
+- `failureNotice` (string, optional) - Text of a small warning shown while the retriever is failing, e.g. "Job status cannot be updated right now", with the age of the last good value. It replaces the entry in the bar above the form for this element
 
 ### Examples
 #### Example 1
@@ -830,6 +832,19 @@ Executes dynamic scripts without any visual output. Takes no space and displays 
 "type": "hidden",
 "name": "staticAction",
 "value": "some_static_value"
+}
+```
+
+#### Example 3
+```json
+// One request that fills several fields: the script prints {"job": "RUNNING", "workflow": "RUNNING"}.
+// Every field needs an element of its own, e.g. { "type": "hidden", "name": "drona_workflow_status" }
+{
+"type": "hidden",
+"name": "drona_status",
+"retriever": "retrievers/states.sh",
+"refreshInterval": 30,
+"outputs": { "drona_status": "job", "drona_workflow_status": "workflow" }
 }
 ```
 
@@ -1133,9 +1148,9 @@ Displays static or dynamically fetched text content. Can show plain text or HTML
 - `isDynamic=false` (boolean, optional) - Whether content should be fetched from a script retriever
 - `retriever` (string, optional) - Path to the script file that will generate dynamic content
 - `retrieverParams` (Object, optional) - Parameters passed to the script as environment variables, values with $ prefix will be replaced with form values
-- `allowHtml=false` (boolean, optional) - Whether to render content as HTML using dangerouslySetInnerHTML. A `<details>` the user opened or closed keeps that state when a refresh replaces the HTML (matched by `id`, else by its `<summary>` text)
+- `allowHtml=false` (boolean, optional) - Whether to render content as HTML using dangerouslySetInnerHTML. A `<details>` the user opened or closed keeps that state when a refresh replaces the HTML (matched by `id`, else by its `<summary>` text). The HTML is cleaned like the JSON path (no scripts, event handlers or iframes) unless the site sets [`sanitize_html: false`](../overview/installation)
 - `showRefreshButton=false` (boolean, optional) - Whether to show a manual refresh button for dynamic content
-- `refreshInterval` (number, optional) - Auto-refresh interval in seconds. Paused while the browser tab is hidden; a poll is skipped if the previous one is still running. A failed poll keeps the previous content with an inline "Refresh failed" note, and only raises the global error after several failures in a row.
+- `refreshInterval` (number, optional) - Auto-refresh interval in seconds. Paused while the browser tab is hidden; a poll is skipped if the previous one is still running. A failed poll keeps the previous content with an inline "Data from ... ago" note, and is listed in the bar above the form after several failures in a row.
 - `refreshWhile` (string, optional) - Condition (same syntax as `condition`); auto-refresh only runs while it is true, with one final refresh when it turns false, e.g. "!drona_status.DONE"
 - `format` (string, optional) - `"json"`: the retriever prints JSON and `template` turns it into HTML. See [JSON content and templates](#json-content-and-templates). Without it the retriever's text or HTML is shown as before
 - `template` (string, optional) - With `format: "json"`: a Mustache template, inline or the name of an `.html` file, or `builtin:<name>`

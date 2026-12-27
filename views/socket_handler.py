@@ -9,7 +9,8 @@ import fcntl
 import signal
 import sys
 from datetime import datetime
-from flask import request, jsonify, Blueprint
+from flask import current_app, request, jsonify, Blueprint
+from views.guard import DRIVER_USAGE_LOG, driver_guard
 from views.utils import get_drona_dir, get_runtime_dir
 
 
@@ -29,13 +30,14 @@ def get_jobs_dir():
 
 # Python pty is necessary to handle things carriage returns
 def create_pty_wrapper_script(jobs_dir, bash_cmd, drona_job_id, job_location, runtime_dir, env_dir, env_name,
-                              console_id=None, wf_name=None, run_dir=None):
+                              console_id=None, wf_name=None, run_dir=None, guard=None):
     """Create a Python wrapper script that uses PTY for proper terminal emulation.
 
     console_id names the console files (.active_jobs/<console_id>.*); it defaults to the
     workflow id. A run on an existing workflow passes its own run id and run_dir (the
     <wfdir>/.drona/runs/<timestamp>/ folder), and gets one line in .drona/runs/actions.log.
-    The command starts in the workflow directory (job_location) when it exists."""
+    The command starts in the workflow directory (job_location) when it exists.
+    guard: arguments for Python to run the command with the guard (views/guard.py), None for without."""
     console_id = console_id or drona_job_id
     actions_log = os.path.join(os.path.dirname(run_dir), "actions.log") if run_dir else None
     start_cwd = job_location if job_location and os.path.isdir(job_location) else None
@@ -60,12 +62,26 @@ JOBS_DIR = {jobs_dir!r}
 STATUS_FILE = os.path.join(JOBS_DIR, f"{{JOB_ID}}.json")
 OUTPUT_FILE = os.path.join(JOBS_DIR, f"{{JOB_ID}}.out")
 BASH_CMD = {bash_cmd!r}
+GUARD = {guard!r}
+DRIVER_USAGE_LOG = {DRIVER_USAGE_LOG!r}
+
+DRIVER = None  # the running driver, for stop_driver
+
+def stop_driver():
+    """Ask the driver (or the guard, which passes it on) to stop, and kill it when it doesn't."""
+    for number, seconds in ((signal.SIGTERM, 4), (signal.SIGKILL, 1)):
+        try:
+            os.killpg(DRIVER.pid, number)
+            DRIVER.wait(timeout=seconds)
+        except (ProcessLookupError, subprocess.TimeoutExpired):
+            pass
 
 def update_status(status, exit_code=None):
     """Update job status file"""
     status_data = {{
         "job_id": JOB_ID,
         "status": status,
+        "pid": os.getpid(),
             "created_at": {datetime.now().isoformat()!r},
         "updated_at": datetime.now().isoformat()
     }}
@@ -77,6 +93,7 @@ def update_status(status, exit_code=None):
 
 def run_command_with_pty():
     """Run command with PTY for proper terminal emulation"""
+    global DRIVER
     try:
         # Update status to running
         update_status("running")
@@ -111,9 +128,19 @@ def run_command_with_pty():
 
 
         
+        command = ['bash', '-c', BASH_CMD]
+        report = ()
+        if GUARD:
+            try:
+                report = (os.open(DRIVER_USAGE_LOG, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o666),)
+                command = [sys.executable or 'python3'] + GUARD + ['--report-fd', str(report[0]), '--'] + command
+            except OSError:
+                pass  # no log to write to: run without the guard
+
         # Start process with PTY
-        proc = subprocess.Popen(
-            ['bash', '-c', BASH_CMD],
+        proc = DRIVER = subprocess.Popen(
+            command,
+            pass_fds=report,
             stdin=slave,
             stdout=slave,
             stderr=slave,
@@ -214,7 +241,10 @@ def cleanup_after_delay():
 if __name__ == "__main__":
     # Set up signal handlers for graceful shutdown
     def signal_handler(signum, frame):
+        if DRIVER:
+            stop_driver()
         update_status("killed", 130)
+        log_action(130)
         sys.exit(130)
     
     signal.signal(signal.SIGTERM, signal_handler)
@@ -237,7 +267,7 @@ if __name__ == "__main__":
     return wrapper_content
 
 def start_external_job(bash_cmd, drona_job_id, job_location, runtime_dir, env_dir, env_name,
-                       console_id=None, wf_name=None, run_dir=None):
+                       console_id=None, wf_name=None, run_dir=None, guard=None):
     """Start job as completely external process using PTY"""
     jobs_dir = get_jobs_dir()
     console_id = console_id or drona_job_id
@@ -253,7 +283,8 @@ def start_external_job(bash_cmd, drona_job_id, job_location, runtime_dir, env_di
         env_name,
         console_id=console_id,
         wf_name=wf_name,
-        run_dir=run_dir
+        run_dir=run_dir,
+        guard=guard
     )
     wrapper_path = os.path.join(jobs_dir, f"{console_id}_wrapper.py")
     
@@ -333,9 +364,13 @@ def start_job_route():
         return jsonify({'error': 'No bash_cmd provided'}), 400
 
 
+    guard = None
+    if current_app.config.get('guard_enabled'):
+        guard = driver_guard(user=os.getenv('USER', 'unknown'), environment=env_name, run=str(console_id))
+
     # Start external job (non-blocking)
     start_external_job(bash_cmd, drona_job_id, job_location, runtime_dir, env_dir, env_name,
-                       console_id=console_id, wf_name=wf_name, run_dir=run_dir)
+                       console_id=console_id, wf_name=wf_name, run_dir=run_dir, guard=guard)
 
     return jsonify({
         'job_id': console_id,
@@ -379,39 +414,24 @@ def job_output_incremental_route(job_id, from_byte):
         })
 
 def kill_job_route(job_id):
-    """Kill a running job"""
+    """Stop a running driver: ends its wrapper, which stops the driver and everything it started."""
     jobs_dir = get_jobs_dir()
-    
-    status_file = os.path.join(jobs_dir, f"{job_id}.json")
-    wrapper_file = os.path.join(jobs_dir, f"{job_id}_wrapper.py")
-    
     try:
-        # Find and kill the wrapper process
-        import psutil
-        for proc in psutil.process_iter(['pid', 'cmdline']):
-            try:
-                if wrapper_file in ' '.join(proc.info['cmdline']):
-                    proc.terminate()
-                    proc.wait(timeout=5)
-                    break
-            except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.TimeoutExpired):
-                continue
-        
-        # Update status
-        if os.path.exists(status_file):
-            with open(status_file, 'r') as f:
-                status_data = json.load(f)
-            status_data['status'] = 'killed'
-            status_data['exit_code'] = 130
-            status_data['updated_at'] = datetime.now().isoformat()
-            with open(status_file, 'w') as f:
-                json.dump(status_data, f)
-        
-        return jsonify({'message': 'Job termination requested'})
-    except ImportError:
-        return jsonify({'error': 'psutil not available - cannot kill jobs'}), 500
-    except Exception as e:
-        return jsonify({'error': f'Error killing job: {e}'}), 500
+        with open(os.path.join(jobs_dir, f"{job_id}.json")) as f:
+            status = json.load(f)
+        pid = int(status['pid']) if status['status'] == 'running' else None
+    except (OSError, ValueError, KeyError):
+        pid = None
+    # The number can belong to another process by now, or to one on another web node
+    wrapper_file = os.path.join(jobs_dir, f"{job_id}_wrapper.py")
+    if not pid or wrapper_file not in subprocess.run(['ps', '-ww', '-o', 'args=', '-p', str(pid)],
+                                                     stdout=subprocess.PIPE, text=True).stdout:
+        return jsonify({'error': 'This run is not running'}), 404
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass  # ended in the meantime
+    return jsonify({'message': 'Job termination requested'})
 
 def register_streaming_routes(blueprint):
     """Register streaming routes with the blueprint"""

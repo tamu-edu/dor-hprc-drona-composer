@@ -63,7 +63,7 @@ function DynamicSelect(props) {
     initialData: props.options || [],
     parseJSON: true,
     isShown: props.isShown,
-    onError: props.setError,
+    failureLabel: props.label || props.name,
   });
 
   useEffect(() => {

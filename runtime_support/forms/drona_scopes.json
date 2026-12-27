@@ -5,7 +5,11 @@
     "  $drona_job_scope  - the ONE selected job id. Job-level panels use it (retriever param JOBID, condition !drona_job_scope.).",
     "  $drona_node_scope - the ONE selected node, only set once a job is picked. Node-level panels use it (param NODE, condition !drona_node_scope.).",
     "  $drona_info_jobs - ALL job ids of the workflow, space separated (params JOBS/JOBIDS). Only for panels that span jobs on purpose (seff, jobs panel, WorkflowHistory).",
-    "Do not define other node/job pickers in panels; read these values instead."
+    "Do not define other node/job pickers in panels; read these values instead.",
+    "Refreshing stops when the jobs are done. The job picker goes on while the workflow result is UNKNOWN (accounting lags behind);",
+    "its JOBS, JOB_STATUS and JOB_STATES params are only there to refresh at once when a job is added or a status changes",
+    "(drona_job_states and drona_job_count: drona_slurm_jobs_panel.json). With one job it is not shown, so it does not poll.",
+    "The node picker refreshes when drona_job_nodes changes (same source), and only polls on a page without these fields."
   ],
   "drona_job_scope": {
     "type": "dynamicRadioGroup",
@@ -13,11 +17,15 @@
     "retriever": "builtin:db_job_options",
     "retrieverParams": {
       "id": "$drona_create_manage_allworkflows",
-      "state": "true"
+      "state": "true",
+      "JOBS": "$drona_info_jobs",
+      "JOB_STATUS": "$drona_status",
+      "JOB_STATES": "$drona_job_states"
     },
     "hideWhenSingle": true,
     "autoSelect": "first",
-    "refreshInterval": "60",
+    "refreshInterval": "54",
+    "refreshWhile": "!drona_job_count.1 && (!drona_workflow_status.DONE || drona_workflow_result.UNKNOWN)",
     "style": "compact",
     "useLabel": false
   },
@@ -27,11 +35,13 @@
     "condition": "!drona_job_scope.",
     "retriever": "drona_select_nodes.sh",
     "retrieverParams": {
-      "JOBID": "$drona_job_scope"
+      "JOBID": "$drona_job_scope",
+      "JOB_NODES": "$drona_job_nodes"
     },
     "hideWhenSingle": true,
     "hideWhenEmpty": true,
     "refreshInterval": "60",
+    "refreshWhile": "!drona_status.DONE && drona_job_count.",
     "style": "compact",
     "autoSelect": "first",
     "useLabel": false

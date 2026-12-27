@@ -1,11 +1,12 @@
 #!/bin/bash
-# Usage: drona_monitor_files.sh cpu|accelerator     (environment: JOB_DIR, RUN_ID, NODE)
+# Usage: drona_monitor_files.sh cpu|accelerator|storage     (environment: JOB_DIR, RUN_ID, NODE)
 #
 # Prints the path of the monitoring file the charts read. The name is a convention, shared
 # with the monitors in job_helpers/ (tests/test_monitor_files.py checks that they agree):
 #
 #   drona_monitoring/cpu_<run ID>_<node>.jsonl           drona_start_cpu_monitor
 #   drona_monitoring/accelerator_<run ID>_<node>.csv     drona_start_gpu_monitor_nvml, drona_start_pvc_monitor
+#   drona_monitoring/storage_<run ID>_<node>.jsonl       drona_start_storage_monitor
 #
 # The run ID is the Slurm job ID (<array job>_<task> for a job array), or the Drona workflow ID
 # (DRONA_WF_ID) when there is no job.
@@ -18,6 +19,7 @@ DIR="${JOB_DIR%"${JOB_DIR##*[![:space:]]}"}/drona_monitoring"
 case "$1" in
     cpu)         EXT=jsonl; OLD=(cpu_util) ;;
     accelerator) EXT=csv;   OLD=(pvc_util gpu_util) ;;
+    storage)     EXT=jsonl; OLD=() ;;
     *) exit 1 ;;
 esac
 

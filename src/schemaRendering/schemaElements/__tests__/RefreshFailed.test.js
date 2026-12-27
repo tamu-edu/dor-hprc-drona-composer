@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen, act } from '@testing-library/react';
 import StaticText from '../StaticText';
 import Chart from '../Chart';
+import { RetrieverFailuresProvider } from '../../RetrieverFailures';
 import { FormValuesContext } from '../../FormValuesContext';
 import { FAILURE_ESCALATION_THRESHOLD } from '../../utils/retrieverFailures';
 
@@ -30,16 +31,16 @@ const okResponse = (payload) => ({
 const errorResponse = () => ({
   ok: false,
   status: 504,
-  json: () => Promise.resolve({ message: 'The dynamic script script timed out after 30s' }),
+  json: () => Promise.resolve({ message: 'Stopped because it ran longer than 10 seconds' }),
 });
 
-function renderInForm(ui) {
-  return render(
-    <FormValuesContext.Provider value={{ values: [], updateValue: () => {}, environment: { env: 'Test', src: '/envs' } }}>
-      {ui}
-    </FormValuesContext.Provider>
-  );
-}
+const formContext = { values: [], updateValue: () => {}, environment: { env: 'Test', src: '/envs' } };
+const inForm = (ui) => (
+  <FormValuesContext.Provider value={formContext}>
+    <RetrieverFailuresProvider>{ui}</RetrieverFailuresProvider>
+  </FormValuesContext.Provider>
+);
+const renderInForm = (ui) => render(inForm(ui));
 
 // Advance one poll interval and let the mocked fetch settle
 async function poll(ms) {
@@ -58,17 +59,15 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-// escalates: whether repeated failures raise the global error alert. StaticText never does
-// (a073c2f: its failures stay in the element); Chart does after FAILURE_ESCALATION_THRESHOLD in a row.
 describe.each([
   ['StaticText', (setError) => (
-    <StaticText name="txt" isDynamic retrieverPath="r.sh" refreshInterval={10} setError={setError} />
-  ), 'hello', false],
+    <StaticText name="item" isDynamic retrieverPath="r.sh" refreshInterval={10} setError={setError} />
+  ), 'hello'],
   ['Chart', (setError) => (
-    <Chart name="chart" retriever="r.sh" refreshInterval={10} setError={setError} />
-  ), [{ timestamp: 1, cpu: 5 }], true],
-])('%s background refresh failures', (_name, makeElement, payload, escalates) => {
-  it('keeps content, shows the inline notice, and escalates (if at all) only after repeated failures', async () => {
+    <Chart name="item" retriever="r.sh" refreshInterval={10} setError={setError} />
+  ), [{ timestamp: 1, cpu: 5 }]],
+])('%s background refresh failures', (_name, makeElement, payload) => {
+  it('keeps content with an inline notice, and is listed in the bar only after repeated failures', async () => {
     const setError = jest.fn();
     global.fetch = jest.fn().mockResolvedValueOnce(okResponse(payload)).mockResolvedValue(errorResponse());
 
@@ -78,15 +77,30 @@ describe.each([
 
     await poll(10000);
     const notice = screen.getByTestId('refresh-failed-notice');
-    expect(notice).toHaveTextContent('Refresh failed');
+    expect(notice).toHaveTextContent('Data from');
     expect(notice).toHaveAttribute('title', expect.stringContaining('HTTP 504'));
-    expect(setError).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('retriever-failures')).not.toBeInTheDocument();
 
     for (let i = 1; i < FAILURE_ESCALATION_THRESHOLD; i++) await poll(10000);
-    expect(setError).toHaveBeenCalledTimes(escalates ? 1 : 0);
+    const bar = screen.getByTestId('retriever-failures');
+    expect(bar).toHaveTextContent("1 item can't be updated");
+    expect(bar).toHaveTextContent('item: Stopped because');
+    expect(setError).not.toHaveBeenCalled(); // no popup
 
     global.fetch.mockResolvedValue(okResponse(payload));
     await poll(10000);
     expect(screen.queryByTestId('refresh-failed-notice')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('retriever-failures')).not.toBeInTheDocument();
   });
+});
+
+it('one bar lists all failing elements, and drops one that is removed', async () => {
+  global.fetch = jest.fn().mockResolvedValue(errorResponse());
+  const element = (name) => <StaticText key={name} name={name} isDynamic retrieverPath="r.sh" />;
+  const { rerender } = render(inForm([element('one'), element('two')]));
+  await poll(500);
+  expect(screen.getByTestId('retriever-failures')).toHaveTextContent("2 items can't be updated");
+
+  rerender(inForm([element('two')]));
+  expect(screen.getByTestId('retriever-failures')).toHaveTextContent("1 item can't be updated");
 });

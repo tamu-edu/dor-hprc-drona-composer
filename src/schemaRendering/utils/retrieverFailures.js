@@ -2,16 +2,16 @@ import React from 'react';
 
 /**
  * Background refreshes (refreshInterval polls) that fail after an element has
- * already shown data don't raise the global error alert straight away: the
- * element keeps its last good data and shows RefreshFailedNotice instead.
- * The global alert is raised once this many polls in a row have failed.
+ * already shown data are only marked on the element (RefreshFailedNotice), which
+ * keeps its last good data. Once this many polls in a row have failed, the
+ * element is also listed in the bar above the form (RetrieverFailures.js).
  */
 export const FAILURE_ESCALATION_THRESHOLD = 3;
 
 /**
  * Normalise anything thrown while running a retriever (the {message,
  * status_code, details} objects from executeScript, or e.g. a SyntaxError from
- * parsing invalid JSON) into the shape the global error alert expects.
+ * parsing invalid JSON) into that shape.
  */
 export function toRetrieverError(err) {
   if (err && typeof err === 'object' && 'status_code' in err) return err;
@@ -43,7 +43,7 @@ export function formatAge(timestamp, now = Date.now()) {
  */
 export function RefreshFailedNotice({ error, lastSuccessAt }) {
   if (!error) return null;
-  const tooltip = [error.status_code ? `HTTP ${error.status_code}` : null, error.message]
+  const tooltip = ['Refresh failed', error.status_code ? `HTTP ${error.status_code}` : null, error.message]
     .filter(Boolean)
     .join(': ');
 
@@ -55,7 +55,7 @@ export function RefreshFailedNotice({ error, lastSuccessAt }) {
       role="status"
       data-testid="refresh-failed-notice"
     >
-      ⚠ Refresh failed{lastSuccessAt ? `, showing data from ${formatAge(lastSuccessAt)}` : ''}
+      ⚠ {lastSuccessAt ? `Data from ${formatAge(lastSuccessAt)}` : 'Refresh failed'}
     </div>
   );
 }

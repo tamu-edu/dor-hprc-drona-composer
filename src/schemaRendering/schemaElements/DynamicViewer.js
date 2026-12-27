@@ -149,7 +149,7 @@ function DynamicViewer(props) {
     parseJSON: true,
     isShown: props.isShown !== false,
     fetchOnMount: !!retrieverPath,
-    onError: props.setError,
+    failureLabel: props.label || props.name,
   });
 
   // Merge static config with dynamic data

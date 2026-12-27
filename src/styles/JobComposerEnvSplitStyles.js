@@ -470,6 +470,21 @@ const styles = `
   box-shadow: 0 -4px 8px -6px rgba(0, 0, 0, 0.18);
 }
 
+/* Elements whose retriever keeps failing, in one bar that stays visible at the top (RetrieverFailures.js) */
+.retriever-failures {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  max-height: 50vh;
+  overflow-y: auto;
+  margin-bottom: 0.75rem;
+  padding: 0.4rem 0.75rem;
+  font-size: var(--drona-text-ui);
+}
+.retriever-failures summary { cursor: pointer; }
+.retriever-failures ul { margin: 0.4rem 0 0; padding-left: 1.25rem; }
+.retriever-failures pre { margin: 0.25rem 0; white-space: pre-wrap; font-size: var(--drona-text-caption); }
+
 /* module element (Module.js): toolchain | search | Add on one row, suggestions below, badges */
 .module-search-row { position: relative; flex-wrap: nowrap; }
 .module-search-row .module-toolchain { flex: 0 0 auto; width: auto; max-width: 40%; }

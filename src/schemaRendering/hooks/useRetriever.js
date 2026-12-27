@@ -22,13 +22,14 @@
  *   fetchOnMount: true,
  *   debounceMs: 300,
  *   onSuccess: (data) => console.log('Fetched:', data),
- *   onError: (error) => console.error('Error:', error),
+ *   failureLabel: 'Protein data',
  * });
  */
 
-import { useState, useEffect, useRef, useContext, useCallback, useMemo } from 'react';
+import { useState, useEffect, useRef, useContext, useCallback, useMemo, useId } from 'react';
 import { FormValuesContext } from '../FormValuesContext';
 import { CollapsedContext } from '../CollapsedContext';
+import { RetrieverFailuresContext } from '../RetrieverFailures';
 import { getFieldValue } from '../utils/fieldUtils';
 import { executeScript } from '../utils/utils';
 import {
@@ -48,9 +49,9 @@ import {
  *   container the element counts as not shown, so nothing is fetched until it is opened.
  * @param {boolean} [options.fetchOnMount=true] - Auto-fetch when shown
  * @param {number} [options.debounceMs=300] - Debounce delay in milliseconds
- * @param {Function} [options.onError] - Error callback (the global error alert). For
- *   background refreshes after a successful fetch it only fires once
- *   FAILURE_ESCALATION_THRESHOLD refreshes in a row have failed.
+ * @param {string} [options.failureLabel] - Name of the element in the bar above the form that
+ *   lists failing retrievers; without it failures are not listed. A background refresh after a
+ *   successful fetch is only listed once FAILURE_ESCALATION_THRESHOLD in a row have failed.
  * @param {Function} [options.onSuccess] - Success callback
  * @returns {Object} Hook state and methods. `refetch({ background: true })` is
  *   for periodic polls: it is skipped while a request is still in flight, and a
@@ -68,7 +69,7 @@ export function useRetriever({
   isShown = true,
   fetchOnMount = true,
   debounceMs = 300,
-  onError,
+  failureLabel,
   onSuccess,
 }) {
   const [data, setData] = useState(initialData);
@@ -82,12 +83,14 @@ export function useRetriever({
   const { values: formValues, environment } = useContext(FormValuesContext);
   const isCollapsed = useContext(CollapsedContext);
   const isActive = isShown && !isCollapsed;
+  const reportFailure = useContext(RetrieverFailuresContext);
+  const failureId = useId();
 
   // Use refs for values that shouldn't trigger re-renders when used in callbacks
   const formValuesRef = useRef(formValues);
   const retrieverParamsRef = useRef(retrieverParams);
   const environmentRef = useRef(environment);
-  const onErrorRef = useRef(onError);
+  const failureLabelRef = useRef(failureLabel);
   const onSuccessRef = useRef(onSuccess);
   const prevRelevantValuesRef = useRef({});
   const debounceTimeoutRef = useRef(null);
@@ -98,6 +101,7 @@ export function useRetriever({
   const requestSeqRef = useRef(0);
   const hasSucceededRef = useRef(false);
   const consecutiveFailuresRef = useRef(0);
+  const lastSuccessAtRef = useRef(null);
 
   // Serialize retrieverParams for stable dependency comparison
   const retrieverParamsKey = useMemo(() => {
@@ -118,12 +122,18 @@ export function useRetriever({
   }, [environment]);
 
   useEffect(() => {
-    onErrorRef.current = onError;
-  }, [onError]);
+    failureLabelRef.current = failureLabel;
+  }, [failureLabel]);
 
   useEffect(() => {
     onSuccessRef.current = onSuccess;
   }, [onSuccess]);
+
+  // An element that is removed or hidden is no longer listed as failing
+  useEffect(() => {
+    if (!isShown) reportFailure?.(failureId, null);
+    return () => reportFailure?.(failureId, null);
+  }, [isShown, reportFailure, failureId]);
 
   // Track mounted state to prevent state updates after unmount
   useEffect(() => {
@@ -187,7 +197,9 @@ export function useRetriever({
         setData(result);
         setError(null);
         setRefreshError(null);
-        setLastSuccessAt(Date.now());
+        lastSuccessAtRef.current = Date.now();
+        setLastSuccessAt(lastSuccessAtRef.current);
+        reportFailure?.(failureId, null);
         setIsEvaluated(true);
         onSuccessRef.current?.(result);
       }
@@ -198,14 +210,18 @@ export function useRetriever({
         logRetrieverFailure(retrieverPath, failure, failures);
 
         // A failed poll of an element that already has data: keep the data and
-        // flag it inline; only escalate to the global alert if it keeps failing.
+        // flag it inline; only list it in the bar above the form if it keeps failing.
         if (background && hasSucceededRef.current) {
           setRefreshError(failure);
         } else {
           setError(failure);
         }
-        if (!background || failures === FAILURE_ESCALATION_THRESHOLD) {
-          onErrorRef.current?.(failure);
+        if (failureLabelRef.current && (!background || failures >= FAILURE_ESCALATION_THRESHOLD)) {
+          reportFailure?.(failureId, {
+            label: failureLabelRef.current,
+            error: failure,
+            lastSuccessAt: lastSuccessAtRef.current,
+          });
         }
         setIsEvaluated(true);
       }
@@ -219,7 +235,7 @@ export function useRetriever({
         }
       }
     }
-  }, [retrieverPath, parseJSON]); // Only depend on stable primitives
+  }, [retrieverPath, parseJSON, reportFailure, failureId]); // Only depend on stable values
 
   // Debounced fetch function
   const debouncedFetch = useCallback(() => {
@@ -295,11 +311,13 @@ export function useRetriever({
     setError(null);
     setRefreshError(null);
     setLastSuccessAt(null);
+    lastSuccessAtRef.current = null;
+    reportFailure?.(failureId, null);
     hasSucceededRef.current = false;
     consecutiveFailuresRef.current = 0;
     prevRelevantValuesRef.current = {};
     initialFetchDoneRef.current = false;
-  }, [initialData]);
+  }, [initialData, reportFailure, failureId]);
 
   return {
     data,

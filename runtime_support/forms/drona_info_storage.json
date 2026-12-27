@@ -1,0 +1,34 @@
+{
+  "_comment": "Results of the storage monitor (job_helpers/drona_start_storage_monitor, turned on with drona_storage_monitor.json), for all nodes of the job: one summary line, and the periods when storage was slow or did not answer. Used in drona_job_resources.json.",
+  "drona_hidden_storage_check": {
+    "type": "hidden",
+    "name": "drona_storage_monitor_active",
+    "label": "Storage Monitor Active",
+    "failureNotice": "Storage monitoring status cannot be updated right now",
+    "isDynamic": true,
+    "condition": "!drona_info_jobs. && !drona_job_dir.",
+    "refreshInterval": "30",
+    "refreshWhile": "!drona_storage_monitor_active.ACTIVE && !drona_storage_monitor_active.OFF && !drona_status.DONE",
+    "retrieverParams": {
+      "JOB_DIR": "$drona_job_dir",
+      "RUN_ID": "$drona_job_scope"
+    },
+    "retriever": "drona_storage_monitor_active.sh"
+  },
+  "drona_storage_issues": {
+    "type": "staticText",
+    "name": "drona_storage_issues",
+    "useLabel": false,
+    "isDynamic": true,
+    "format": "json",
+    "template": "storage-issues-template.html",
+    "condition": "!drona_info_jobs. && drona_storage_monitor_active.ACTIVE",
+    "retriever": "builtin:storage_issues",
+    "retrieverParams": {
+      "JOB_DIR": "$drona_job_dir",
+      "RUN_ID": "$drona_job_scope"
+    },
+    "refreshInterval": "60",
+    "refreshWhile": "!drona_status.DONE"
+  }
+}

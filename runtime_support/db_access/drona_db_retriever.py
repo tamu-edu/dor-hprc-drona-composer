@@ -106,7 +106,9 @@ def get_record(drona_id: str, db_path=None) -> Optional[Dict[str, Any]]:
         conn.close()
 
 def list_records_by_env(environment: str, db_path=None,
-                        limit=None, start_time_after=None, start_time_before=None) -> List[Dict[str, Any]]:
+                        limit=None, start_time_after=None, start_time_before=None,
+                        with_env_params=True) -> List[Dict[str, Any]]:
+    """with_env_params=False leaves out the saved form values: much faster for long lists."""
     conn = _connect(db_path)
     try:
         clauses = ["environment = ?"]
@@ -120,14 +122,16 @@ def list_records_by_env(environment: str, db_path=None,
         where = " AND ".join(clauses)
         order = "ORDER BY COALESCE(start_time, '') DESC, drona_id DESC"
         limit_sql = f" LIMIT {int(limit)}" if isinstance(limit, int) and limit > 0 else ""
-        sql = f"SELECT * FROM job_history WHERE {where} {order}{limit_sql}"
+        fields = "*" if with_env_params else ", ".join(_DISPLAY_COLUMNS)
+        sql = f"SELECT {fields} FROM job_history WHERE {where} {order}{limit_sql}"
         cur = conn.execute(sql, params)
         return [_row_to_dict(r) for r in cur.fetchall()]
     finally:
         conn.close()
 
 def list_all_records(db_path=None, limit=None,
-                     start_time_after=None, start_time_before=None) -> List[Dict[str, Any]]:
+                     start_time_after=None, start_time_before=None,
+                     with_env_params=True) -> List[Dict[str, Any]]:
     conn = _connect(db_path)
     try:
         clauses = []
@@ -141,7 +145,8 @@ def list_all_records(db_path=None, limit=None,
         where = " AND ".join(clauses) if clauses else "1=1"
         order = "ORDER BY COALESCE(start_time, '') DESC, drona_id DESC"
         limit_sql = f" LIMIT {int(limit)}" if isinstance(limit, int) and limit > 0 else ""
-        sql = f"SELECT * FROM job_history WHERE {where} {order}{limit_sql}"
+        fields = "*" if with_env_params else ", ".join(_DISPLAY_COLUMNS)
+        sql = f"SELECT {fields} FROM job_history WHERE {where} {order}{limit_sql}"
         cur = conn.execute(sql, params)
         return [_row_to_dict(r) for r in cur.fetchall()]
     finally:

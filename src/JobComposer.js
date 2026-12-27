@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Text, Select, Picker } from "./schemaRendering/schemaElements/index";
 import Composer from "./schemaRendering/Composer";
+import { RetrieverFailuresProvider } from "./schemaRendering/RetrieverFailures";
 import MultiPaneTextArea from "./MultiPaneTextArea";
 import { additionalFilesPreview } from "./previewPaneOrder";
 import ErrorAlert from "./ErrorAlert";
@@ -445,6 +446,7 @@ function JobComposer({
           </button>
         </div>
       )}
+      <RetrieverFailuresProvider>
       <form
         ref={formRef}
         className="form"
@@ -519,6 +521,7 @@ function JobComposer({
                     )}
         </div>
       </form>
+      </RetrieverFailuresProvider>
 
       <SplitScreenModal
         isOpen={showSplitScreenModal}

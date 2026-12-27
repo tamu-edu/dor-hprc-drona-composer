@@ -78,6 +78,7 @@ A fragment in `maps/` is evaluated like any entry in `map.json` (same `$field` r
 | `drona_cancel_jobs.json` | `CANCEL` | `retrieve_cancel_jobs` (`cancel.py`) | `drona_create_manage_mode`, `drona_cancel_jobs`, `drona_info_jobs` |
 | `drona_cpu_monitor.json` | `CPU_MONITOR_START`, `CPU_MONITOR_STOP` | `retrieve_cpu_monitor_start/stop` (`monitoring.py`) | `drona_cpu_monitor` ("" = off, else seconds between samples) |
 | `drona_gpu_monitor_nvml.json` | `GPU_MONITOR_START`, `GPU_MONITOR_STOP` | `retrieve_gpu_monitor_start_nvml`, `retrieve_gpu_monitor_stop` (`monitoring.py`) | `drona_gpu`, `drona_gpu_monitor` ("" = off, else seconds between samples) |
+| `drona_storage_monitor.json` | `STORAGE_MONITOR_START`, `STORAGE_MONITOR_STOP` | `retrieve_storage_monitor_start/stop` (`monitoring.py`) | `drona_storage_monitor` ("" = off, else seconds between checks: 60, 120, 300 or 600) |
 | `drona_pvc_monitor.json` | `PVC_MONITOR_START`, `PVC_MONITOR_STOP` | `retrieve_pvc_monitor_start/stop` (`monitoring.py`) | `drona_gpu` (only `pvc` starts it), `drona_pvc_monitor` ("" = off, else seconds between samples, at least 10) |
 | `drona_slurm_params.json` | `DUMMY` | `retrieve_slurm_params` (`schedulers/slurm/params.py`) | `drona_nodes`, `drona_tasks`, `drona_cpus`, `drona_memory`, `drona_gpu`, `drona_numgpu`, `drona_walltime`, `drona_account`, `drona_extra_slurm` |
 

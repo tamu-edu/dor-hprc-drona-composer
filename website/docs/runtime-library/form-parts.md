@@ -25,6 +25,7 @@ Many parts set fixed field names, such as `drona_memory` or `drona_job_dir`, tha
 | Resources (**Slurm**) | `drona_slurm_resources.json` → `drona_slurmCollapse` | Nodes, tasks, CPUs, GPU type and count, memory, run time, account and extra options, in a collapsible card titled RESOURCES, with a summary line of the current settings when folded. Pair it with the [`drona_slurm_params`](./maps-and-functions.md#map-references) map entry, which checks the values against the cluster. `drona_ContainerTraining` adds reservation choices. |
 | Module picker | `drona_module_picker.json` → `drona_Modules` | Searchable software module selection. Set `module_db_root` next to the `$ref` (see [Module](../frontend/form-components#module)). |
 | Resource monitoring | `drona_monitoring.json` → `drona_monitoringCollapse` | Two dropdowns, CPU monitor (`drona_cpu_monitor`) and GPU monitor (`drona_gpu_monitor`), each Off (default, empty value) or a sample interval of 5, 10, 30 or 60 s, in a folded MONITORING card with a summary line. Pair with the monitoring map entries; the Manage page shows the results as charts. |
+| Storage monitor | `drona_storage_monitor.json` → `drona_storageMonitorEnable` | One dropdown (`drona_storage_monitor`): Off (default) or a check every 1, 2, 5 or 10 min of how fast the job's filesystems answer (working directory, `$HOME`, `$SCRATCH`, and the paths in the [site file](../overview/installation#site-files) `storage_monitor.json`). Not in the MONITORING card: put it in yours, with the `drona_storage_monitor` map entry and `[STORAGE_MONITOR_START]` / `[STORAGE_MONITOR_STOP]` in the job script. The Job Resources card shows the results |
 | Resource monitoring with PVC | `drona_monitoring_pvc.json` → `drona_monitoringCollapse` | The same card plus PVC monitor (`drona_pvc_monitor`), shown when the accelerator is `pvc`. Use it instead of the one above if your jobs can run on Intel PVC |
 | Import and upload | `drona_import_upload.json` → `drona_ImportUpload` | A picker to import an existing script from the cluster, and an uploader for files from the user's computer. |
 
@@ -56,13 +57,14 @@ These are [`hidden`](../frontend/form-components#hidden) elements: they don't sh
 | Jobs cards with cancel (**Slurm**) | `drona_slurm_jobs_panel.json` → `drona_slurmPanel` | Job cards with run time progress, and a choice of jobs to cancel. Cancelling needs the [`drona_cancel_jobs`](./maps-and-functions.md#map-references) map entry |
 | Pending job (**Slurm**) | `drona_info_pending.json` → `drona_pending_section` | The **STATUS** card of a waiting job: why it waits, estimated start and queue position. Shown while `drona_status` is `PENDING` |
 | Finished job (**Slurm**) | `drona_info_outcome.json` → `drona_outcome_section` | The **STATUS** card of a finished job: how it ended, exit code, failed steps and the first error line. Shown when `drona_status` is `DONE` |
-| Job resources (**Slurm**) | `drona_job_resources.json` → `drona_job_resources` | Live usage and efficiency of a job, with a node picker and CPU and GPU charts |
+| Job resources (**Slurm**) | `drona_job_resources.json` → `drona_job_resources` | Live usage and efficiency of a job, with a node picker, CPU and GPU charts, and the storage monitor's results |
 | Live usage (**Slurm**) | `drona_info_sstat.json` → `drona_sstat_section` | Usage of a running job |
 | Efficiency (**Slurm**) | `drona_info_seff.json` → `drona_job_summary_section` | CPU and memory efficiency of finished jobs |
 | Processes (**Slurm**) | `drona_info_processes.json` → `drona_processes_section` | The user's processes on one node of the job |
 | Logs | `drona_info_logs.json` → `drona_logCollapse` | The last lines of the job's output and error files, in tabs |
 | CPU chart | `drona_info_cpu_chart.json` → `drona_hidden_cpu_chart_check`, `drona_cpu_chart` | CPU and memory use over time, once the CPU monitor has data |
 | GPU chart | `drona_info_gpu_chart.json` → `drona_hidden_gpu_chart_check`, `drona_gpu_chart` | GPU use over time, once the GPU monitor has data |
+| Storage results | `drona_info_storage.json` → `drona_hidden_storage_check`, `drona_storage_issues` | One line with the number of checks and the slowest answer, and the periods when storage was slow or did not answer, for all nodes of the job, once the storage monitor has data. Already in the Job Resources card |
 
 ### Run Again
 

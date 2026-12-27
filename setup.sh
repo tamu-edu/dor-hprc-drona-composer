@@ -32,17 +32,20 @@ sed -i.bak -e "s/\[cluster-name\]/$CLUSTERNAME/g" -e "s/\[app-name\]/$CURRENTDIR
 # Remove backup file during copy
 rm config.yml.bak
 
-# Ask how long a retriever script may run before it is killed (retriever_timeout
-# in config.yml). Enter keeps the default.
+# Ask whether retriever scripts run within resource limits (guard_enabled in config.yml). Enter keeps
+# the default (yes). The limits themselves have defaults; change them with retriever_limits in config.yml.
 while true; do
-  read -p "Retriever script timeout in seconds [10]: " RETRIEVER_TIMEOUT
-  RETRIEVER_TIMEOUT="${RETRIEVER_TIMEOUT:-10}"
-  if [[ "$RETRIEVER_TIMEOUT" =~ ^[1-9][0-9]*$ ]]; then
-    break
-  fi
-  echo "Timeout must be a positive whole number of seconds."
+  read -p "Limit the resources (CPU time, memory) of retriever scripts (recommended)? [Y/n]: " GUARD
+  case "${GUARD:-y}" in
+    [Yy]*) GUARD_ENABLED=true;  break ;;
+    [Nn]*) GUARD_ENABLED=false; break ;;
+    *) echo "Please answer y or n." ;;
+  esac
 done
-sed -i -e "s/^\(  retriever_timeout: \)[0-9]*/\1$RETRIEVER_TIMEOUT/" config.yml
+sed -i -e "s/^\(  guard_enabled: \)[a-z]*/\1$GUARD_ENABLED/" config.yml
+if [ "$GUARD_ENABLED" = true ]; then
+  echo "The limits are listed in config.yml (retriever_limits); uncomment them there to change one."
+fi
 
 # Ask whether users may import environments from the environment repository
 # (env_import_enabled in config.yml). Enter keeps the default (yes).
@@ -157,11 +160,11 @@ export APP_ENV="$APP_ENV_CHOICE"
 mkdir -p environments
 
 # Log files, written by every user's app process: users can't create them in a system-wide install.
-# drona_log: requests; retriever_errors: retriever failures and timeouts.
+# drona_log: requests; retriever_errors: retriever failures and timeouts; driver_usage: what drivers use.
 mkdir -p logs
-touch logs/drona_log logs/retriever_errors
+touch logs/drona_log logs/retriever_errors logs/driver_usage
 chmod a+rx logs
-chmod a+rw logs/drona_log logs/retriever_errors
+chmod a+rw logs/drona_log logs/retriever_errors logs/driver_usage
 
 # venv keeps the old interpreter in an existing .venv, so start clean when the Python version changed.
 python_minor() { "$1" -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null || true; }

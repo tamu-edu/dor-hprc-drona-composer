@@ -1,0 +1,40 @@
+<div id="dc-storage" style="width: 100%; box-sizing: border-box;">
+    <style>
+        #dc-storage { --dc-text: #1e293b; --dc-text-muted: #64748b; --dc-divider: #f1f5f9; color: var(--dc-text); font-size: var(--drona-text-ui); }
+        #dc-storage .dc-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        #dc-storage .dc-pill { border-radius: 999px; padding: 1px 8px; font-size: var(--drona-text-caption); font-weight: var(--drona-weight-strong); white-space: nowrap; }
+        #dc-storage .dc-ok { background: #d1fae5; color: #065f46; }
+        #dc-storage .dc-slow { background: #fef3c7; color: #92400e; }
+        #dc-storage .dc-failed, #dc-storage .dc-hung { background: #fee2e2; color: #991b1b; }
+        #dc-storage .dc-muted { color: var(--dc-text-muted); font-size: var(--drona-text-caption); }
+        #dc-storage table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+        #dc-storage th { text-align: left; background: var(--dc-divider); color: var(--dc-text-muted); text-transform: uppercase; font-size: var(--drona-text-caption); padding: 4px 8px; }
+        #dc-storage td { padding: 4px 8px; border-bottom: 1px solid var(--dc-divider); vertical-align: top; }
+        #dc-storage .dc-when { font-family: var(--drona-font-mono); white-space: nowrap; }
+    </style>
+    {{#nodata}}<div class="dc-muted">No storage checks yet. The first one is made when the job starts.</div>{{/nodata}}
+    {{^nodata}}
+    <div class="dc-head">
+        {{#ok}}<span class="dc-pill dc-ok">OK</span> <span>No problems in {{checks}} checks{{#nodes}} on {{nodes}} nodes{{/nodes}}.</span>{{/ok}}
+        {{#issues}}<span class="dc-pill dc-slow">{{count}} problem period{{^one}}s{{/one}}</span> <span>in {{checks}} checks{{#nodes}} on {{nodes}} nodes{{/nodes}}. Last check:</span> <span class="dc-pill dc-{{last.status}}">{{last.label}}</span>{{/issues}}
+        <span class="dc-muted">Slowest {{slowest}} &middot; {{since}}&ndash;{{until}}</span>
+    </div>
+    {{#issues}}
+    <table>
+        <thead><tr><th>When</th><th>Problem</th>{{#nodes}}<th>Node</th>{{/nodes}}<th>Worst</th><th>Details</th></tr></thead>
+        <tbody>
+        {{#periods}}
+        <tr>
+            <td class="dc-when">{{when}}<div class="dc-muted">{{length}}</div></td>
+            <td><span class="dc-pill dc-{{status}}">{{label}}</span></td>
+            {{#nodes}}<td>{{node}}</td>{{/nodes}}
+            <td>{{worst}}</td>
+            <td class="dc-muted">{{detail}}</td>
+        </tr>
+        {{/periods}}
+        </tbody>
+    </table>
+    {{#more}}<div class="dc-muted">Only the last 20 periods are shown ({{more}} earlier ones are not).</div>{{/more}}
+    {{/issues}}
+    {{/nodata}}
+</div>

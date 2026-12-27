@@ -10,6 +10,9 @@ Some retrievers don't need a script at all: set `"retriever"` to `"builtin:<name
 |-------------|---------|
 | `db_lookup` | Fixed-shape lookup against the `job_history` table (see `db_access/drona_db_retriever.py`), implemented in `db_access/builtin_retrievers.py` |
 | `db_options` | `{value, label}` select options from the `job_history` records of one environment, built from `value`/`label` templates (same file) |
+| `monitor_data` | CPU, accelerator or storage samples of a job on a node for the `chart` element (`db_access/monitor_data.py`): `KIND` (`cpu`/`accelerator`/`storage`), `JOB_DIR`, `RUN_ID`, `NODE`, `MAX_POINTS` |
+| `cpu_over` | `OVER` when a CPU sample is above 105 % of the job's CPUs on the node, else `OK` (`db_access/monitor_data.py`): `JOB_DIR`, `RUN_ID`, `NODE` |
+| `storage_issues` | The periods when a job's storage was slow or did not answer, from the storage monitor, for a JSON `staticText` with `storage-issues-template.html`: `JOB_DIR`, `RUN_ID`, `NODE` (empty: all nodes) |
 
 `db_lookup` params:
 
@@ -38,19 +41,22 @@ Reach for a builtin when a retriever is *only* a fixed-shape `job_history` looku
 | drona_info_jobdir.sh (+ .py) | value | Working directory of a workflow from the database (`drona_job_dir`). |
 | drona_info_jobdir_html.sh | HTML | Working-directory bar/strip with a Files link; `WORKDIR_STYLE=inline` for a bar frame. Template `templates/workdir(-inline)-template.html`. |
 | drona_info_jobs.sh | value | Job IDs of a workflow from the database. Superseded by `builtin:db_lookup` in `drona_info_jobs.json`; kept for environments that call it directly. |
-| drona_monitor_files.sh | paths | Not a retriever: the name of the monitoring file, for the five scripts below. |
-| drona_cpu_chart_active.sh | value | `ACTIVE` once the CPU monitor has written a sample (shows the CPU chart). |
-| drona_cpu_chart_over.sh | value | `OVER` when a CPU sample of `NODE` is above 105 % of the job's CPUs (job uses more cores than allocated, or the CPU count is wrong), else `OK`. Params `JOB_DIR`, `NODE`. |
-| drona_cpu_chart_data.sh | JSON | CPU/memory samples for the `chart` element, per node (`drona_monitoring/cpu_<RUN_ID>_<NODE>.jsonl`). |
-| drona_gpu_chart_active.sh | value | `ACTIVE` once the GPU or PVC monitor has written a sample. |
-| drona_gpu_chart_data.sh | JSON | GPU utilization/memory samples for the `chart` element, per node. |
+| drona_monitor_files.sh | paths | Not a retriever: the name of the monitoring file, for the chart scripts below. |
+| drona_cache.sh | function | Not a retriever: source it for `drona_cached <seconds> <command> [args]`, which shares a command's output between retrievers that ask the same thing within a few seconds. |
+| drona_cpu_chart_active.sh | value | `ACTIVE` once the CPU monitor has written a sample (shows the CPU chart); `OFF` when monitoring was not turned on, else `INACTIVE`. |
+| drona_cpu_chart_over.sh | value | `OVER` when a CPU sample of `NODE` is above 105 % of the job's CPUs (job uses more cores than allocated, or the CPU count is wrong), else `OK`. Params `JOB_DIR`, `RUN_ID`, `NODE`. The shared card uses `builtin:cpu_over`; a change here belongs there too. |
+| drona_cpu_chart_data.sh | JSON | CPU/memory samples for the `chart` element, per node (`drona_monitoring/cpu_<RUN_ID>_<NODE>.jsonl`). The shared chart uses `builtin:monitor_data`; a change here belongs there too. |
+| drona_gpu_chart_active.sh | value | `ACTIVE` once the GPU or PVC monitor has written a sample; `OFF` when monitoring was not turned on, else `INACTIVE`. |
+| drona_gpu_chart_data.sh | JSON | GPU utilization/memory samples for the `chart` element, per node. The shared chart uses `builtin:monitor_data`; a change here belongs there too. |
+| drona_storage_monitor_active.sh | value | `ACTIVE` once the storage monitor has written a sample (shows the storage results); `OFF` when it was not turned on, else `INACTIVE`. |
 | drona_module_versions.sh | JSON options | A module's versions for a `dynamicSelect` (newest first): reads `$DRONA_ENV_DIR/module_versions/<cluster>.json`, built by `configuration/generate_module_versions.py`. "Not configured on this cluster" without that file. |
 
 ## Slurm (`schedulers/slurm/retrievers/`)
 
 | Retriever | Returns | Purpose |
 |---|---|---|
-| drona_info_slurmstatus.sh | value | Status of the selected job: PENDING, RUNNING or DONE (`drona_status`). |
+| drona_job_states.sh | JSON | Status of the selected job, of the workflow and of every job, the number of jobs, and a value that changes with the selected job's nodes, from one `squeue` call; for a `hidden` element with `outputs` (`drona_info_status.json`). |
+| drona_info_slurmstatus.sh | value | Status of the selected job: PENDING, RUNNING or DONE (`drona_status`). Shares one `squeue` call with `drona_job_states.sh`, the next one, the JOBS card and its cancel list (`schedulers/slurm/drona_job_status.sh`, kept 10 s). |
 | drona_info_workflow_status.sh | value | Status of the whole workflow over all its jobs (`drona_workflow_status`). |
 | drona_info_workflow_result.sh | value | How a finished workflow ended (`drona_workflow_result`): COMPLETED, FAILED, CANCELLED or UNKNOWN. |
 | drona_cancelable_jobs.sh | options | The workflow's jobs that can still be cancelled (cancel checkbox group). |

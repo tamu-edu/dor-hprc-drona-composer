@@ -1,8 +1,9 @@
 #!/bin/bash
 
 # 1. Get the expanded list of nodes
-# squeue gets the range (sacct for finished jobs), scontrol expands it to individual lines
-NODE_LIST=$(squeue -j "$JOBID" -h -o %N 2>/dev/null | xargs -r scontrol show hostnames)
+# squeue gets the range (sacct for finished jobs), scontrol expands it to individual lines;
+# awk: tasks of a job array can share a node
+NODE_LIST=$(squeue -j "$JOBID" -h -o %N 2>/dev/null | xargs -r scontrol show hostnames | awk '!seen[$0]++')
 
 # Finished jobs are no longer in squeue; the accounting database still has their nodes
 if [ -z "$NODE_LIST" ]; then

@@ -47,12 +47,13 @@
  * @property {string} [retriever] - Path to the script file that will generate dynamic content
  * @property {Object} [retrieverParams] - Parameters passed to the script as environment variables, values with $ prefix will be replaced with form values
  * @property {boolean} [allowHtml=false] - Whether to render content as HTML using dangerouslySetInnerHTML. A <details> the user opened or
- * closed keeps that state when a refresh replaces the HTML (matched by id, else by its <summary> text)
+ * closed keeps that state when a refresh replaces the HTML (matched by id, else by its <summary> text). The HTML is cleaned with
+ * DOMPurify like the JSON path (no scripts, event handlers or iframes) unless the site sets sanitize_html: false
  * @property {boolean} [showRefreshButton=false] - Whether to show a manual refresh button for dynamic content
  * @property {number} [refreshInterval] - Auto-refresh interval in seconds. Paused while the browser
  * tab is hidden; a poll is skipped if the previous one is still running. A failed poll keeps the
- * previous content with an inline "Refresh failed" note, and only raises the global error after
- * several failures in a row.
+ * previous content with an inline "Data from ... ago" note, and is listed in the bar above the form
+ * after several failures in a row.
  * @property {string} [refreshWhile] - Condition (same syntax as `condition`); auto-refresh only runs
  * while it is true, with one final refresh when it turns false, e.g. "!drona_status.DONE"
  * @property {string} [format] - "json": the retriever prints JSON and `template` turns it into HTML
@@ -91,7 +92,7 @@ import { FormValuesContext } from "../FormValuesContext";
 import { getFieldValue } from "../utils/fieldUtils";
 import { useRetriever, usePolling } from "../hooks";
 import { RefreshFailedNotice } from "../utils/retrieverFailures";
-import { loadTemplate, renderJsonTemplate, IFRAME_TEMPLATES } from "../utils/jsonTemplate";
+import { loadTemplate, renderJsonTemplate, IFRAME_TEMPLATES, cleanEnvHtml } from "../utils/jsonTemplate";
 
 const FRAME_PRESETS = ["boxed", "card"];
 
@@ -218,7 +219,7 @@ function StaticTextContent(props) {
     retrieverParams,
     initialData: props.value || "",
     parseJSON: false,
-    // No global alert: a failed fetch is shown as a muted note below
+    failureLabel: props.label || props.name,
   });
 
   const content = props.isDynamic ? data : staticContent;
@@ -256,6 +257,11 @@ function StaticTextContent(props) {
     }
   }, [isJson, template, content, props.template]);
   const jsonError = isJson ? templateError || jsonView.error : null;
+
+  // allowHtml content is cleaned too (site setting sanitize_html, default on); memoized so an unchanged
+  // poll gives the same string and React leaves the DOM alone
+  const cleanHtml = useMemo(() => (props.allowHtml && !isJson ? cleanEnvHtml(content) : ""),
+    [props.allowHtml, isJson, content]);
 
   const htmlRef = useRef(null);
   useKeepDetailsState(htmlRef, isJson ? jsonView.html : content, !!props.allowHtml || isJson);
@@ -356,7 +362,7 @@ function StaticTextContent(props) {
           <div
             ref={htmlRef}
             className={`${props.isHeading ? 'text-xl font-bold' : ''}`}
-            dangerouslySetInnerHTML={createMarkup(content)}
+            dangerouslySetInnerHTML={createMarkup(cleanHtml)}
           />
         ) : (
           <span className={`${props.isHeading ? 'text-xl font-bold' : ''}`} style={{ whiteSpace: 'pre-line' }}>

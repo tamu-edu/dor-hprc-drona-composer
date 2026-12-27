@@ -3,13 +3,16 @@
 Run from the repository root:  python3 -m unittest tests.test_builtin_retrievers
 """
 import os
+import shutil
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "runtime_support"))
 
 from db_access import builtin_retrievers as br  # noqa: E402
+from db_access import drona_db_retriever as retriever  # noqa: E402
 
 RECORDS = [
     {"drona_id": "20", "name": "Python", "environment": "Python", "location": "/scratch/b",
@@ -76,12 +79,34 @@ class DbOptionsTest(unittest.TestCase):
         _, lookup = run({"environment": "Python", "limit": "5",
                          "start_time_after": "2026-09-01", "start_time_before": "2026-10-01"})
         self.assertEqual(lookup.call_args.kwargs,
-                         {"limit": 5, "start_time_after": "2026-09-01", "start_time_before": "2026-10-01"})
+                         {"limit": 5, "start_time_after": "2026-09-01", "start_time_before": "2026-10-01",
+                          "with_env_params": False})
 
     def test_unset_bounds_are_none(self):
         _, lookup = run({"environment": "Python", "limit": "", "start_time_after": ""})
         self.assertEqual(lookup.call_args.kwargs,
-                         {"limit": None, "start_time_after": None, "start_time_before": None})
+                         {"limit": None, "start_time_after": None, "start_time_before": None, "with_env_params": False})
+
+    def test_form_values_are_only_read_when_shown(self):
+        path = os.path.join(tempfile.mkdtemp(), "job_history.db")
+        self.addCleanup(shutil.rmtree, os.path.dirname(path))
+        conn = retriever._connect(path)
+        conn.executescript(retriever._BASE_SCHEMA_SQL)
+        conn.execute("INSERT INTO job_history (drona_id, name, environment, env_params) VALUES (?, ?, ?, ?)",
+                     ("1", "My job", "Python", '{"mode": "create"}'))
+        conn.commit()
+        conn.close()
+        with mock.patch.dict(os.environ, DRONA_HISTORY_DB=path):
+            for environment in ("Python", "*"):
+                for where in ("label", "columns"):
+                    with self.subTest(environment=environment, where=where):
+                        template = "{name} {env_params.mode}"
+                        result = br.db_options({"environment": environment, where:
+                                                {"Mode": template} if where == "columns" else template})
+                        row = result["rows"][0]["label"][0] if where == "columns" else result[0]["label"]
+                        self.assertEqual(row, "My job create")
+            self.assertNotIn("env_params", retriever.list_all_records(with_env_params=False)[0])
+            self.assertEqual(retriever.list_records_by_env("Python")[0]["env_params"], {"mode": "create"})
 
     def test_invalid_parameters(self):
         for params in (

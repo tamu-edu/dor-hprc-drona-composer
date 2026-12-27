@@ -70,7 +70,7 @@ To keep periodic refreshes from overloading the scheduler, refreshing (on `stati
 
 - **pauses while the browser tab is hidden**, and refreshes once when the user comes back if at least one refresh was missed.
 - **skips a refresh while the previous one is still running**, so a slow script doesn't pile up overlapping requests.
-- **gives up on slow scripts**: a script still running after the server's `retriever_timeout` (default 10 seconds, see [Installation](../overview/installation#configyml)) is killed and counts as a failure.
+- **stops heavy scripts**: a script that goes over one of the server's limits (by default 10 seconds of run time, 10 seconds of CPU time and 512 MB of memory, see [Installation](../overview/installation#configyml)) is stopped and counts as a failure. Processes a script leaves in the background are stopped when the script ends.
 
 #### Stopping refreshes with `refreshWhile`
 
@@ -93,7 +93,7 @@ Write the condition so it's true while the state is still unknown. `!drona_statu
 
 #### When a refresh fails
 
-A failed *periodic* refresh doesn't replace what the element already shows. The element keeps its last good content and shows an inline note, "⚠ Refresh failed, showing data from 40s ago"; hover over it for the error. The page-wide error alert only appears if the first load fails, or after 3 periodic refreshes in a row have failed. The note clears on the next successful refresh.
+A failed *periodic* refresh doesn't replace what the element already shows. The element keeps its last good content and shows an inline note, "⚠ Data from 40s ago"; hover over it for the error. If the first load fails, or 3 periodic refreshes in a row have failed, the element is also listed in a bar above the form, such as "⚠ 2 items can't be updated". Open the bar to see each element with its error. Nothing pops up over the page, and the note and the bar clear on the next successful refresh.
 
 Every failure is also written to the browser console and to the server's `logs/retriever_errors` file, so intermittent problems can be tracked down afterwards.
 
@@ -165,11 +165,26 @@ cat << EOF
 EOF
 ```
 
+## Sharing a Slow Command
+
+When several elements need the output of the same command (a scheduler query, for example), let them share it instead of running it once per element:
+
+```bash
+source "$DRONA_RUNTIME_DIR/retrievers/drona_cache.sh"
+rows=$(drona_cached 10 squeue -h -u "$USER" -o "%i|%T") || exit 1
+```
+
+`drona_cached <seconds> <command> [arguments]` runs the command, or returns its output from at most that many seconds ago. Retrievers that ask at the same moment wait for one run. The output is kept per user, also across browser tabs.
+
+- Choose a time well below the `refreshInterval`, so every refresh still gets new data.
+- The command must depend only on its arguments. To use a form value, pass it as an argument.
+- A command that fails is not kept; its exit code is passed on.
+
 ## Declarative Built-ins
 
-For a retriever that's *only* a fixed-shape lookup or option list against the [workflow history database](./database) - no scripting, no other logic - point `retriever` at `builtin:<name>` instead of a script path. It runs in-process on the server: no subprocess is spawned, so it's cheaper than even the fastest script, but it can only do exactly what the built-in supports (bounded, validated parameters - no arbitrary code).
+For a retriever that's *only* a fixed-shape lookup or option list against the [workflow history database](./database), or the samples of a Drona monitor - no scripting, no other logic - point `retriever` at `builtin:<name>` instead of a script path. It runs in-process on the server: no subprocess is spawned, so it's cheaper than even the fastest script, but it can only do exactly what the built-in supports (bounded, validated parameters - no arbitrary code).
 
-Currently available: [`db_lookup`](#builtindb_lookup) (one value or a list of one value), [`db_options`](#builtindb_options) (a list of `{value, label}` options) and [`db_job_options`](#builtindb_job_options) (one option per job of a workflow).
+Currently available: [`db_lookup`](#builtindb_lookup) (one value or a list of one value), [`db_options`](#builtindb_options) (a list of `{value, label}` options), [`db_job_options`](#builtindb_job_options) (one option per job of a workflow), [`monitor_data`](#builtinmonitor_data) (CPU or GPU samples for a chart) and [`cpu_over`](#builtincpu_over) (whether a job used more CPU than it was allocated).
 
 ### `builtin:db_lookup`
 
@@ -294,6 +309,24 @@ One option per Slurm job of a workflow, in the order they were submitted, for a 
 
 The shared [job picker](../runtime-library/form-parts.md#showing-and-acting-on-the-workflow) uses this built-in.
 
+### `builtin:monitor_data`
+
+The samples that a CPU or GPU monitor wrote for one job on one node, oldest first, for a [`chart`](./live-charts). It reads only the [monitoring files](./live-charts#monitoring-files) in `JOB_DIR`. Without data (yet) it gives `[]`.
+
+| Param | Required | Description |
+|-------|----------|--------------|
+| `KIND` | yes | `cpu` or `accelerator` (GPU and PVC) |
+| `JOB_DIR` | yes | the workflow directory, `$drona_job_dir` |
+| `RUN_ID` | yes | the job, `$drona_job_scope` |
+| `NODE` | yes | the node, `$drona_node_scope` |
+| `MAX_POINTS` | no | the last N samples (default 120), `0` for all |
+
+The shared CPU and GPU charts use this built-in. It needs environment API 2.5.
+
+### `builtin:cpu_over`
+
+`OVER` when a sample of the CPU monitor is above 105 % of the job's CPUs on that node, else `OK`, for a [`hidden`](../frontend/form-components#hidden) element. The params are `JOB_DIR`, `RUN_ID` and `NODE`, as for `monitor_data`. It needs environment API 2.5.
+
 ## Shared Retrievers
 
 The Drona Runtime Library ships ready-made retrievers for job status, job tables, logs, resource usage, charts and more. They are listed, with the order in which Drona looks for a retriever, in [Retrievers and Templates](../runtime-library/retrievers-and-templates.md).
@@ -386,7 +419,7 @@ python3 "${DRONA_RUNTIME_DIR}/db_access/drona_db_retriever.py" -i "$DRONA_WF_ID"
 
 ## Best Practices
 
-- Keep execution under 5 seconds for responsive interfaces; scripts are killed after `retriever_timeout` (default 10 seconds)
+- Keep execution under 5 seconds for responsive interfaces; scripts are stopped after 10 seconds by default (`retriever_limits`)
 - Exit non-zero when a command the output depends on fails (e.g. `squeue` timing out) rather than printing a guess; the element keeps its previous content and reports the failure
 - Use `refreshWhile` to stop refreshing data that can't change any more, e.g. once a job is done
 - Return meaningful errors with appropriate messages
