@@ -56,7 +56,7 @@
   "overrides": {
     "glob": "^14.0.9",
     "jsdom": "^29.1.1",
-    "minimatch": "^11.0.13",
+    "minimatch": "^11.0.31",
     "test-exclude": "^8.0.0"
   },
   "scripts": {
